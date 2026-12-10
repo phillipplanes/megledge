@@ -470,7 +470,7 @@
 
       <div class="dive-panel rounded-xl px-3 py-1.5 text-right min-w-[165px]">
         <div id="hud-anchor-state" class="text-[11px] font-mono-tech font-bold text-slate-200">FREE SWIMMING</div>
-        <div id="hud-anchor-hint" class="text-[9px] text-cyan-300/80 mt-0.5">[G] Grab line/rock • [R] Blow sand</div>
+        <div id="hud-anchor-hint" class="text-[9px] text-cyan-300/80 mt-0.5">TAP or [G] grab line/rock • [R] blow sand</div>
       </div>
     </div>
 
@@ -703,12 +703,6 @@
       <div class="flex gap-2">
         <button id="tbtn-asc" class="touch-btn px-2.5 h-11 rounded-2xl font-mono-tech text-[10px] font-bold text-cyan-200">
           ASC: STD
-        </button>
-        <button id="tbtn-grab" class="touch-btn px-3 h-11 rounded-2xl font-mono-tech text-xs font-bold text-emerald-300">
-          ⚓ HOLD
-        </button>
-        <button id="tbtn-collect" class="touch-btn px-3 h-11 rounded-2xl font-mono-tech text-xs font-bold text-amber-300">
-          🦷 TOOTH
         </button>
       </div>
     </div>
@@ -958,7 +952,7 @@
         <div><strong class="text-cyan-300">M:</strong> Sound On/Off</div>
         <div><strong class="text-emerald-300">G:</strong> Grab / Release Anchor Line or Rock</div>
         <div><strong class="text-cyan-300">P / F / V:</strong> Pony Bailout / Light / HUD Setup</div>
-        <div><strong class="text-emerald-300">O2 Rig:</strong> [G] at the 10 ft station swaps to pure O2 — [G] again reverts to your primary regulator</div>
+        <div><strong class="text-emerald-300">O2 Rig:</strong> [G]/TAP at the 10 ft station swaps to pure O2 — tap/[G] again reverts to your primary regulator</div>
         <div><strong class="text-cyan-300">V (in-dive):</strong> Open HUD customization (size, position, elements)</div>
       </div>
       <div class="flex flex-col gap-2.5">
@@ -5008,6 +5002,64 @@
 
       let lookTouchId = null;
       let lastTouchX = 0, lastTouchY = 0;
+      let lookStartT = 0, lookStartX = 0, lookStartY = 0;
+
+      // Tap-to-interact: a short, still touch on the world collects the tapped
+      // tooth/fossil or lobster, or grabs/releases the O2 rig / line / rock.
+      // A drag (look) never triggers it.
+      const _tapV = new THREE.Vector3();
+      function tapProject(pos) {
+        _tapV.copy(pos).project(camera);
+        return {
+          x: (_tapV.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-_tapV.y * 0.5 + 0.5) * window.innerHeight,
+          behind: _tapV.z > 1
+        };
+      }
+
+      function tapInteract(cx, cy) {
+        if (game.phase !== 'playing') return;
+        // 1) Lobster: short reach, generous tap radius (they move)
+        let lob = null, lobD = 60;
+        for (const l of lobsters) {
+          if (l.userData.lobsterCollected) continue;
+          if (player.pos.distanceTo(l.position) > 4.4) continue;
+          const p = tapProject(l.position);
+          if (p.behind) continue;
+          const d = Math.hypot(p.x - cx, p.y - cy);
+          if (d < lobD) { lob = l; lobD = d; }
+        }
+        if (lob) {
+          game.targetedLobster = lob;
+          game.targetedTooth = null;
+          tryCollectTargetedTooth();
+          return;
+        }
+        // 2) Tooth / fossil (decoy-shielded ones stay untappable)
+        let tBest = null, tBestD = 48;
+        for (const t of teethObjects) {
+          if (t.userData.collected) continue;
+          if (t.userData.decoyShard && t.userData.decoyShard.visible) continue;
+          if (player.pos.distanceTo(t.position) > 11.5) continue;
+          const p = tapProject(t.position);
+          if (p.behind) continue;
+          const d = Math.hypot(p.x - cx, p.y - cy);
+          if (d < tBestD) { tBest = t; tBestD = d; }
+        }
+        if (tBest) {
+          game.targetedTooth = tBest;
+          game.targetedLobster = null;
+          tryCollectTargetedTooth();
+          return;
+        }
+        // 3) Grab fallback: O2 rig / anchor line / boulder, or release if holding
+        const depthNow = -player.pos.y;
+        const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
+          Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
+        if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.nearLine || game.nearbyRock) {
+          toggleGrabAnchorOrRock();
+        }
+      }
 
       canvas.addEventListener('touchstart', (e) => {
         if (game.phase !== 'playing') return;
@@ -5016,6 +5068,9 @@
             lookTouchId = t.identifier;
             lastTouchX = t.clientX;
             lastTouchY = t.clientY;
+            lookStartT = performance.now();
+            lookStartX = t.clientX;
+            lookStartY = t.clientY;
           }
         }
       }, { passive: true });
@@ -5038,9 +5093,15 @@
 
       canvas.addEventListener('touchend', (e) => {
         for (const t of e.changedTouches) {
-          if (t.identifier === lookTouchId) lookTouchId = null;
+          if (t.identifier === lookTouchId) {
+            // A quick, still touch is a tap: try to interact with what's under it
+            const quick = performance.now() - lookStartT < 350;
+            const still = Math.hypot(t.clientX - lookStartX, t.clientY - lookStartY) < 12;
+            if (quick && still) tapInteract(t.clientX, t.clientY);
+            lookTouchId = null;
+          }
         }
-      });
+      }, { passive: true });
 
       const stickZone = document.getElementById('touch-stick-zone');
       const stickKnob = document.getElementById('touch-stick-knob');
@@ -5100,9 +5161,6 @@
         btn.addEventListener('mouseup', () => setHold(false));
         btn.addEventListener('mouseleave', () => setHold(false));
       });
-
-      document.getElementById('tbtn-grab').addEventListener('click', toggleGrabAnchorOrRock);
-      document.getElementById('tbtn-collect').addEventListener('click', tryCollectTargetedTooth);
 
       // Mobile/iPad utility buttons: light, pony, HUD, sound, look sensitivity, pause
       const TOUCH_SENS_STEPS = [0.5, 0.75, 1, 1.5, 2];
@@ -5280,7 +5338,7 @@
               game.holdingLine = false;
               game.holdingRock = null;
               handRig.visible = false;
-              tbtnGrab.classList.remove('hold-active');
+              if (tbtnGrab) tbtnGrab.classList.remove('hold-active');
               showToast('RELEASED HOLD — GRABBED O2 REG — STOP CREDITS 2.5×', 'emerald');
             } else {
               showToast('GRABBED O2 REG — ANCHORED ON RIG — STOP CREDITS 2.5×', 'emerald');
@@ -5299,14 +5357,14 @@
           game.holdingLine = false;
           game.holdingRock = null;
           handRig.visible = false;
-          tbtnGrab.classList.remove('hold-active');
+          if (tbtnGrab) tbtnGrab.classList.remove('hold-active');
           showToast('RELEASED HOLD', 'cyan');
           return;
         }
         if (game.nearLine) {
           game.holdingLine = true;
           player.vel.set(0, 0, 0);
-          tbtnGrab.classList.add('hold-active');
+          if (tbtnGrab) tbtnGrab.classList.add('hold-active');
           const anchorPt = getAnchorLinePointAtY(player.pos.y);
           const toLineX = anchorPt.x - player.pos.x;
           const toLineZ = anchorPt.z - player.pos.z;
@@ -5320,7 +5378,7 @@
         } else if (game.nearbyRock) {
           game.holdingRock = game.nearbyRock;
           player.vel.set(0, 0, 0);
-          tbtnGrab.classList.add('hold-active');
+          if (tbtnGrab) tbtnGrab.classList.add('hold-active');
           showToast('ANCHORED TO BOULDER — HOLDING POSITION', 'emerald');
         } else {
           showToast('SWIM CLOSER TO ANCHOR LINE OR BOULDER', 'amber');
@@ -5567,6 +5625,9 @@
       // 12. CORE SIMULATION LOOP (BOYLE'S LAW BCD, DPV REVERSE BLOW, COLLISION)
       // =========================================================================
       const raycaster = new THREE.Raycaster();
+      // Interaction labels adapt to the input device: tap on touch, keys on desktop
+      const E_KEY = IS_TOUCH_DEVICE ? 'TAP' : '[E / CLICK]';
+      const G_KEY = IS_TOUCH_DEVICE ? 'TAP' : '[G]';
       const tmpColorTop = new THREE.Color();
       const tmpColorBot = new THREE.Color();
       const liveFogColor = new THREE.Color();
@@ -5585,7 +5646,7 @@
         if (game.holdingLine && distToLine > 12.5) {
           game.holdingLine = false;
           handRig.visible = false;
-          document.getElementById('tbtn-grab').classList.remove('hold-active');
+          if (document.getElementById('tbtn-grab')) document.getElementById('tbtn-grab').classList.remove('hold-active');
         }
 
         // Check nearby boulders & leeward current shelter
@@ -5619,7 +5680,7 @@
           if (rDist > 6.5) {
             game.holdingRock = null;
             handRig.visible = false;
-            document.getElementById('tbtn-grab').classList.remove('hold-active');
+            if (document.getElementById('tbtn-grab')) document.getElementById('tbtn-grab').classList.remove('hold-active');
           }
         }
 
@@ -6536,25 +6597,25 @@
             hudEls.interactPrompt.className = 'mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-cyan-400/80 text-cyan-200 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg';
           } else {
             const condTag = foundTooth.userData.isBroken ? 'BROKEN ' : '';
-            hudEls.interactPrompt.textContent = `[E / CLICK] RECOVER ~${foundTooth.userData.sizeInches.toFixed(1)}" ${condTag}${foundTooth.userData.findLabel || 'MEG TOOTH'}`;
+            hudEls.interactPrompt.textContent = `${E_KEY} RECOVER ~${foundTooth.userData.sizeInches.toFixed(1)}" ${condTag}${foundTooth.userData.findLabel || 'MEG TOOTH'}`;
             hudEls.interactPrompt.className = 'mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-amber-400/80 text-amber-300 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg';
           }
           hudEls.interactPrompt.classList.remove('hidden');
           hudEls.crosshairRing.classList.add('scale-125', 'border-amber-400');
-          tbtnCollect.classList.add('tooth-ready');
+          if (tbtnCollect) tbtnCollect.classList.add('tooth-ready');
         } else if (foundLobster) {
           const lobPrompt = foundLobster.userData.berried
-            ? '[E] GRAB LOBSTER — EGGS VISIBLE (MUST RELEASE)'
-            : `[E] GRAB LOBSTER ~${foundLobster.userData.carapaceInches.toFixed(1)}" CARAPACE`;
+            ? `${G_KEY} GRAB LOBSTER — EGGS VISIBLE (MUST RELEASE)`
+            : `${G_KEY} GRAB LOBSTER ~${foundLobster.userData.carapaceInches.toFixed(1)}" CARAPACE`;
           hudEls.interactPrompt.textContent = lobPrompt;
           hudEls.interactPrompt.className = 'mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-orange-400/80 text-orange-300 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg';
           hudEls.interactPrompt.classList.remove('hidden');
           hudEls.crosshairRing.classList.add('scale-125', 'border-orange-400');
-          tbtnCollect.classList.add('tooth-ready');
+          if (tbtnCollect) tbtnCollect.classList.add('tooth-ready');
         } else {
           hudEls.interactPrompt.classList.add('hidden');
           hudEls.crosshairRing.classList.remove('scale-125', 'border-amber-400', 'border-orange-400');
-          tbtnCollect.classList.remove('tooth-ready');
+          if (tbtnCollect) tbtnCollect.classList.remove('tooth-ready');
         }
 
         audio.update(dt, game.exertion, effectiveCurrentKnots, depth, dpvMode, spawnExhaleBubbles);
@@ -6685,31 +6746,31 @@
         if (game.breathingO2) {
           hudEls.anchorState.textContent = '🫁 ON PURE O2 (10\')';
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-emerald-300';
-          hudEls.anchorHint.textContent = 'Stop credits 2.5× • [G] Release reg';
+          hudEls.anchorHint.textContent = `Stop credits 2.5× • ${G_KEY} Release reg`;
           grabHaloMesh.visible = false;
         } else if (nearO2Rig) {
-          hudEls.anchorState.textContent = '[G] GRAB O2 REG';
+          hudEls.anchorState.textContent = `${G_KEY} GRAB O2 REG`;
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-emerald-300 blink-fast';
           hudEls.anchorHint.textContent = 'Pure O2 deco rig — stop credits 2.5×';
           grabHaloMesh.visible = false;
         } else if (game.holdingLine) {
           hudEls.anchorState.textContent = '⚓ HOLDING LINE';
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-emerald-300';
-          hudEls.anchorHint.textContent = 'SPC/C Climb • [G] Release';
+          hudEls.anchorHint.textContent = `SPC/C Climb • ${G_KEY} Release`;
           grabHaloMesh.visible = false;
         } else if (game.holdingRock) {
           hudEls.anchorState.textContent = '🪨 HOLDING ROCK';
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-emerald-300';
-          hudEls.anchorHint.textContent = 'Anchored • [G] Release';
+          hudEls.anchorHint.textContent = `Anchored • ${G_KEY} Release`;
           grabHaloMesh.visible = false;
         } else if (game.nearLine) {
-          hudEls.anchorState.textContent = '[G] GRAB LINE';
+          hudEls.anchorState.textContent = `${G_KEY} GRAB LINE`;
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-amber-300 blink-fast';
           hudEls.anchorHint.textContent = 'Lock position on rope';
           grabHaloMesh.visible = true;
           grabHaloMesh.position.copy(anchorPt);
         } else if (game.nearbyRock) {
-          hudEls.anchorState.textContent = '[G] GRAB ROCK';
+          hudEls.anchorState.textContent = `${G_KEY} GRAB ROCK`;
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-amber-300';
           hudEls.anchorHint.textContent = game.shelteredBehindRock ? 'Leeward cover active' : 'Hold boulder in current';
           grabHaloMesh.visible = true;
@@ -6727,7 +6788,7 @@
         } else {
           hudEls.anchorState.textContent = depth < 14 && game.maxDepth >= 20 ? '🪜 BOARD STERN LADDER' : 'FREE SWIMMING';
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-slate-200';
-          hudEls.anchorHint.textContent = '[G] Grab line/rock • [R] Blow sand';
+          hudEls.anchorHint.textContent = `${G_KEY} Grab line/rock • [R] Blow sand`;
           grabHaloMesh.visible = false;
         }
 
