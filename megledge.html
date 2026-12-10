@@ -5103,6 +5103,14 @@
         }
       }, { passive: true });
 
+      // If the OS cancels the touch (gesture/phone call), clear look state so it
+      // doesn't stick and freeze camera control for the rest of the dive
+      canvas.addEventListener('touchcancel', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookTouchId) lookTouchId = null;
+        }
+      }, { passive: true });
+
       const stickZone = document.getElementById('touch-stick-zone');
       const stickKnob = document.getElementById('touch-stick-knob');
       let stickTouchId = null;
@@ -5123,6 +5131,17 @@
       }, { passive: false });
 
       stickZone.addEventListener('touchend', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === stickTouchId) {
+            stickTouchId = null;
+            stickVec = { x: 0, y: 0 };
+            stickKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      });
+
+      // Cancelled stick touch must zero the stick or the diver keeps swimming
+      stickZone.addEventListener('touchcancel', (e) => {
         for (const t of e.changedTouches) {
           if (t.identifier === stickTouchId) {
             stickTouchId = null;
@@ -5157,6 +5176,7 @@
         };
         btn.addEventListener('touchstart', (e) => { e.preventDefault(); setHold(true); }, { passive: false });
         btn.addEventListener('touchend', (e) => { e.preventDefault(); setHold(false); }, { passive: false });
+        btn.addEventListener('touchcancel', () => setHold(false));
         btn.addEventListener('mousedown', () => setHold(true));
         btn.addEventListener('mouseup', () => setHold(false));
         btn.addEventListener('mouseleave', () => setHold(false));
@@ -5502,7 +5522,7 @@
         if (!game.targetedTooth || game.targetedTooth.userData.collected) return;
         const t = game.targetedTooth;
         if (t.userData.buriedPct > 0.35) {
-          showToast('BURIED IN SAND — USE DPV REVERSE [R] TO BLOW SAND!', 'amber');
+          showToast(`BURIED IN SAND — USE ${IS_TOUCH_DEVICE ? 'BLOW BUTTON' : 'DPV REVERSE [R]'} TO BLOW SAND!`, 'amber');
           return;
         }
         t.userData.collected = true;
@@ -6593,7 +6613,7 @@
         const tbtnCollect = document.getElementById('tbtn-collect');
         if (foundTooth) {
           if (foundTooth.userData.buriedPct > 0.35) {
-            hudEls.interactPrompt.textContent = `SAND-COVERED (${Math.round(foundTooth.userData.buriedPct * 100)}%) — HOLD [R] ${game.hasDpv ? 'DPV BLOW' : 'HAND-FAN'}`;
+            hudEls.interactPrompt.textContent = `SAND-COVERED (${Math.round(foundTooth.userData.buriedPct * 100)}%) — HOLD ${IS_TOUCH_DEVICE ? 'BLOW' : '[R]'} ${game.hasDpv ? 'DPV BLOW' : 'HAND-FAN'}`;
             hudEls.interactPrompt.className = 'mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-cyan-400/80 text-cyan-200 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg';
           } else {
             const condTag = foundTooth.userData.isBroken ? 'BROKEN ' : '';
