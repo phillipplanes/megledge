@@ -1,12 +1,22 @@
-successfully downloaded text file (SHA: 2330a5809c81916f56e43b147fffd6896726efda)
+# NC Meg Ledge: Deep Fossil Dive
 
-## Assets
+A single-file Three.js scuba & megalodon-tooth hunting simulator set on the Frying Pan Shoals fossil ledges off Wrightsville Beach, NC. Ride the charter out, drop onto the ledge, and hunt meg teeth while managing gas, deco, current, and visibility.
 
-- `assets/shark.b64`, `assets/bait.b64`, `assets/yellowtail.b64` - full base64 GLB model exports.
-- `assets/barracuda.b64.partaa|.partab|.partac` - barracuda GLB split into 3 parts (API size limits). Reassemble with:
-  `cat assets/barracuda.b64.partaa assets/barracuda.b64.partab assets/barracuda.b64.partac > assets/barracuda.b64`
-  then `base64 -d assets/barracuda.b64 > barracuda.glb` (works the same for the other .b64 files).
+**© 2026 Phillip Planes**
 
-## Missing / next
+## Repo layout
 
-- `megledge.html` - the current live build (~v50) still needs to be attached in chat and committed here.
+- `megledge.html` — **the current game build.** Committed here after every revision so sandbox wipes can't lose work again. (Pending: latest build ~v50 to be committed once re-uploaded.)
+- `baseline-pre-glb.html` — archival snapshot of the last version before the embedded 3D models were added.
+- `assets/*.b64` — source GLB model uploads (shark, bait fish, yellowtail school fish, barracuda), base64-encoded.
+
+## Notes
+
+- The game is a self-contained HTML file (~1.4MB with embedded models) — open it in any browser with internet (needed for the three.js/Tailwind CDNs).
+- New revisions are committed with their version number in the message (e.g. `v51: mobile/iPad improvements`).
+
+## Asset reassembly
+
+- `assets/shark.b64`, `assets/bait.b64`, `assets/yellowtail.b64` — full base64 GLB exports; decode with `base64 -d assets/<name>.b64 > <name>.glb`.
+- `assets/barracuda.b64.partaa|.partab|.partac` — barracuda GLB split into 3 parts (API size limits). Reassemble first:
+  `cat assets/barracuda.b64.part* > assets/barracuda.b64` then decode as above.
