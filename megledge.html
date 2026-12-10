@@ -712,6 +712,28 @@
         </button>
       </div>
     </div>
+
+    <!-- Left Utility Column (tap actions, mobile/iPad) -->
+    <div style="top: 50%; transform: translateY(-50%); left: max(0.5rem, env(safe-area-inset-left));" class="pointer-events-auto fixed flex flex-col gap-1.5">
+      <button id="tbtn-light" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Dive Light [F]">
+        <span>💡</span><span>LIGHT</span>
+      </button>
+      <button id="tbtn-pony" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-emerald-300 flex flex-col items-center justify-center" title="Switch to Pony [P]">
+        <span>🫁</span><span>PONY</span>
+      </button>
+      <button id="tbtn-hud" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="HUD Setup [V]">
+        <span>⚙</span><span>HUD</span>
+      </button>
+      <button id="tbtn-snd" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Sound [M]">
+        <span>🔊</span><span>SND</span>
+      </button>
+      <button id="tbtn-sens" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-amber-200 flex flex-col items-center justify-center" title="Touch Look Sensitivity">
+        <span>👁</span><span id="tbtn-sens-val">1x</span>
+      </button>
+      <button id="tbtn-pause" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-slate-300 flex flex-col items-center justify-center" title="Pause [Esc]">
+        <span>⏸</span><span>PAUSE</span>
+      </button>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -2014,8 +2036,9 @@
       // 5. THREE.JS SCENE, PROCEDURAL TEXTURES & DPV PROP
       // =========================================================================
       const canvas = document.getElementById('game-canvas');
+      const IS_TOUCH_DEVICE = ('ontouchstart' in window || navigator.maxTouchPoints > 0);
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH_DEVICE ? 1.5 : 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       const textures = createProceduralTextures();
@@ -4043,7 +4066,7 @@
         }
 
         // 11. MARINE SNOW PARTICLES
-        const snowCount = 850;
+        const snowCount = IS_TOUCH_DEVICE ? 420 : 850;
         const snowPositions = new Float32Array(snowCount * 3);
         for (let i = 0; i < snowCount; i++) {
           snowPositions[i * 3]     = (Math.random() - 0.5) * 85;
@@ -5005,8 +5028,9 @@
             const dy = t.clientY - lastTouchY;
             lastTouchX = t.clientX;
             lastTouchY = t.clientY;
-            player.yaw -= dx * 0.0045;
-            player.pitch -= dy * 0.0045;
+            const lookS = 0.0045 * (game.touchSens || 1);
+            player.yaw -= dx * lookS;
+            player.pitch -= dy * lookS;
             player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch));
           }
         }
@@ -5079,6 +5103,44 @@
 
       document.getElementById('tbtn-grab').addEventListener('click', toggleGrabAnchorOrRock);
       document.getElementById('tbtn-collect').addEventListener('click', tryCollectTargetedTooth);
+
+      // Mobile/iPad utility buttons: light, pony, HUD, sound, look sensitivity, pause
+      const TOUCH_SENS_STEPS = [0.5, 0.75, 1, 1.5, 2];
+      try {
+        const sv = parseFloat(localStorage.getItem('megledge-touch-sens'));
+        game.touchSens = TOUCH_SENS_STEPS.includes(sv) ? sv : 1;
+      } catch (err) { game.touchSens = 1; }
+      const sensLabel = document.getElementById('tbtn-sens-val');
+      if (sensLabel) sensLabel.textContent = `${game.touchSens}x`;
+
+      function toggleSoundSetting() {
+        game.soundOn = !game.soundOn;
+        try { localStorage.setItem('megledge-sound', game.soundOn ? 'on' : 'off'); } catch (err) {}
+        audio.setMuted(!game.soundOn);
+        const sb = document.getElementById('tbtn-snd');
+        if (sb) sb.firstElementChild.textContent = game.soundOn ? '🔊' : '🔇';
+        showToast(game.soundOn ? 'SOUND ON' : 'SOUND OFF', 'cyan');
+      }
+
+      document.getElementById('tbtn-light').addEventListener('click', toggleDiveLight);
+      document.getElementById('tbtn-pony').addEventListener('click', switchToPony);
+      document.getElementById('tbtn-hud').addEventListener('click', openHudModal);
+      document.getElementById('tbtn-snd').addEventListener('click', toggleSoundSetting);
+      document.getElementById('tbtn-sens').addEventListener('click', () => {
+        const idx = TOUCH_SENS_STEPS.indexOf(game.touchSens);
+        game.touchSens = TOUCH_SENS_STEPS[(idx + 1) % TOUCH_SENS_STEPS.length];
+        try { localStorage.setItem('megledge-touch-sens', String(game.touchSens)); } catch (err) {}
+        sensLabel.textContent = `${game.touchSens}x`;
+        showToast(`TOUCH LOOK SENSITIVITY: ${game.touchSens}x`, 'cyan');
+      });
+      document.getElementById('tbtn-pause').addEventListener('click', () => {
+        if (game.phase === 'playing') pauseDive();
+      });
+      if (!game.soundOn) {
+        const sb = document.getElementById('tbtn-snd');
+        if (sb) sb.firstElementChild.textContent = '🔇';
+      }
+
       document.getElementById('tbtn-asc').addEventListener('click', () => {
         game.ascPresetIdx = (game.ascPresetIdx + 1) % ASCENT_PRESETS.length;
         cycleAscentPreset(0);
