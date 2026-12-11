@@ -6595,16 +6595,17 @@
           sh.userData.angle += sh.userData.speed * dt;
           const nx = sh.userData.centerX + Math.cos(sh.userData.angle) * sh.userData.radius;
           const nz = sh.userData.centerZ + Math.sin(sh.userData.angle) * sh.userData.radius;
-          let ny = sh.userData.y + Math.sin(sh.userData.angle * 3) * 1.1;
+          let rawY = sh.userData.y + Math.sin(sh.userData.angle * 2) * 0.9;
           const sharkFloorY = getRenderedFloorY(nx, nz);
-          if (ny < sharkFloorY + 1.6) ny = sharkFloorY + 1.6;
+          if (rawY < sharkFloorY + 1.6) rawY = sharkFloorY + 1.6;
+          const ny = easedY(sh.userData, rawY, dt);
           const lookAhead = sh.userData.angle + Math.sign(sh.userData.speed || 1) * 0.08;
           const lx = sh.userData.centerX + Math.cos(lookAhead) * sh.userData.radius;
           const lz = sh.userData.centerZ + Math.sin(lookAhead) * sh.userData.radius;
-          const ly = sh.userData.y + Math.sin(lookAhead * 3) * 1.1;
+          const ly = Math.max(ny, sh.userData.y + Math.sin(lookAhead * 2) * 0.9);
           sh.position.set(nx, ny, nz);
           resolveWildlifeCollision(sh, 1.2);
-          sh.lookAt(lx, ly, lz);
+          smoothFaceTowards(sh, lx, ly, lz, dt);
           const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
           sh.rotateY(Math.sin(beatT) * -0.045);
           sh.rotateZ(Math.sin(sh.userData.angle * 2) * 0.07);
@@ -6623,16 +6624,17 @@
           bc.userData.angle += bc.userData.speed * dt;
           const nx = bc.userData.centerX + Math.cos(bc.userData.angle) * bc.userData.radius;
           const nz = bc.userData.centerZ + Math.sin(bc.userData.angle) * bc.userData.radius;
-          let ny = bc.userData.y + Math.sin(bc.userData.angle * 4) * 0.4;
+          let rawY = bc.userData.y + Math.sin(bc.userData.angle * 2) * 0.35;
           const cudaFloorY = getRenderedFloorY(nx, nz);
-          if (ny < cudaFloorY + 1.4) ny = cudaFloorY + 1.4;
+          if (rawY < cudaFloorY + 1.4) rawY = cudaFloorY + 1.4;
+          const ny = easedY(bc.userData, rawY, dt);
           const lookAhead = bc.userData.angle + Math.sign(bc.userData.speed || 1) * 0.08;
           const lx = bc.userData.centerX + Math.cos(lookAhead) * bc.userData.radius;
           const lz = bc.userData.centerZ + Math.sin(lookAhead) * bc.userData.radius;
-          const ly = bc.userData.y + Math.sin(lookAhead * 4) * 0.4;
+          const ly = Math.max(ny, bc.userData.y + Math.sin(lookAhead * 2) * 0.35);
           bc.position.set(nx, ny, nz);
           resolveWildlifeCollision(bc, 0.45);
-          bc.lookAt(lx, ly, lz);
+          smoothFaceTowards(bc, lx, ly, lz, dt);
           if (bc.userData.tailPivot) {
             bc.userData.tailPivot.rotation.y = Math.sin(game.realTimeSec * 7.5 + bc.userData.angle) * 0.25;
           }
@@ -6674,19 +6676,33 @@
           }
         });
 
+        // Smooth facing & vertical easing so wildlife never snaps or travels
+        // in abrupt diagonal lunges.
+        const _faceHelper = new THREE.Object3D();
+        function smoothFaceTowards(obj, lx, ly, lz, dt, rate = 4.0) {
+          _faceHelper.position.copy(obj.position);
+          _faceHelper.lookAt(lx, ly, lz);
+          obj.quaternion.slerp(_faceHelper.quaternion, Math.min(1, dt * rate));
+        }
+        function easedY(ud, rawY, dt, rate = 1.6) {
+          if (ud.curY === undefined || Math.abs(ud.curY - rawY) > 6) ud.curY = rawY;
+          ud.curY += (rawY - ud.curY) * Math.min(1, dt * rate);
+          return ud.curY;
+        }
+
         seaTurtles.forEach((st) => {
           if (!st.userData.flipL || !st.userData.flipR) return;
           st.userData.angle += st.userData.speed * dt;
           const tx = st.userData.centerX + Math.cos(st.userData.angle) * st.userData.radius;
           const tz = st.userData.centerZ + Math.sin(st.userData.angle) * st.userData.radius;
-          const ty = st.userData.y + Math.sin(st.userData.angle * 2) * 1.6;
+          const ty = easedY(st.userData, st.userData.y + Math.sin(st.userData.angle * 2) * 1.6, dt);
           const lookAhead = st.userData.angle + Math.sign(st.userData.speed || 1) * 0.08;
           const lx = st.userData.centerX + Math.cos(lookAhead) * st.userData.radius;
           const lz = st.userData.centerZ + Math.sin(lookAhead) * st.userData.radius;
-          const ly = st.userData.y + Math.sin(lookAhead * 2) * 1.6;
+          const ly = Math.max(ty, st.userData.y + Math.sin(lookAhead * 2) * 1.6);
           st.position.set(tx, ty, tz);
           resolveWildlifeCollision(st, 0.9);
-          st.lookAt(lx, ly, lz);
+          smoothFaceTowards(st, lx, ly, lz, dt);
           const flap = Math.sin(game.realTimeSec * 2.6) * 0.38;
           st.userData.flipL.rotation.z = flap;
           st.userData.flipR.rotation.z = -flap;
@@ -6697,14 +6713,14 @@
           er.userData.angle += er.userData.speed * dt;
           const rx = er.userData.centerX + Math.cos(er.userData.angle) * er.userData.radius;
           const rz = er.userData.centerZ + Math.sin(er.userData.angle) * er.userData.radius;
-          const ry = er.userData.y + Math.sin(er.userData.angle * 2.5) * 1.4;
+          const ry = easedY(er.userData, er.userData.y + Math.sin(er.userData.angle * 2.5) * 1.4, dt);
           const lookAhead = er.userData.angle + Math.sign(er.userData.speed || 1) * 0.08;
           const lx = er.userData.centerX + Math.cos(lookAhead) * er.userData.radius;
           const lz = er.userData.centerZ + Math.sin(lookAhead) * er.userData.radius;
-          const ly = er.userData.y + Math.sin(lookAhead * 2.5) * 1.4;
+          const ly = Math.max(ry, er.userData.y + Math.sin(lookAhead * 2.5) * 1.4);
           er.position.set(rx, ry, rz);
           resolveWildlifeCollision(er, 1.3);
-          er.lookAt(lx, ly, lz);
+          smoothFaceTowards(er, lx, ly, lz, dt);
           const wPos = er.userData.wingGeo.attributes.position;
           for (let i = 0; i < wPos.count; i++) {
             const wx = wPos.getX(i);
@@ -6749,16 +6765,17 @@
           sc.angle += sc.speed * dt;
           const sx = sc.center.x + Math.cos(sc.angle) * sc.radius;
           const sz = sc.center.z + Math.sin(sc.angle) * sc.radius;
-          let sy = sc.center.y + Math.sin(sc.angle * 3) * 1.5;
+          let rawY = sc.center.y + Math.sin(sc.angle * 2) * 1.2;
           const floorY = getRenderedFloorY(sx, sz);
-          if (sy < floorY + 2.6) sy = floorY + 2.6;
+          if (rawY < floorY + 2.6) rawY = floorY + 2.6;
+          const sy = easedY(sc, rawY, dt);
           const lookAhead = sc.angle + Math.sign(sc.speed || 1) * 0.08;
           const lx = sc.center.x + Math.cos(lookAhead) * sc.radius;
           const lz = sc.center.z + Math.sin(lookAhead) * sc.radius;
-          const ly = Math.max(sy, sc.center.y + Math.sin(lookAhead * 3) * 1.5);
+          const ly = Math.max(sy, sc.center.y + Math.sin(lookAhead * 2) * 1.2);
           sc.group.position.set(sx, sy, sz);
           resolveWildlifeCollision(sc.group, 1.4);
-          sc.group.lookAt(lx, ly, lz);
+          smoothFaceTowards(sc.group, lx, ly, lz, dt);
           sc.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
@@ -6776,16 +6793,17 @@
           bs.angle += bs.speed * dt;
           const bx = bs.center.x + Math.cos(bs.angle) * bs.radius;
           const bz = bs.center.z + Math.sin(bs.angle) * bs.radius;
-          let by = bs.center.y + Math.sin(bs.angle * 2.5) * 2.2;
+          let rawY = bs.center.y + Math.sin(bs.angle * 2) * 1.7;
           const floorY = getRenderedFloorY(bx, bz);
-          if (by < floorY + 5.2) by = floorY + 5.2;
+          if (rawY < floorY + 5.2) rawY = floorY + 5.2;
+          const by = easedY(bs, rawY, dt);
           const lookAhead = bs.angle + Math.sign(bs.speed || 1) * 0.08;
           const lx = bs.center.x + Math.cos(lookAhead) * bs.radius;
           const lz = bs.center.z + Math.sin(lookAhead) * bs.radius;
-          const ly = Math.max(by, bs.center.y + Math.sin(lookAhead * 2.5) * 2.2);
+          const ly = Math.max(by, bs.center.y + Math.sin(lookAhead * 2) * 1.7);
           bs.group.position.set(bx, by, bz);
           resolveWildlifeCollision(bs.group, 1.6);
-          bs.group.lookAt(lx, ly, lz);
+          smoothFaceTowards(bs.group, lx, ly, lz, dt);
           bs.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
