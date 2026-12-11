@@ -162,27 +162,27 @@
 
     /* iPad / Touch Controls */
     .touch-btn {
-      background: rgba(8, 22, 36, 0.84);
-      border: 1.5px solid rgba(56, 189, 248, 0.48);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(6px);
+      background: rgba(8, 22, 36, 0.30);
+      border: 1.5px solid rgba(56, 189, 248, 0.34);
+      box-shadow: none;
+      backdrop-filter: blur(2px);
       touch-action: none;
       transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
     }
     .touch-btn:active, .touch-btn.active {
-      background: rgba(14, 116, 144, 0.92);
+      background: rgba(14, 116, 144, 0.55);
       border-color: #67e8f9;
       transform: scale(0.95);
     }
     .touch-btn.tooth-ready {
-      background: rgba(146, 64, 14, 0.92);
+      background: rgba(146, 64, 14, 0.38);
       border-color: #fbbf24;
-      box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+      box-shadow: none;
     }
     .touch-btn.hold-active {
-      background: rgba(6, 95, 70, 0.92);
+      background: rgba(6, 95, 70, 0.38);
       border-color: #34d399;
-      box-shadow: 0 0 14px rgba(52, 211, 153, 0.4);
+      box-shadow: none;
     }
 
     /* Opening Splash Screen Animations */
@@ -693,7 +693,7 @@
     <button id="tbtn-menu" class="touch-btn pointer-events-auto fixed w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" style="top: calc(0.5rem + env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left));" title="Dive Utilities">
       <span>⚙</span><span>MENU</span>
     </button>
-    <div id="touch-utility-panel" class="hidden pointer-events-auto fixed bg-slate-950/90 border border-cyan-500/40 rounded-2xl p-2 backdrop-blur-md shadow-xl" style="top: calc(3rem + env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left));">
+    <div id="touch-utility-panel" class="hidden pointer-events-auto fixed bg-slate-950/40 border border-cyan-500/30 rounded-2xl p-2 backdrop-blur-md shadow-xl" style="top: calc(3rem + env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left));">
       <div class="grid grid-cols-3 gap-2">
         <button id="tbtn-light" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Dive Light [F]">
           <span>💡</span><span>LIGHT</span>
@@ -730,9 +730,9 @@
     </div>
 
     <!-- Left stick: swim -->
-    <div id="touch-stick-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/55 border-2 border-cyan-400/50 flex items-center justify-center backdrop-blur-sm shadow-xl">
+    <div id="touch-stick-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/25 border-2 border-cyan-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl">
       <div class="text-[9px] font-mono-tech text-cyan-300/60 uppercase tracking-widest pointer-events-none">SWIM</div>
-      <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/55 border-2 border-cyan-200 shadow-lg pointer-events-none"></div>
+      <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/30 border-2 border-cyan-200/50 shadow-lg pointer-events-none"></div>
     </div>
 
     <!-- Right thumb: context ACTION + DPV/BLOW above the look stick -->
@@ -749,9 +749,9 @@
     </div>
 
     <!-- Right stick: look -->
-    <div id="touch-look-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/55 border-2 border-emerald-400/50 flex items-center justify-center backdrop-blur-sm shadow-xl">
+    <div id="touch-look-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/25 border-2 border-emerald-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl">
       <div class="text-[9px] font-mono-tech text-emerald-300/60 uppercase tracking-widest pointer-events-none">LOOK</div>
-      <div id="touch-look-knob" class="w-12 h-12 rounded-full bg-emerald-400/55 border-2 border-emerald-200 shadow-lg pointer-events-none"></div>
+      <div id="touch-look-knob" class="w-12 h-12 rounded-full bg-emerald-400/30 border-2 border-emerald-200/50 shadow-lg pointer-events-none"></div>
     </div>
   </div>
 
@@ -5326,13 +5326,13 @@
         let label = '—', cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-slate-500 flex items-center justify-center';
         if (game.targetedTooth || game.targetedLobster) {
           label = '⛏ COLLECT';
-          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-cyan-100 border border-cyan-400/60 bg-cyan-950/60 flex items-center justify-center';
+          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-cyan-100 border border-cyan-400/60 bg-cyan-950/20 flex items-center justify-center';
         } else if (game.holdingLine || game.holdingRock || game.breathingO2) {
           label = '✋ RELEASE';
-          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-amber-200 border border-amber-400/60 bg-amber-950/50 flex items-center justify-center';
+          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-amber-200 border border-amber-400/60 bg-amber-950/20 flex items-center justify-center';
         } else if (game.aimingAtLine || game.aimingAtRock) {
           label = '⭕ GRAB';
-          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-emerald-200 border border-emerald-400/60 bg-emerald-950/50 flex items-center justify-center';
+          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-emerald-200 border border-emerald-400/60 bg-emerald-950/20 flex items-center justify-center';
         }
         tbtnAction.textContent = label;
         tbtnAction.className = cls;
