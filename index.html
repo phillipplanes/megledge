@@ -5406,9 +5406,11 @@
           dy = (dy / dist) * maxR;
         }
         stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        /* 30% lower swim-stick sensitivity */
-        stickVec.x = 0.7 * dx / maxR;
-        stickVec.y = 0.7 * dy / maxR;
+        /* Expo curve + lower scale: gentle fine control near center,
+           moderate top speed — stops the jittery full-blast deflection */
+        const rawX = dx / maxR, rawY = dy / maxR;
+        stickVec.x = 0.45 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.6);
+        stickVec.y = 0.45 * Math.sign(rawY) * Math.pow(Math.abs(rawY), 1.6);
       }
 
       const touchMenuPanel = document.getElementById('touch-utility-panel');
@@ -6060,12 +6062,12 @@
         const maxSurfaceMoles = maxBladderVol * ata;
 
         if (player.keys['KeyQ']) {
-          game.bcdSurfaceMoles = Math.min(maxSurfaceMoles, game.bcdSurfaceMoles + dt * 0.45 * ata);
+          game.bcdSurfaceMoles = Math.min(maxSurfaceMoles, game.bcdSurfaceMoles + dt * 0.6 * ata);
           if (bcdSoundTimer <= 0) { audio.playBcdSound(true); bcdSoundTimer = 0.22; }
         }
         if (player.keys['KeyZ']) {
           const hadGas = game.bcdSurfaceMoles > 0.004; // no gas left = no noise, no bubbles
-          game.bcdSurfaceMoles = Math.max(0.0, game.bcdSurfaceMoles - dt * 0.55 * Math.max(1.0, ata * 0.65));
+          game.bcdSurfaceMoles = Math.max(0.0, game.bcdSurfaceMoles - dt * 0.95 * Math.max(1.0, ata * 0.65));
           if (hadGas && bcdSoundTimer <= 0) {
             audio.playBcdSound(false);
             spawnBcdVentBubbles();
@@ -6101,10 +6103,10 @@
         if (player.keys['KeyS']) inputDir.sub(forward);
         if (player.keys['KeyD']) inputDir.add(right);
         if (player.keys['KeyA']) inputDir.sub(right);
-        if (stickVec.y < -0.15) inputDir.addScaledVector(forward, -stickVec.y);
-        if (stickVec.y > 0.15)  inputDir.addScaledVector(forward, -stickVec.y);
-        if (stickVec.x > 0.15)  inputDir.addScaledVector(right, stickVec.x);
-        if (stickVec.x < -0.15) inputDir.addScaledVector(right, stickVec.x);
+        if (stickVec.y < -0.05) inputDir.addScaledVector(forward, -stickVec.y);
+        if (stickVec.y > 0.05)  inputDir.addScaledVector(forward, -stickVec.y);
+        if (stickVec.x > 0.05)  inputDir.addScaledVector(right, stickVec.x);
+        if (stickVec.x < -0.05) inputDir.addScaledVector(right, stickVec.x);
 
         const ascPreset = ASCENT_PRESETS[game.ascPresetIdx];
         if (player.keys['Space']) inputDir.y += 1.0 * ascPreset.climbMult;
@@ -6212,6 +6214,9 @@
           if (player.keys['KeyC'] || player.keys['ControlLeft']) vertInput -= 1.0;
           if (player.keys['KeyW']) vertInput += forward.y * (forward.y > 0 ? ascPreset.climbMult : 1.0);
           if (player.keys['KeyS']) vertInput -= forward.y;
+          /* Touch swim stick drives the line climb too (was keys-only) */
+          if (stickVec.y < -0.05) vertInput += forward.y * (forward.y > 0 ? ascPreset.climbMult : 1.0) * (-stickVec.y);
+          if (stickVec.y > 0.05) vertInput -= forward.y * stickVec.y;
 
           player.vel.set(0, vertInput * 3.8 + (game.netBuoyancyLbs / 175.0) * 9.5 * 0.55, 0);
           player.pos.y += player.vel.y * dt;
@@ -6240,6 +6245,8 @@
           let o2VertInput = 0;
           if (player.keys['Space']) o2VertInput += 1.0 * ascPreset.climbMult;
           if (player.keys['KeyC'] || player.keys['ControlLeft']) o2VertInput -= 1.0;
+          if (stickVec.y < -0.05) o2VertInput += -stickVec.y;
+          if (stickVec.y > 0.05) o2VertInput -= stickVec.y;
           player.vel.y += o2VertInput * 2.6 * dt;
           player.vel.y += (0 - player.vel.y) * Math.min(1, 2.7 * 1.2 * dt);
           player.pos.y += player.vel.y * dt;
@@ -6279,7 +6286,10 @@
           const drag = 2.25;
           player.vel.x += (currentVel.x - player.vel.x) * Math.min(1, drag * dt);
           player.vel.z += (currentVel.z - player.vel.z) * Math.min(1, drag * dt);
-          player.vel.y += (0 - player.vel.y) * Math.min(1, drag * 1.2 * dt);
+          /* Softer vertical damping: an empty BCD now sinks at a realistic
+             ~120 ft/min and a stuffed one rockets up at ~230 ft/min,
+             instead of both floating mushy at half that. */
+          player.vel.y += (0 - player.vel.y) * Math.min(1, drag * 0.6 * dt);
 
           player.pos.addScaledVector(player.vel, dt);
         }
@@ -7068,7 +7078,8 @@
         }
 
         const bcdPct = Math.min(100, Math.round((game.bcdGasVol / 1.4) * 100));
-        const bladderT = 3 + 21 * (bcdPct / 100);
+        /* Fully flat bladder when actually empty — no phantom gas sliver */
+        const bladderT = bcdPct <= 5 ? 0.5 : 3 + 21 * (bcdPct / 100);
         hudEls.bcdBladder.setAttribute('d',
           `M 8 30 C 20 ${30 - bladderT}, 64 ${30 - bladderT}, 76 30 C 64 ${30 - bladderT * 0.45}, 20 ${30 - bladderT * 0.45}, 8 30 Z`);
         const rateNorm = Math.max(-1, Math.min(1, game.ascentRateFpm / 60));
