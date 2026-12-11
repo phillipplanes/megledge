@@ -2026,7 +2026,7 @@
         selectedMix: GAS_MIXES[2],
         hasPony: true,
         hasDpv: true,
-        hasO2Rig: true,
+        hasO2Rig: false,
 
         ascPresetIdx: 1,
         hudScaleIdx: 0,
@@ -4699,9 +4699,9 @@
         } else {
           showToast(`${game.site.name.toUpperCase()} • TURN @ ${game.turnPsi} PSI`, 'cyan');
         }
-        showTip('start', IS_TOUCH_DEVICE
-          ? 'Left stick swims • right stick looks • BLOW clears sand off teeth • grab the anchor line to ride down and back up when done'
-          : 'Mouse looks • WASD swims • [R] blows sand off buried teeth • click the anchor line to pull yourself down — and to hang on for the ascent when done');
+        showTip('startline', IS_TOUCH_DEVICE
+          ? 'GRAB THE ANCHOR LINE TO PULL YOURSELF DOWN — AND TO HANG ON FOR THE RIDE BACK UP WHEN DONE'
+          : 'GRAB THE ANCHOR LINE TO PULL YOURSELF DOWN — AND TO HANG ON FOR THE RIDE BACK UP WHEN DONE • [R] BLOWS SAND OFF BURIED TEETH');
         requestLock();
       }
 
@@ -7110,7 +7110,7 @@
         }
 
         if (game.safetyStopActive) {
-          showTip('safety', 'Hold your stop at 15 ft — grab the O₂ rig for 2.5× deco credit');
+          if (game.hasO2Rig) showTip('safety', 'Hold your stop at 15 ft — grab the O₂ rig for 2.5× deco credit');
           hudEls.safetyBox.classList.remove('hidden');
           hudEls.safetyTimer.textContent = formatTime(game.safetyStopRemaining);
           hudEls.safetyBar.style.width = `${((180 - game.safetyStopRemaining) / 180) * 100}%`;
