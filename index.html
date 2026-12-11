@@ -800,7 +800,7 @@
           <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
             <span id="brief-depth">98</span> <span class="text-sm text-cyan-400">ft</span>
           </div>
-          <input id="input-brief-depth" type="range" min="75" max="125" step="1" value="98" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
+          <input id="input-brief-depth" type="range" min="75" max="125" step="1" value="98" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
           <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
             <span>75'</span><span>100'</span><span>125'</span>
           </div>
@@ -825,7 +825,7 @@
             <span id="brief-current">0.6</span> <span class="text-sm text-amber-400/80">kts</span>
             <span id="brief-current-dir" class="text-base text-cyan-300 ml-1">NE</span>
           </div>
-          <input id="input-brief-current" type="range" min="0" max="2.0" step="0.1" value="0.6" class="w-full accent-amber-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
+          <input id="input-brief-current" type="range" min="0" max="2.0" step="0.1" value="0.6" class="w-[78%] accent-amber-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
           <div id="brief-current-desc" class="text-[10px] text-slate-400 mt-1">Moderate drift — use boulders for cover</div>
         </div>
 
@@ -868,16 +868,16 @@
           <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
             <span id="brief-lead">12</span> <span class="text-sm text-cyan-400">lb</span>
           </div>
-          <input id="input-brief-lead" type="range" min="0" max="30" step="1" value="12" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
+          <input id="input-brief-lead" type="range" min="0" max="30" step="1" value="12" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
           <div id="brief-lead-desc" class="text-[10px] text-slate-400 mt-0.5">Trimmed neutral at the surface with a full tank — add lead to dig through surge, shed it to float your fossils.</div>
         </div>
       </div>
 
       <!-- NDL & MOD Live Bar -->
-      <div class="bg-slate-950/75 rounded-xl px-3.5 py-1.5 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-2 mb-3 font-mono-tech text-xs">
-        <div>Est. Bottom NDL: <strong id="brief-ndl" class="text-emerald-300 text-sm">22</strong> <span class="text-emerald-400/80">min</span></div>
-        <div>Turn Pressure (Rock Bottom + 500): <strong id="brief-turn" class="text-amber-300 text-sm">--</strong> <span class="text-amber-400/80">PSI</span></div>
-        <div id="brief-mod-status" class="text-emerald-300">MOD: 187 ft (SAFE)</div>
+      <div class="bg-slate-950/75 rounded-xl px-4 py-2 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3 font-mono-tech text-sm">
+        <div>Est. Bottom NDL: <strong id="brief-ndl" class="text-emerald-300 text-lg">22</strong> <span class="text-emerald-400/80">min</span></div>
+        <div>Turn Pressure (Rock Bottom + 500): <strong id="brief-turn" class="text-amber-300 text-lg">--</strong> <span class="text-amber-400/80">PSI</span></div>
+        <div id="brief-mod-status" class="text-sm font-mono-tech text-emerald-300 font-extrabold">MOD: 187 ft (SAFE)</div>
       </div>
 
       <!-- Gear Selection Grid -->
@@ -903,7 +903,7 @@
                 <span id="tank-snap-label" class="font-mono-tech text-sm font-extrabold text-white">HP Steel 100</span>
                 <span id="tank-snap-spec" class="font-mono-tech text-[10px] text-cyan-300 font-bold">100 cu ft @ 3442 PSI</span>
               </div>
-              <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
+              <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
               <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
                 <span>AL 80</span><span>HP 100</span><span>HP 120</span>
               </div>
@@ -921,7 +921,7 @@
                 <span id="mix-snap-label" class="font-mono-tech text-sm font-extrabold text-white">Nitrox EAN32</span>
                 <span id="mix-snap-mod" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">MOD 111 ft</span>
               </div>
-              <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
+              <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
               <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
                 <span>AIR</span><span>EAN28</span><span>EAN32</span><span>EAN36</span>
               </div>
@@ -953,7 +953,7 @@
       </div>
 
       <!-- MOD Danger Alert -->
-      <div id="brief-mod-warning" class="hidden mb-4 p-3 rounded-xl bg-red-950/85 border border-red-400 text-red-200 text-xs font-mono-tech flex items-center gap-3">
+      <div id="brief-mod-warning" class="hidden mb-4 p-3 rounded-xl bg-red-950/85 border border-red-400 text-red-200 text-sm font-mono-tech flex items-center gap-3">
         <span class="text-lg">⚠️</span>
         <div>
           <strong>DANGER — EXCEEDS MAXIMUM OPERATING DEPTH (MOD)!</strong>
@@ -4429,11 +4429,11 @@
         const exceedsMod = game.bottomDepth > game.selectedMix.mod;
         if (exceedsMod) {
           elBriefModStatus.textContent = `MOD: ${game.selectedMix.mod} ft (EXCEEDED!)`;
-          elBriefModStatus.className = 'text-xs font-mono-tech text-red-400 font-bold';
+          elBriefModStatus.className = 'text-sm font-mono-tech text-red-400 font-bold';
           elBriefModWarning.classList.remove('hidden');
         } else {
           elBriefModStatus.textContent = `MOD: ${game.selectedMix.mod} ft (SAFE)`;
-          elBriefModStatus.className = 'text-xs font-mono-tech text-emerald-300 font-bold';
+          elBriefModStatus.className = 'text-sm font-mono-tech text-emerald-300 font-bold';
           elBriefModWarning.classList.add('hidden');
         }
         renderGearSelectors();
