@@ -470,7 +470,7 @@
 
       <div class="dive-panel rounded-xl px-3 py-1.5 text-right min-w-[165px]">
         <div id="hud-anchor-state" class="text-[11px] font-mono-tech font-bold text-slate-200">FREE SWIMMING</div>
-        <div id="hud-anchor-hint" class="text-[9px] text-cyan-300/80 mt-0.5">TAP or [G] grab line/rock • [R] blow sand</div>
+        <div id="hud-anchor-hint" class="text-[9px] text-cyan-300/80 mt-0.5">Click / tap to grab line/rock • [R] blow sand</div>
       </div>
     </div>
 
@@ -868,7 +868,7 @@
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SHIFT</span> DPV cruise forward</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">B</span> Blow / fan sand</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E / CLICK</span> Recover tooth</div>
-          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">G</span> Grab line / rock / O2 rig</div>
+          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / rock / O2 rig</div>
           
         </div>
         <div class="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-700/60">
@@ -879,7 +879,7 @@
       <!-- Launch Footer: sticky so SPLASH IN is always visible, no scrolling needed -->
       <div class="sticky bottom-0 z-10 -mx-3.5 sm:-mx-5 px-3.5 sm:px-5 py-2.5 -mb-3.5 sm:-mb-5 border-t border-cyan-500/25 bg-slate-950/95 backdrop-blur-sm rounded-b-3xl flex flex-col sm:flex-row items-center justify-between gap-2.5">
         <div class="text-xs text-slate-300 leading-relaxed max-w-xl">
-          <strong class="text-cyan-300">Dive Plan:</strong> Meg teeth concentrate in the fossil rubble &amp; gravel along the base of the ledge and in storm-scour pockets. Hand-fan sand away <strong class="text-amber-300">[R]</strong> or use <strong class="text-amber-300">DPV reverse [R]</strong> to blow sand off buried teeth, manage <strong class="text-cyan-300">BCD [Q/Z]</strong>, hold <strong class="text-emerald-300">15' Safety Stop</strong> (grab the <strong class="text-emerald-300">pure O2 rig at 10' with [G]</strong> to credit it 2.5× faster), and board at the <strong class="text-cyan-300">stern ladder</strong> for a bonus.
+          <strong class="text-cyan-300">Dive Plan:</strong> Meg teeth concentrate in the fossil rubble &amp; gravel along the base of the ledge and in storm-scour pockets. Hand-fan sand away <strong class="text-amber-300">[R]</strong> or use <strong class="text-amber-300">DPV reverse [R]</strong> to blow sand off buried teeth, manage <strong class="text-cyan-300">BCD [Q/Z]</strong>, hold <strong class="text-emerald-300">15' Safety Stop</strong> (grab the <strong class="text-emerald-300">pure O2 rig at 10' with a click/tap</strong> to credit it 2.5× faster), and board at the <strong class="text-cyan-300">stern ladder</strong> for a bonus.
         </div>
         <button id="btn-about" class="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider cursor-pointer transition" title="About this simulator">
           ABOUT
@@ -971,7 +971,7 @@
         <div><strong class="text-cyan-300">M:</strong> Sound On/Off</div>
         <div><strong class="text-emerald-300">G:</strong> Grab / Release Anchor Line or Rock</div>
         <div><strong class="text-cyan-300">P / F / V:</strong> Pony Bailout / Light / HUD Setup</div>
-        <div><strong class="text-emerald-300">O2 Rig:</strong> [G]/TAP at the 10 ft station swaps to pure O2 — tap/[G] again reverts to your primary regulator</div>
+        <div><strong class="text-emerald-300">O2 Rig:</strong> Click / tap at the 10 ft station swaps to pure O2 — click / tap again reverts to your primary regulator</div>
         <div><strong class="text-cyan-300">V (in-dive):</strong> Open HUD customization (size, position, elements)</div>
       </div>
       <div class="flex flex-col gap-2.5">
@@ -5056,7 +5056,6 @@
         if (game.phase !== 'playing') return;
 
         if (code === 'KeyF') toggleDiveLight();
-        if (code === 'KeyG') toggleGrabAnchorOrRock();
         if (code === 'KeyE') tryCollectTargetedTooth();
         if (code === 'KeyP') switchToPony();
         if (code === 'KeyV') openHudModal();
@@ -5085,7 +5084,22 @@
           if (e.button === 0 && game.targetedTooth) tryCollectTargetedTooth();
           return;
         }
-        if (e.button === 0) tryCollectTargetedTooth();
+        if (e.button === 0) {
+          // Click collects a targeted tooth / grabs a targeted lobster; with
+          // nothing targeted, a click in a grab context (O2 rig, anchor line,
+          // boulder, or already holding) toggles the grab instead — same
+          // verb as a tap on touch devices
+          if (game.targetedTooth || game.targetedLobster) {
+            tryCollectTargetedTooth();
+          } else {
+            const depthNow = -player.pos.y;
+            const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
+              Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
+            if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.nearLine || game.nearbyRock) {
+              toggleGrabAnchorOrRock();
+            }
+          }
+        }
       });
 
       window.addEventListener('mouseup', () => {
@@ -5754,7 +5768,7 @@
       const raycaster = new THREE.Raycaster();
       // Interaction labels adapt to the input device: tap on touch, keys on desktop
       const E_KEY = IS_TOUCH_DEVICE ? 'TAP' : '[E / CLICK]';
-      const G_KEY = IS_TOUCH_DEVICE ? 'TAP' : '[G]';
+      const G_KEY = IS_TOUCH_DEVICE ? 'TAP' : 'CLICK';
       const tmpColorTop = new THREE.Color();
       const tmpColorBot = new THREE.Color();
       const liveFogColor = new THREE.Color();
