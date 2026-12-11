@@ -907,7 +907,7 @@
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SHIFT</span> DPV cruise forward</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">B</span> Blow / fan sand</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E / CLICK</span> Recover tooth</div>
-          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / rock / O2 rig</div>
+          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / O2 rig / rock (aim at its ⭕)</div>
           
         </div>
         <div class="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-700/60">
@@ -2153,6 +2153,7 @@
         holdingRock: null,
         nearLine: false,
         nearbyRock: null,
+        aimingAtRock: false,
         shelteredBehindRock: false,
         boardedAtLadder: false,
         lightOn: true,
@@ -5254,7 +5255,7 @@
             const depthNow = -player.pos.y;
             const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
               Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
-            if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.nearLine || game.nearbyRock) {
+            if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.nearLine || game.aimingAtRock) {
               toggleGrabAnchorOrRock();
             }
           }
@@ -5321,7 +5322,7 @@
         const depthNow = -player.pos.y;
         const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
-        if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.nearLine || game.nearbyRock) {
+        if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.nearLine || game.aimingAtRock) {
           toggleGrabAnchorOrRock();
         }
       }
@@ -5666,11 +5667,13 @@
             player.yaw = Math.atan2(-toLineX, -toLineZ);
           }
           showToast('GRIPPING ANCHOR LINE — DRIFT LOCKED', 'emerald');
-        } else if (game.nearbyRock) {
+        } else if (game.aimingAtRock) {
           game.holdingRock = game.nearbyRock;
           player.vel.set(0, 0, 0);
           if (tbtnGrab) tbtnGrab.classList.add('hold-active');
           showToast('ANCHORED TO BOULDER — HOLDING POSITION', 'emerald');
+        } else if (game.nearbyRock) {
+          showToast('AIM AT THE ROCK ⭕ MARKER TO GRAB IT', 'amber');
         } else {
           showToast('SWIM CLOSER TO ANCHOR LINE OR BOULDER', 'amber');
         }
@@ -5977,6 +5980,20 @@
           }
         }
         game.nearbyRock = closestRockSurfaceDist <= 4.8 ? closestRock : null;
+        // Rock grabs now require actually AIMING at the boulder (its round halo
+        // marker must be in the diver's sights) — swimming past a rock while
+        // reaching for a lobster or tooth no longer snags it.
+        game.aimingAtRock = false;
+        if (game.nearbyRock) {
+          const rc = game.nearbyRock;
+          const toP = new THREE.Vector3(player.pos.x - rc.x, 0, player.pos.z - rc.z).normalize();
+          const targetY = Math.min(rc.y + rc.height * 0.7, player.pos.y - 0.5);
+          const haloPos = new THREE.Vector3(rc.x + toP.x * rc.radius, targetY, rc.z + toP.z * rc.radius);
+          const fwd = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+          const toHalo = haloPos.sub(player.pos);
+          const haloDist = toHalo.length();
+          if (haloDist > 0.5) game.aimingAtRock = fwd.dot(toHalo.divideScalar(haloDist)) > 0.955;
+        }
         game.shelteredBehindRock = inLeewardShelter;
         if (game.holdingRock) {
           const rDist = Math.hypot(player.pos.x - game.holdingRock.x, player.pos.z - game.holdingRock.z) - game.holdingRock.radius;
@@ -7141,7 +7158,7 @@
           grabHaloMesh.position.copy(anchorPt);
         } else if (game.nearbyRock) {
           hudEls.anchorState.textContent = `${G_KEY} GRAB ROCK`;
-          hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-amber-300';
+          hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-amber-300 blink-fast';
           hudEls.anchorHint.textContent = game.shelteredBehindRock ? 'Leeward cover active' : 'Hold boulder in current';
           grabHaloMesh.visible = true;
           const toP = new THREE.Vector3(player.pos.x - game.nearbyRock.x, 0, player.pos.z - game.nearbyRock.z).normalize();
@@ -7150,6 +7167,11 @@
             Math.min(game.nearbyRock.y + game.nearbyRock.height * 0.7, player.pos.y - 0.5),
             game.nearbyRock.z + toP.z * game.nearbyRock.radius
           );
+          if (!game.aimingAtRock) {
+            hudEls.anchorState.textContent = '🎯 AIM AT ROCK ⭕';
+            hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-slate-300';
+            hudEls.anchorHint.textContent = 'Put the round marker in your sights to grab';
+          }
         } else if (game.shelteredBehindRock) {
           hudEls.anchorState.textContent = '🛡️ LEEWARD COVER';
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-cyan-300';
