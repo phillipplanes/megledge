@@ -1970,7 +1970,6 @@
         o2Toxicity: 0,
         narcosis: 0,
         impairment: 0,
-        tunnelWarned: false,
         co2Blackout: 0,
         turnPsi: 1500,
         turnBlown: false,
@@ -4468,7 +4467,6 @@
         game.exertion = 10;
         game.sacRate = 0.55;
         game.impairment = 0;
-        game.tunnelWarned = false;
         game.co2Blackout = 0;
         game.bloodO2 = 99;
         game.co2Buildup = 0;
@@ -6116,30 +6114,24 @@
           return;
         }
 
-        // --- IMPAIRMENT: peripheral vision closes in under narcosis / O2 toxicity ---
+        // --- IMPAIRMENT: the visual field collapses to a black circle that
+        // closes in from the periphery. The dive keeps running until the
+        // circle has fully closed; the Perdix alarm banner is the only warning ---
         game.impairment = impairmentLevel(narcosis, game.o2Toxicity);
-        if (game.impairment > 0.05 && !game.tunnelWarned) {
-          game.tunnelWarned = true;
-          showToast(game.o2Toxicity > 70
-            ? 'CNS O2 TOXICITY — VISION CLOSING IN, ASCEND NOW!'
-            : 'DEEP NARCOSIS — VISION NARROWING, ASCEND!', 'amber');
-        } else if (game.impairment <= 0.02) {
-          game.tunnelWarned = false;
-        }
         if (game.impairment >= 1.0) {
+          hudEls.blackout.style.background = 'radial-gradient(circle at center, #000 100%)';
+          hudEls.blackout.style.opacity = '1';
           endDive('NARCOSIS_BLACKOUT', false);
           return;
         }
         if (game.impairment > 0.01) {
-          // Tunnel: transparent core shrinks with impairment; slow pulse like
-          // blood pressure thumping at the edges of consciousness
           const pulse = 0.5 + 0.5 * Math.sin(game.realTimeSec * 2.4);
-          const innerPct = Math.max(3, 44 * (1 - game.impairment) - pulse * 7 * game.impairment);
+          const innerPct = Math.max(0, 46 * (1 - game.impairment) - pulse * 3 * game.impairment);
           hudEls.blackout.style.background =
             `radial-gradient(circle at center, rgba(0,0,0,0) ${innerPct}%, ` +
-            `rgba(0,0,0,0.93) ${Math.min(95, innerPct + 40)}%, rgba(0,0,0,0.98) 100%)`;
+            `rgba(0,0,0,0.96) ${innerPct + 2.5}%, rgba(0,0,0,0.995) ${innerPct + 5}%)`;
           hudEls.blackout.style.opacity =
-            Math.min(0.97, Math.max(game.co2Blackout, game.impairment * 1.2)).toFixed(2);
+            Math.max(game.co2Blackout, game.impairment * 1.2).toFixed(2);
         } else {
           hudEls.blackout.style.background = '';
           hudEls.blackout.style.opacity = Math.min(0.95, game.co2Blackout).toFixed(2);
@@ -6717,7 +6709,10 @@
         hudEls.cns.className = game.o2Toxicity > 70 ? 'oled-red' : (game.o2Toxicity > 40 ? 'oled-amber' : 'oled-green');
 
         hudEls.end.textContent = Math.round(ead);
-        if (narcosis >= 0.45) {
+        if (game.impairment > 0.03 && game.o2Toxicity < 70) {
+          hudEls.nar.textContent = 'TUNNEL';
+          hudEls.nar.className = 'oled-red blink-fast';
+        } else if (narcosis >= 0.45) {
           hudEls.nar.textContent = 'HEAVY';
           hudEls.nar.className = 'oled-red blink-fast';
         } else if (narcosis >= 0.18) {
@@ -6887,6 +6882,11 @@
         } else if (game.co2Buildup > 68) {
           alarmMsg = 'HIGH CO2 / EXERTION — STOP & REST!';
           isCrit = true;
+        } else if (game.impairment > 0.03) {
+          alarmMsg = game.o2Toxicity >= 70
+            ? `CNS O2 ${Math.round(game.o2Toxicity)}% — VISION CLOSING IN`
+            : `NARCOSIS — VISION CLOSING IN @ ${Math.round(depth)}'`;
+          isCrit = game.impairment > 0.4;
         } else if (narcosis >= 0.6) {
           alarmMsg = `NARCOSIS @ ${Math.round(depth)}' — ASCEND TO CLEAR YOUR HEAD`;
         } else if (fastAscent) {
