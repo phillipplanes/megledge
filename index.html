@@ -254,29 +254,12 @@
   <!-- OPENING SPLASH PAGE (APEX OCEANIC + GIANT MEGALODON TOOTH)            -->
   <!-- ===================================================================== -->
   <div id="splash-screen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6">
-    <div class="splash-panel splash-card rounded-3xl w-full max-w-md max-h-[95vh] overflow-y-auto custom-scroll p-5 sm:p-6 border border-cyan-700/30 relative text-center">
-      <!-- Top Subtle Badge -->
-      <div class="flex items-center justify-center gap-3 mb-4">
-        <!-- Diver Down Scuba Flag -->
-        <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-slate-400/60 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
-          <rect x="0" y="0" width="60" height="44" fill="#C81E2B" />
-          <polygon points="0,0 24,0 60,32 60,44 36,44 0,12" fill="#FFFFFF" />
-        </svg>
-        <span class="px-3.5 py-1 rounded-full bg-slate-950/70 border border-cyan-400/40 font-mono-tech text-[10px] sm:text-xs tracking-[0.26em] text-cyan-300 uppercase">
-          Frying Pan Shoals, NC • Fossil Dive Simulator
-        </span>
-        <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-slate-400/60 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
-          <rect x="0" y="0" width="60" height="44" fill="#C81E2B" />
-          <polygon points="0,0 24,0 60,32 60,44 36,44 0,12" fill="#FFFFFF" />
-        </svg>
-      </div>
+    <div class="splash-panel splash-card rounded-3xl w-full max-w-md max-h-[95vh] overflow-y-auto custom-scroll p-6 sm:p-9 border border-cyan-700/30 relative text-center flex flex-col items-center justify-center gap-5">
 
-      <!-- Centered hero: brand, headline, CTA — tooth accents the card corner -->
-      <div class="flex flex-col items-center gap-3">
-        <!-- Left Column: Apex Oceanic Logo & Announcement -->
-        <div class="flex flex-col items-center gap-3 w-full">
-          <!-- Apex Oceanic Logo (no card background, dark-splash tuned) -->
-          <div class="w-36 sm:w-40 mx-auto">
+      <!-- Apex Oceanic Logo -->
+      <div class="w-52 sm:w-64">
+<!-- Apex Oceanic Logo (no card background, dark-splash tuned) -->
+          <div class="w-full mx-auto">
             <!-- Exact Vector Match of Apex Oceanic Logo -->
             <svg viewBox="0 0 1000 592" class="w-full h-auto block" role="img" aria-label="Apex Oceanic Logo">
               <defs>
@@ -355,109 +338,28 @@
                 <rect x="0" y="0" width="86" height="46" fill="#C81E2B" />
                 <polygon points="0,0 25,0 86,34 86,46 61,46 0,12" fill="#FFFFFF" />
               </g>
-            </svg>
-          </div>
-
-          <!-- Required Tagline -->
-          <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-100 leading-tight">
-              The NC Meg Ledge is brought to you by <span class="text-cyan-300">Apex Oceanic!</span>
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed max-w-md">
-              Hunt <strong class="text-amber-300">megalodon</strong> teeth on the fossil ledges of Frying Pan Shoals — 28–40 miles off Wrightsville Beach, NC.
-            </p>
-          </div>
-
-          <!-- Launch CTA -->
-          <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-3 pt-1">
-            <button id="btn-enter-briefing" class="relative w-full sm:w-auto px-9 py-4 rounded-xl ring-2 ring-slate-100/90 font-extrabold text-base sm:text-lg tracking-[0.14em] text-white transition transform hover:scale-[1.04] hover:brightness-110 active:scale-[0.99] cursor-pointer whitespace-nowrap select-none"
-                  style="background:
-                    linear-gradient(to top right, rgba(255,255,255,0) 40%, #ffffff 40%, #ffffff 60%, rgba(255,255,255,0) 60%),
-                    linear-gradient(160deg, #e82536 0%, #b31623 55%, #d91f2e 100%);
-                    box-shadow: 0 0 26px rgba(200, 30, 43, 0.5), 0 8px 18px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.38), inset 0 -3px 7px rgba(0, 0, 0, 0.32);
-                    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);">
-              GO&nbsp;DIVE!
-            </button>
-            <span class="text-[10px] font-mono-tech text-cyan-300/70 uppercase tracking-wider">
-              Press [ENTER] or Click
-            </span>
-          </div>
-          <div class="font-mono-tech text-[9px] text-slate-400/80 tracking-wider w-full sm:w-auto">© 2026 PHILLIP PLANES · NC MEG LEDGE DIVE SIMULATOR</div>
-        </div>
+            </svg></svg>
       </div>
 
-      <!-- Fossil tooth accent, in normal flow so nothing overlaps -->
-      <div class="my-1">
-          <svg viewBox="0 0 320 380" class="w-16 sm:w-20 h-auto meg-tooth-float drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)] rotate-[6deg]" role="img" aria-label="Fossilized Megalodon Tooth">
-            <defs>
-              <!-- Porous fossil root gradient -->
-              <linearGradient id="megRootGrad" x1="15%" y1="0%" x2="85%" y2="100%">
-                <stop offset="0%" stop-color="#8b7355" />
-                <stop offset="45%" stop-color="#6b563e" />
-                <stop offset="100%" stop-color="#3e3123" />
-              </linearGradient>
-              <!-- Dark chevron bourlette gradient -->
-              <linearGradient id="megBourletteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#1c1713" />
-                <stop offset="50%" stop-color="#3a2f26" />
-                <stop offset="100%" stop-color="#14100d" />
-              </linearGradient>
-              <!-- Striated slate-obsidian fossil enamel blade -->
-              <linearGradient id="megBladeGrad" x1="12%" y1="0%" x2="88%" y2="95%">
-                <stop offset="0%" stop-color="#3b4554" />
-                <stop offset="32%" stop-color="#1f2630" />
-                <stop offset="70%" stop-color="#141920" />
-                <stop offset="100%" stop-color="#2c3542" />
-              </linearGradient>
-              <!-- Specular enamel ridge shine -->
-              <linearGradient id="megShineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.42" />
-                <stop offset="45%" stop-color="#94a3b8" stop-opacity="0.14" />
-                <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-
-            <!-- Curved Heavy U-Shaped Fossil Root Lobes -->
-            <path d="M 38,118 C 20,78 46,24 96,20 C 122,18 140,42 160,52 C 180,42 198,18 224,20 C 274,24 300,78 282,118 C 266,146 218,164 160,164 C 102,164 54,146 38,118 Z"
-                  fill="url(#megRootGrad)" stroke="#2f2419" stroke-width="3.5" />
-
-            <!-- Root Nutrient Pores & Fossil Weathering Creases -->
-            <g stroke="#2a2016" stroke-width="2" stroke-linecap="round" opacity="0.55" fill="none">
-              <path d="M 62,56 Q 76,84 70,112" />
-              <path d="M 96,38 Q 104,72 98,108" />
-              <path d="M 130,62 Q 138,88 136,112" />
-              <path d="M 188,62 Q 182,88 184,112" />
-              <path d="M 224,38 Q 216,72 222,108" />
-              <path d="M 258,56 Q 244,84 250,112" />
-            </g>
-            <circle cx="158" cy="86" r="4.5" fill="#2b2117" opacity="0.7" />
-            <circle cx="170" cy="92" r="3" fill="#2b2117" opacity="0.6" />
-            <circle cx="114" cy="78" r="2.5" fill="#2b2117" opacity="0.5" />
-
-            <!-- Dark Chevron Bourlette Band -->
-            <path d="M 42,119 Q 160,180 278,119 L 266,144 Q 160,202 54,144 Z"
-                  fill="url(#megBourletteGrad)" stroke="#120e0b" stroke-width="2.5" />
-
-            <!-- Giant Triangular Serrated Enamel Crown -->
-            <path d="M 52,140
-                     Q 160,196 268,140
-                     L 262,154 L 265,159 L 254,173 L 257,179 L 246,193 L 248,199 L 237,214 L 239,220 L 228,236 L 230,242 L 218,259 L 220,265 L 208,282 L 210,288 L 197,306 L 198,312 L 185,330 L 186,336 L 172,354 L 160,368
-                     L 148,354 L 134,336 L 135,330 L 122,312 L 123,306 L 110,288 L 112,282 L 100,265 L 102,259 L 90,242 L 92,236 L 81,220 L 83,214 L 72,199 L 74,193 L 63,179 L 66,173 L 55,159 L 58,154 Z"
-                  fill="url(#megBladeGrad)" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round" />
-
-            <!-- Subtle Fossil Enamel Longitudinal Cracks & Glint -->
-            <path d="M 76,158 Q 148,198 160,356 Q 112,262 76,158 Z" fill="url(#megShineGrad)" />
-            <g stroke="#94a3b8" stroke-width="1.2" opacity="0.22" fill="none">
-              <path d="M 118,175 L 152,332" />
-              <path d="M 158,186 L 160,358" />
-              <path d="M 202,175 L 168,332" />
-              <path d="M 232,162 L 176,315" />
-            </g>
-            <!-- High-contrast serrated edge rim gleam -->
-            <path d="M 58,150 L 158,362" stroke="#38bdf8" stroke-width="1.2" opacity="0.35" stroke-dasharray="3 6" />
-            <path d="M 262,150 L 162,362" stroke="#fbbf24" stroke-width="1.2" opacity="0.3" stroke-dasharray="3 6" />
-          </svg>
+      <!-- Title -->
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-100 leading-none uppercase">Meg Ledge</h1>
+        <p class="font-mono-tech text-[10px] sm:text-xs tracking-[0.30em] text-cyan-300/90 uppercase mt-2.5">NC Fossil Dive Simulator</p>
       </div>
+
+      <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-xs">Hunt megalodon teeth on the fossil ledges of Frying Pan Shoals, North Carolina.</p>
+
+      <!-- Launch CTA: diver-down flag -->
+      <button id="btn-enter-briefing" class="relative w-full sm:w-auto px-10 py-4 rounded-xl ring-2 ring-slate-100/90 font-extrabold text-base sm:text-lg tracking-[0.14em] text-white transition transform hover:scale-[1.04] hover:brightness-110 active:scale-[0.99] cursor-pointer whitespace-nowrap select-none"
+              style="background:
+                linear-gradient(to top right, rgba(255,255,255,0) 40%, #ffffff 40%, #ffffff 60%, rgba(255,255,255,0) 60%),
+                linear-gradient(160deg, #e82536 0%, #b31623 55%, #d91f2e 100%);
+                box-shadow: 0 0 26px rgba(200, 30, 43, 0.5), 0 8px 18px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.38), inset 0 -3px 7px rgba(0, 0, 0, 0.32);
+                text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);">
+        GO&nbsp;DIVE!
+      </button>
+
+      <div class="font-mono-tech text-[9px] text-slate-500 tracking-wider pt-1">© 2026 PHILLIP PLANES</div>
     </div>
   </div>
 
