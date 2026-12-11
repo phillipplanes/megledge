@@ -234,11 +234,14 @@
         border: 1px solid rgba(56, 189, 248, 0.2);
         box-shadow: none;
       }
-      /* Top bar: keep teeth count only */
-      body.is-touch .dive-panel div:has(> #hud-largest-tooth),
-      body.is-touch .dive-panel div:has(> #hud-largest-tooth) ~ .h-6,
-      body.is-touch .dive-panel .h-6:has(+ div:has(> #hud-largest-tooth)),
-      body.is-touch #btn-hud-scale { display: none; }
+      /* Top bar: keep teeth count only — hide Largest/Light/HUD/PAD (covered by touch buttons) */
+      body.is-touch #hud-root div:has(> #hud-largest-tooth),
+      body.is-touch #hud-root div:has(> #hud-light-status),
+      body.is-touch #btn-hud-scale,
+      body.is-touch #btn-toggle-touch,
+      body.is-touch #hud-root .h-6 { display: none; }
+      body.is-touch #hud-root .dive-panel { padding: 0.15rem 0.55rem; border-radius: 8px; }
+      body.is-touch #hud-root .dive-panel.text-right { min-width: 0; }
       body.is-touch #hud-anchor-hint { font-size: 8px; }
       body.is-touch #hud-anchor-state { font-size: 10px; }
       /* Perdix console: slim housing, 3-cell grid, hide stats */
