@@ -839,7 +839,15 @@
 
           <div id="brief-optgear-block">
             <h2 class="text-xs font-mono-tech uppercase tracking-widest text-amber-300 mb-2">3. Optional Expedition Gear</h2>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-3 gap-2">
+              <div id="opt-o2-card" class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
+                <div class="flex items-center justify-between">
+                  <strong class="text-xs text-white">🫁 O₂ Deco Rig</strong>
+                  <span id="opt-o2-badge" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-1">15' stop • 2.5× credit</div>
+              </div>
+
               <div id="opt-pony-card" class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
                 <div class="flex items-center justify-between">
                   <strong class="text-xs text-white">🛟 Pony 20 Tank</strong>
@@ -2018,6 +2026,7 @@
         selectedMix: GAS_MIXES[2],
         hasPony: true,
         hasDpv: true,
+        hasO2Rig: true,
 
         ascPresetIdx: 1,
         hudScaleIdx: 0,
@@ -2448,6 +2457,43 @@
         grabRaycaster.setFromCamera(grabRayVec, camera);
         return grabRaycaster.intersectObject(ropeHitProxy, false).length > 0;
       }
+      // "Not a tooth" probe: clicking (or tapping) something that isn't a
+      // tooth gets a canned response.
+      const notToothRaycaster = new THREE.Raycaster();
+      notToothRaycaster.far = 45;
+      const notToothVec = new THREE.Vector2();
+      let notToothCooldown = 0;
+      const NOT_TOOTH_LINES = [
+        'NOT A TOOTH — JUST A ROCK, KEEP LOOKING',
+        'NOT A TOOTH — SHARP SHELLS OFTEN LOOK LIKE TEETH',
+        'NOT A TOOTH — ONLY RUBBLE HERE, HUNT THE LEDGE BASE',
+        'NOT A TOOTH — THE MEG DROPPED THAT ONE EONS AGO',
+        'NOT A TOOTH — NICE TRY! SCAN THE SHELL HASH BANDS'
+      ];
+      function probeNotTooth(ndcX, ndcY) {
+        const now = performance.now();
+        if (now - notToothCooldown < 2500) return;
+        notToothVec.set(ndcX, ndcY);
+        notToothRaycaster.setFromCamera(notToothVec, camera);
+        const hits = notToothRaycaster.intersectObjects(worldGroup.children, true);
+        const hit = hits.find((h) => {
+          if (!h.object.visible) return false;
+          let o = h.object;
+          while (o) {
+            const ud = o.userData || {};
+            if (ud.noProbe || ud.sizeInches !== undefined || 'lobsterCollected' in ud) return false;
+            o = o.parent;
+          }
+          return true;
+        });
+        if (!hit) return;
+        notToothCooldown = now;
+        const line = hit.object.userData.notToothTag === 'shard'
+          ? NOT_TOOTH_LINES[1]
+          : NOT_TOOTH_LINES[Math.floor(Math.random() * NOT_TOOTH_LINES.length)];
+        showToast(line, 'amber');
+      }
+
       function gazeNearestLinePoint(fallback) {
         if (!camera) return fallback;
         grabRayVec.set(0, 0);
@@ -3505,7 +3551,7 @@
         worldGroup.add(buoyGroup);
 
         const o2Pos = getAnchorLinePointAtY(-10);
-        o2StationPos = o2Pos.clone();
+        o2StationPos = game.hasO2Rig ? o2Pos.clone() : null;
         const o2Group = new THREE.Group();
         o2Group.position.copy(o2Pos);
         const o2Tether = new THREE.Mesh(
@@ -3595,7 +3641,7 @@
         );
         o2Tag.position.set(0, -0.75, 0);
         o2Group.add(o2Tag);
-        worldGroup.add(o2Group);
+        if (game.hasO2Rig) worldGroup.add(o2Group);
 
         const anchorPos = getAnchorLinePointAtY(seabedAtAnchor);
         const anchorFloorY = getRenderedFloorY(anchorPos.x, anchorPos.z);
@@ -3808,6 +3854,7 @@
             toothMesh.userData.buriedPct = buriedPct;
             toothMesh.userData.collected = false;
             const decoy = new THREE.Mesh(shardGeo, shardMat);
+            decoy.userData.notToothTag = 'shard';
             decoy.position.set(sx, hy + 0.03, sz);
             slopeQuat.setFromUnitVectors(upVec, getRenderedFloorNormal(sx, sz));
             spinQuat.setFromAxisAngle(upVec, Math.random() * Math.PI * 2);
@@ -4344,6 +4391,14 @@
         dpvCard.classList.toggle('selected', game.hasDpv);
         dpvBadge.textContent = game.hasDpv ? 'EQUIPPED' : 'OFF';
         dpvBadge.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${game.hasDpv ? 'bg-amber-950 text-amber-300 border border-amber-400/50' : 'bg-slate-800 text-slate-400'}`;
+
+        const o2Card = document.getElementById('opt-o2-card');
+        const o2Badge = document.getElementById('opt-o2-badge');
+        if (o2Card && o2Badge) {
+          o2Card.classList.toggle('selected', game.hasO2Rig);
+          o2Badge.textContent = game.hasO2Rig ? 'EQUIPPED' : 'OFF';
+          o2Badge.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${game.hasO2Rig ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/50' : 'bg-slate-800 text-slate-400'}`;
+        }
       }
 
       inputBriefTank.addEventListener('input', () => {
@@ -4645,8 +4700,8 @@
           showToast(`${game.site.name.toUpperCase()} • TURN @ ${game.turnPsi} PSI`, 'cyan');
         }
         showTip('start', IS_TOUCH_DEVICE
-          ? 'Left stick swims • right stick looks • tap the rope or a rock to grab it • BLOW clears sand off teeth'
-          : 'Mouse looks • WASD swims • click the rope or a rock to grab it • [R] blows sand off buried teeth');
+          ? 'Left stick swims • right stick looks • BLOW clears sand off teeth • grab the anchor line to ride down and back up when done'
+          : 'Mouse looks • WASD swims • [R] blows sand off buried teeth • click the anchor line to pull yourself down — and to hang on for the ascent when done');
         requestLock();
       }
 
@@ -5111,6 +5166,8 @@
             } else if (game.nearLine && lineRayHit(0, 0)) {
               game.aimingAtLine = true;
               toggleGrabAnchorOrRock();
+            } else {
+              probeNotTooth(0, 0);
             }
           }
         }
@@ -5177,7 +5234,9 @@
         if (game.nearLine && lineRayHit((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1)) {
           game.aimingAtLine = true;
           toggleGrabAnchorOrRock();
+          return;
         }
+        probeNotTooth((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
       }
 
       canvas.addEventListener('touchstart', (e) => {
@@ -5473,6 +5532,7 @@
 
       document.getElementById('opt-pony-card').addEventListener('click', () => { game.hasPony = !game.hasPony; renderGearSelectors(); });
       document.getElementById('opt-dpv-card').addEventListener('click', () => { game.hasDpv = !game.hasDpv; renderGearSelectors(); });
+      document.getElementById('opt-o2-card').addEventListener('click', () => { game.hasO2Rig = !game.hasO2Rig; renderGearSelectors(); });
       document.getElementById('btn-reroll').addEventListener('click', rollDiveSite);
       document.getElementById('btn-splash-in').addEventListener('click', () => { tryMobileFullscreen(); startDive(false); });
 
