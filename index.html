@@ -170,6 +170,7 @@
     }
 
     /* iPad / Touch Controls */
+    .hud-unit { display: none; }
     .touch-btn {
       background: rgba(8, 22, 36, 0.30);
       border: 1.5px solid rgba(56, 189, 248, 0.34);
@@ -269,9 +270,10 @@
       body.is-touch #hud-root .text-\[9px\] { display: none; }
       body.is-touch #touch-stick-zone .text-\[9px\] { display: none; }
       body.is-touch #hud-depth, body.is-touch #hud-ndl, body.is-touch #hud-psi {
-        font-size: 1.2rem; font-weight: 900; line-height: 1; margin: 0;
+        font-size: 1.45rem; font-weight: 900; line-height: 1; margin: 0;
         text-shadow: 0 0 6px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,0.9);
       }
+      body.is-touch #hud-root .hud-unit { display: inline; font-size: 10px; opacity: 0.9; }
       /* Slim, vertically centered side columns: button width matches stick */
       body.is-touch #touch-left-col, body.is-touch #touch-right-col { width: 6.25rem; gap: 0.4rem; }
       body.is-touch #touch-left-col .touch-btn { height: 2.2rem; }
@@ -527,7 +529,7 @@
             <!-- Depth -->
             <div id="perdix-depth-cell" class="bg-slate-950/90 rounded-lg py-1 px-1.5 border border-slate-800/80">
               <div class="text-[8px] font-mono-tech uppercase text-cyan-400/80 tracking-wider">DEPTH (FT)</div>
-              <div id="hud-depth" class="font-mono-tech text-2xl sm:text-3xl font-extrabold oled-white leading-none my-0.5">0.0</div>
+              <div class="flex items-baseline justify-center gap-0.5 my-0.5"><div id="hud-depth" class="font-mono-tech text-2xl sm:text-3xl font-extrabold oled-white leading-none">0.0</div><span class="hud-unit font-mono-tech font-bold text-cyan-300">FT</span></div>
               <div class="flex justify-between text-[8px] font-mono-tech text-slate-400 px-0.5">
                 <span>MAX <strong id="hud-max-depth" class="text-slate-200">0</strong>'</span>
                 <span id="hud-temp" class="text-cyan-300">72°F</span>
@@ -537,7 +539,7 @@
             <!-- NDL / Time -->
             <div id="perdix-ndl-cell" class="bg-slate-950/90 rounded-lg py-1 px-1.5 border border-slate-800/80">
               <div id="hud-ndl-label" class="text-[8px] font-mono-tech uppercase text-cyan-400/80 tracking-wider">NDL (MIN)</div>
-              <div id="hud-ndl" class="font-mono-tech text-2xl sm:text-3xl font-extrabold oled-green leading-none my-0.5">99</div>
+              <div class="flex items-baseline justify-center gap-0.5 my-0.5"><div id="hud-ndl" class="font-mono-tech text-2xl sm:text-3xl font-extrabold oled-green leading-none">99</div><span class="hud-unit font-mono-tech font-bold text-cyan-300">MIN</span></div>
               <div class="text-[8px] font-mono-tech text-slate-400">
                 TIME <strong id="hud-dive-time" class="text-slate-200">00:00</strong>
               </div>
@@ -549,7 +551,7 @@
                 <span id="hud-tank-label">HP100</span>
                 <span>ATR <strong id="hud-atr" class="oled-cyan">--</strong>m</span>
               </div>
-              <div id="hud-psi" class="font-mono-tech text-xl sm:text-2xl font-extrabold oled-white leading-none my-0.5">3442</div>
+              <div class="flex items-baseline justify-center gap-0.5 my-0.5"><div id="hud-psi" class="font-mono-tech text-xl sm:text-2xl font-extrabold oled-white leading-none">3442</div><span class="hud-unit font-mono-tech font-bold text-cyan-300">PSI</span></div>
               <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/70 mt-1">
                 <div id="hud-psi-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150" style="width: 100%"></div>
               </div>
