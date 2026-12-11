@@ -5741,7 +5741,10 @@
         } catch (e) { /* attraction is flavor; never let it break the dive loop */ }
       }
 
-      function keepSchoolMemberClear(m, gx, gy, gz, clearH) {
+      const _pushDir = new THREE.Vector3();
+      const _invQuat = new THREE.Quaternion();
+      function keepSchoolMemberClear(m, gx, gy, gz, clearH, group) {
+        let pushed = 0, pushX = 0, pushZ = 0;
         const wy = gy + m.position.y;
         const fy = getRenderedFloorY(gx + m.position.x, gz + m.position.z);
         if (wy < fy + clearH) m.position.y += (fy + clearH) - wy;
@@ -5757,8 +5760,20 @@
               const push = clear - d;
               m.position.x += (dx / d) * push;
               m.position.z += (dz / d) * push;
+              pushed += push;
+              pushX += (dx / d) * push;
+              pushZ += (dz / d) * push;
             }
           }
+        }
+        if (group && pushed > 0.05) {
+          _pushDir.set(pushX / pushed, 0, pushZ / pushed);
+          _invQuat.copy(group.quaternion).invert();
+          _pushDir.applyQuaternion(_invQuat);
+          const targetYaw = Math.atan2(_pushDir.x, _pushDir.z);
+          m.rotation.y += (targetYaw - m.rotation.y) * 0.18;
+        } else if (m.rotation.y !== 0) {
+          m.rotation.y *= 0.94; // relax back to formation heading once clear
         }
       }
 
@@ -6704,7 +6719,7 @@
             fl.userData.fleeT = 1.7;
             const away = new THREE.Vector3(fl.position.x - player.pos.x, 0, fl.position.z - player.pos.z);
             fl.userData.fleeVec = away.lengthSq() > 0.0001 ? away.normalize() : new THREE.Vector3(1, 0, 0);
-            fl.rotation.y = Math.atan2(-fl.userData.fleeVec.x, -fl.userData.fleeVec.z);
+            fl.rotation.y = Math.atan2(fl.userData.fleeVec.x, fl.userData.fleeVec.z);
           }
           if (fl.userData.fleeT > 0) {
             fl.userData.fleeT -= dt;
@@ -6745,7 +6760,14 @@
           resolveWildlifeCollision(sc.group, 1.4);
           sc.group.lookAt(lx, ly, lz);
           sc.members.forEach((m) => {
-            keepSchoolMemberClear(m, sx, sy, sz, 0.45);
+            const off = m.userData.offset;
+            if (off) {
+              const t = game.realTimeSec;
+              m.position.x = off.x + Math.sin(t * 0.9 + m.userData.phase * 1.7) * 0.55;
+              m.position.y = off.y + Math.sin(t * 1.3 + m.userData.phase * 2.3) * 0.34;
+              m.position.z = off.z + Math.cos(t * 0.8 + m.userData.phase * 1.1) * 0.55;
+            }
+            keepSchoolMemberClear(m, sx, sy, sz, 0.45, sc.group);
             if (m.userData.tail) m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + m.userData.phase) * 0.35;
           });
         });
@@ -6765,7 +6787,14 @@
           resolveWildlifeCollision(bs.group, 1.6);
           bs.group.lookAt(lx, ly, lz);
           bs.members.forEach((m) => {
-            keepSchoolMemberClear(m, bx, by, bz, 0.4);
+            const off = m.userData.offset;
+            if (off) {
+              const t = game.realTimeSec;
+              m.position.x = off.x + Math.sin(t * 1.1 + m.userData.phase * 1.3) * 0.42;
+              m.position.y = off.y + Math.sin(t * 1.6 + m.userData.phase * 2.1) * 0.3;
+              m.position.z = off.z + Math.cos(t * 1.0 + m.userData.phase * 0.9) * 0.42;
+            }
+            keepSchoolMemberClear(m, bx, by, bz, 0.4, bs.group);
             m.rotation.z = Math.sin(game.realTimeSec * 14 + m.userData.phase) * 0.18;
           });
         });
@@ -6788,8 +6817,8 @@
             }
           } else if (v.phase === 'hover') {
             const toPlume = v.plume.clone().sub(v.hover).setY(0).normalize();
-            const surge = Math.sin(t * 2.4 + v.bobPhase) * 0.22;             // fin forward, drift back
-            const sway = Math.sin(t * 1.3 + v.bobPhase * 2.0) * 0.07;        // lateral fin correction
+            const surge = 0.10 + Math.sin(t * 2.4 + v.bobPhase) * 0.12;       // fin forward, gentle drift
+            const sway = Math.sin(t * 1.3 + v.bobPhase * 2.0) * 0.09;        // lateral fin correction
             const bob = Math.sin(t * 2.8 + v.bobPhase) * 0.07;               // pectoral scull
             const side = new THREE.Vector3(-toPlume.z, 0, toPlume.x);
             v.m.position.set(
