@@ -1969,6 +1969,9 @@
         selectedSiMin: 60,
         o2Toxicity: 0,
         narcosis: 0,
+        impairment: 0,
+        tunnelWarned: false,
+        co2Blackout: 0,
         turnPsi: 1500,
         turnBlown: false,
         bcdGasVol: 0.45,
@@ -4464,6 +4467,9 @@
         game.realTimeSec = 0;
         game.exertion = 10;
         game.sacRate = 0.55;
+        game.impairment = 0;
+        game.tunnelWarned = false;
+        game.co2Blackout = 0;
         game.bloodO2 = 99;
         game.co2Buildup = 0;
         game.nitrogenLoad = game.residualNitrogenLoad;
@@ -4745,6 +4751,10 @@
           tagEl.textContent = 'INCIDENT — CNS OXYGEN TOXICITY CONVULSION';
           tagEl.className = 'text-xs font-mono-tech tracking-widest text-red-400 uppercase';
           titleEl.textContent = 'HYPEROXIC SEIZURE';
+        } else if (game.incidentCause === 'NARCOSIS_BLACKOUT') {
+          tagEl.textContent = 'INCIDENT — NARCOSIS BLACKOUT AT DEPTH';
+          tagEl.className = 'text-xs font-mono-tech tracking-widest text-red-400 uppercase';
+          titleEl.textContent = 'NARCOSIS UNCONSCIOUSNESS';
         } else {
           tagEl.textContent = game.boardedAtLadder
             ? `DIVE #${game.diveNumber} COMPLETE — BOARDED AT STERN LADDER (+$${ladderBonus} BONUS!)`
@@ -5405,6 +5415,16 @@
         }
       }
 
+      // Impairment level (0..1): how close deep narcosis / CNS O2 toxicity are
+      // to closing the diver's vision in from the periphery. Narcosis starts
+      // squeezing the visual field past EAD ~100 ft; CNS clock past 70%.
+      function impairmentLevel(narc, cns) {
+        return Math.min(1, Math.max(
+          Math.max(0, (narc - 0.55) / 0.45),
+          Math.max(0, (cns - 70) / 30)
+        ));
+      }
+
       let toastTimeout = null;
       function showToast(msg, color = 'amber') {
         const el = document.getElementById('hud-toast');
@@ -6013,7 +6033,9 @@
         const exertRate = targetExertion > game.exertion ? 0.65 : 0.85;
         game.exertion += (targetExertion - game.exertion) * Math.min(1, dt * exertRate);
 
-        game.sacRate = 0.48 + (game.exertion / 100) * 1.45;
+        // Stress gasping: narcosis / O2 toxicity spike breathing, burning gas faster
+        game.sacRate = 0.48 + (game.exertion / 100) * 1.45
+          + impairmentLevel(game.narcosis, game.o2Toxicity) * 0.75;
         const heartRate = Math.round(62 + (game.exertion / 100) * 92);
 
         if (game.exertion > 84) {
@@ -6033,7 +6055,7 @@
           game.co2Buildup > 55 ? (game.co2Buildup - 55) / 45 : 0,
           game.bloodO2 < 85 ? (85 - game.bloodO2) / 35 : 0
         );
-        hudEls.blackout.style.opacity = Math.min(0.95, blackoutLevel).toFixed(2);
+        game.co2Blackout = blackoutLevel; // combined with tunnel vision below
 
         if (game.bloodO2 <= 52) {
           endDive('GAS_DEPLETION', false);
@@ -6092,6 +6114,35 @@
         if (game.o2Toxicity >= 100) {
           endDive('CNS_O2_SEIZURE', false);
           return;
+        }
+
+        // --- IMPAIRMENT: peripheral vision closes in under narcosis / O2 toxicity ---
+        game.impairment = impairmentLevel(narcosis, game.o2Toxicity);
+        if (game.impairment > 0.05 && !game.tunnelWarned) {
+          game.tunnelWarned = true;
+          showToast(game.o2Toxicity > 70
+            ? 'CNS O2 TOXICITY — VISION CLOSING IN, ASCEND NOW!'
+            : 'DEEP NARCOSIS — VISION NARROWING, ASCEND!', 'amber');
+        } else if (game.impairment <= 0.02) {
+          game.tunnelWarned = false;
+        }
+        if (game.impairment >= 1.0) {
+          endDive('NARCOSIS_BLACKOUT', false);
+          return;
+        }
+        if (game.impairment > 0.01) {
+          // Tunnel: transparent core shrinks with impairment; slow pulse like
+          // blood pressure thumping at the edges of consciousness
+          const pulse = 0.5 + 0.5 * Math.sin(game.realTimeSec * 2.4);
+          const innerPct = Math.max(3, 44 * (1 - game.impairment) - pulse * 7 * game.impairment);
+          hudEls.blackout.style.background =
+            `radial-gradient(circle at center, rgba(0,0,0,0) ${innerPct}%, ` +
+            `rgba(0,0,0,0.93) ${Math.min(95, innerPct + 40)}%, rgba(0,0,0,0.98) 100%)`;
+          hudEls.blackout.style.opacity =
+            Math.min(0.97, Math.max(game.co2Blackout, game.impairment * 1.2)).toFixed(2);
+        } else {
+          hudEls.blackout.style.background = '';
+          hudEls.blackout.style.opacity = Math.min(0.95, game.co2Blackout).toFixed(2);
         }
 
         // Perdix 7.5s rolling pressure-sensor ascent rate
@@ -6638,7 +6689,9 @@
           if (tbtnCollect) tbtnCollect.classList.remove('tooth-ready');
         }
 
-        audio.update(dt, game.exertion, effectiveCurrentKnots, depth, dpvMode, spawnExhaleBubbles);
+        // Impaired diver gasps: breathing audio speeds up and gets louder, and the
+        // exhale-bubble spawner fires on each gasping breath
+        audio.update(dt, Math.min(100, game.exertion + game.impairment * 60), effectiveCurrentKnots, depth, dpvMode, spawnExhaleBubbles);
 
         // --- UPDATE COMPACT PERDIX OLED & BCD DISPLAYS ---
         hudEls.depth.textContent = depth.toFixed(1);
