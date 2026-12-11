@@ -975,7 +975,7 @@
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SHIFT</span> DPV cruise forward</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">B</span> Blow / fan sand</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E / CLICK</span> Recover tooth</div>
-          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / O2 rig / rock (aim at its ⭕)</div>
+          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / O2 rig / rock (click anywhere on it)</div>
           
         </div>
         <div class="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-700/60">
@@ -2531,6 +2531,36 @@
         return new THREE.Vector3(x, y, z);
       }
 
+      let ropeHitProxy = null;
+      const grabRaycaster = new THREE.Raycaster();
+      const grabRayVec = new THREE.Vector2();
+      function lineRayHit(ndcX, ndcY) {
+        if (!ropeHitProxy || !camera) return false;
+        grabRayVec.set(ndcX, ndcY);
+        grabRaycaster.setFromCamera(grabRayVec, camera);
+        return grabRaycaster.intersectObject(ropeHitProxy, false).length > 0;
+      }
+      function gazeNearestLinePoint(fallback) {
+        if (!camera) return fallback;
+        grabRayVec.set(0, 0);
+        grabRaycaster.setFromCamera(grabRayVec, camera);
+        const camPos = grabRaycaster.ray.origin;
+        const fwd = grabRaycaster.ray.direction;
+        let best = null, bestPerp = 2.5;
+        const bottomY = -(game.bottomDepth + 3);
+        const tv = new THREE.Vector3();
+        for (let i = 0; i <= 24; i++) {
+          const y = -1.5 + (i / 24) * (bottomY + 1.5);
+          const p = getAnchorLinePointAtY(y);
+          tv.subVectors(p, camPos);
+          const along = tv.dot(fwd);
+          if (along <= 0.5) continue;
+          const perp = tv.addScaledVector(fwd, -along).length();
+          if (perp < bestPerp) { bestPerp = perp; best = p; }
+        }
+        return best || fallback;
+      }
+
       function createMegalodonTooth(sizeInches, isBroken = false, colorHex = 0x39424e) {
         const rootGroup = new THREE.Group();
         const toothModel = new THREE.Group();
@@ -3542,6 +3572,13 @@
           roughness: 0.72
         });
         worldGroup.add(new THREE.Mesh(ropeGeo, ropeMat));
+
+        ropeHitProxy = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 44, 0.55, 8, false),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+        );
+        ropeHitProxy.visible = false;
+        worldGroup.add(ropeHitProxy);
 
         const stopPos = getAnchorLinePointAtY(-15);
         const buoyGroup = new THREE.Group();
@@ -5140,6 +5177,9 @@
               Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
             if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.aimingAtLine || game.aimingAtRock) {
               toggleGrabAnchorOrRock();
+            } else if (game.nearLine && lineRayHit(0, 0)) {
+              game.aimingAtLine = true;
+              toggleGrabAnchorOrRock();
             }
           }
         }
@@ -5200,6 +5240,11 @@
         const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
         if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.aimingAtLine || game.aimingAtRock) {
+          toggleGrabAnchorOrRock();
+          return;
+        }
+        if (game.nearLine && lineRayHit((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1)) {
+          game.aimingAtLine = true;
           toggleGrabAnchorOrRock();
         }
       }
@@ -5370,6 +5415,11 @@
         const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
         if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.aimingAtLine || game.aimingAtRock) {
+          toggleGrabAnchorOrRock();
+          return;
+        }
+        if (game.nearLine && lineRayHit(0, 0)) {
+          game.aimingAtLine = true;
           toggleGrabAnchorOrRock();
         }
       }
@@ -5619,7 +5669,7 @@
           }
           showToast('GRIPPING ANCHOR LINE — DRIFT LOCKED', 'emerald');
         } else if (game.nearLine) {
-          showToast('AIM AT THE ANCHOR LINE ⭕ MARKER TO GRAB IT', 'amber');
+          showToast('CLICK/TAP ANYWHERE ON THE ROPE TO GRAB IT', 'amber');
         } else if (game.aimingAtRock) {
           game.holdingRock = game.nearbyRock;
           player.vel.set(0, 0, 0);
@@ -6997,12 +7047,12 @@
             hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-amber-300 blink-fast';
             hudEls.anchorHint.textContent = 'Lock position on rope';
           } else {
-            hudEls.anchorState.textContent = '🎯 AIM AT LINE ⭕';
+            hudEls.anchorState.textContent = '🎯 CLICK LINE ⭕';
             hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-slate-300';
-            hudEls.anchorHint.textContent = 'Put the round marker on the rope in your sights';
+            hudEls.anchorHint.textContent = 'Click/tap anywhere on the rope to grab it';
           }
           grabHaloMesh.visible = true;
-          grabHaloMesh.position.copy(anchorPt);
+          grabHaloMesh.position.copy(gazeNearestLinePoint(anchorPt));
         } else if (game.nearbyRock) {
           hudEls.anchorState.textContent = `${G_KEY} GRAB ROCK`;
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-amber-300 blink-fast';
