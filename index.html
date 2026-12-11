@@ -749,6 +749,12 @@
         </button>
       </div>
 
+      <!-- Difficulty Level -->
+      <div class="mb-3">
+        <div class="text-[10px] font-mono-tech uppercase text-cyan-300/80 mb-1.5">Dive Conditions Level <span class="text-slate-400 normal-case tracking-normal">(randomized within the level you pick)</span></div>
+        <div id="difficulty-row" class="grid grid-cols-3 gap-2.5"></div>
+      </div>
+
       <!-- Site Conditions & Custom Overrides -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
         <!-- Target Ledge Depth (Random or Custom Slider) -->
@@ -1178,6 +1184,32 @@
           topTint: 0x0b5875, bottomTint: 0x092836
         }
       ];
+
+      // Difficulty levels: basic conditions randomize WITHIN the level's envelope.
+      // Only Advanced touches max depth, ripping current and blackout vis.
+      const DIFFICULTIES = {
+        beginner: {
+          key: 'beginner', name: 'BEGINNER', cls: 'text-emerald-300', border: 'border-emerald-400/30', accent: 'accent-emerald-400',
+          desc: 'Shallower ledges, lazy drift, clean water. Narcosis unlikely.',
+          depthMin: 65, depthMax: 90,
+          ktMin: 0.0, ktMax: 0.6, surgeChance: 0.08,
+          visIds: ['CLEAR_ALL', 'MURKY_TOP_CLEAR_BOT', 'MODERATE_LAYERED']
+        },
+        intermediate: {
+          key: 'intermediate', name: 'INTERMEDIATE', cls: 'text-cyan-300', border: 'border-cyan-400/30', accent: 'accent-cyan-400',
+          desc: 'Typical NC meg ledge: mid-depth, working drift, mixed vis.',
+          depthMin: 85, depthMax: 110,
+          ktMin: 0.2, ktMax: 1.4, surgeChance: 0.20,
+          visIds: ['CLEAR_ALL', 'MURKY_TOP_CLEAR_BOT', 'MODERATE_LAYERED', 'MURKY_ALL', 'CLEAR_TOP_BLACKOUT_BOT']
+        },
+        advanced: {
+          key: 'advanced', name: 'ADVANCED', cls: 'text-amber-300', border: 'border-amber-400/30', accent: 'accent-amber-400',
+          desc: 'Deep ledge, ripping current, silt-outs. Full 125 ft & 2 kt possible.',
+          depthMin: 100, depthMax: 125,
+          ktMin: 0.4, ktMax: 2.0, surgeChance: 0.35,
+          visIds: ['CLEAR_ALL', 'MURKY_TOP_CLEAR_BOT', 'MODERATE_LAYERED', 'MURKY_ALL', 'CLEAR_TOP_BLACKOUT_BOT', 'BLACKOUT_ALL']
+        }
+      };
 
       // Real-world flavored NC "Meg Ledge" sites off Wrightsville Beach / Frying Pan Shoals
       const DIVE_SITES = [
@@ -1995,6 +2027,7 @@
       // =========================================================================
       const game = {
         phase: 'splash',
+        difficulty: (typeof localStorage !== 'undefined' && ['beginner','intermediate','advanced'].includes(localStorage.getItem('megledge-difficulty'))) ? localStorage.getItem('megledge-difficulty') : 'intermediate',
         bottomDepth: 98,
         currentKnots: 0.6,
         currentDirDeg: 45,
@@ -4267,21 +4300,56 @@
         game.currentVec.set(Math.sin(rad), 0, -Math.cos(rad)).normalize();
       }
 
+      function currentDifficulty() { return DIFFICULTIES[game.difficulty] || DIFFICULTIES.intermediate; }
+
+      function applyDifficultySliders() {
+        const d = currentDifficulty();
+        inputBriefDepth.min = d.depthMin; inputBriefDepth.max = d.depthMax;
+        inputBriefCurrent.min = d.ktMin; inputBriefCurrent.max = d.ktMax;
+      }
+
+      function renderDifficultyCards() {
+        const row = document.getElementById('difficulty-row');
+        if (!row) return;
+        row.innerHTML = '';
+        Object.values(DIFFICULTIES).forEach((d) => {
+          const div = document.createElement('div');
+          div.className = `gear-card rounded-xl p-2.5 border bg-slate-900/70 cursor-pointer transition ${d.border} ${game.difficulty === d.key ? 'selected' : ''}`;
+          div.innerHTML = `
+            <div class="flex items-center justify-between">
+              <strong class="text-xs sm:text-sm font-mono-tech tracking-wider ${d.cls}">${d.name}</strong>
+              <span class="font-mono-tech text-[10px] text-slate-400">${d.depthMin}–${d.depthMax}' • ≤${d.ktMax.toFixed(1)} kt</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1 leading-snug">${d.desc}</div>
+          `;
+          div.addEventListener('click', () => {
+            if (game.difficulty === d.key) return;
+            game.difficulty = d.key;
+            try { localStorage.setItem('megledge-difficulty', d.key); } catch (e) {}
+            applyDifficultySliders();
+            rollDiveSite();   // re-roll conditions appropriate to the new level
+            renderDifficultyCards();
+          });
+          row.appendChild(div);
+        });
+      }
+
       function rollDiveSite() {
         game.site = DIVE_SITES[Math.floor(Math.random() * DIVE_SITES.length)];
         const siteNameEl = document.getElementById('brief-site-name');
         if (siteNameEl) siteNameEl.textContent = `${game.site.name} • ${game.site.note}`;
-        game.bottomDepth = Math.floor(75 + Math.random() * 51);
-        // Typical NC fossil-ledge current: usually a lazy ~0.6 kt drift, occasionally
-        // kicking up toward 2 kt, never above it. Weighted so the average sits near 0.6 kt.
-        let rollKnots = 0.25 + Math.pow(Math.random(), 2) * 0.9;   // 0.25–1.15, avg ~0.55
-        if (Math.random() < 0.15) rollKnots += 0.5 + Math.random() * 0.65; // occasional 0.75–2.3 surge...
-        rollKnots = Math.min(2.0, rollKnots);                       // ...hard-capped at 2 kt
+        const d = currentDifficulty();
+        game.bottomDepth = Math.round(d.depthMin + Math.random() * (d.depthMax - d.depthMin));
+        // Current randomized within the level's envelope; occasional surge toward the cap.
+        let rollKnots = d.ktMin + Math.pow(Math.random(), 2) * (d.ktMax - d.ktMin);
+        if (Math.random() < d.surgeChance) rollKnots += 0.4 + Math.random() * 0.6;
+        rollKnots = Math.min(d.ktMax, rollKnots);
         game.currentKnots = Math.round(rollKnots * 10) / 10;
         const dirs = [0, 45, 90, 135, 180, 225, 270, 315];
         game.currentDirDeg = dirs[Math.floor(Math.random() * dirs.length)];
         syncCurrentVector();
-        game.visProfile = VIS_PROFILES[Math.floor(Math.random() * VIS_PROFILES.length)];
+        const visPool = VIS_PROFILES.filter(v => d.visIds.includes(v.id));
+        game.visProfile = visPool[Math.floor(Math.random() * visPool.length)];
 
         inputBriefDepth.value = game.bottomDepth;
         inputBriefCurrent.value = game.currentKnots;
@@ -7103,6 +7171,8 @@
       });
 
       window.onload = function () {
+        applyDifficultySliders();
+        renderDifficultyCards();
         rollDiveSite();
         buildUnderwaterWorld();
         lastTime = performance.now();
