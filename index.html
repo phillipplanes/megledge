@@ -101,6 +101,15 @@
       backdrop-filter: blur(8px);
     }
 
+    /* Bright glassy card for the opening splash — the animated ocean scene
+       stays visible through the translucent white */
+    .splash-panel {
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.93), rgba(240, 248, 253, 0.88));
+      border: 1px solid rgba(8, 145, 178, 0.38);
+      box-shadow: 0 12px 32px rgba(3, 42, 60, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(3px);
+    }
+
     .oled-cyan   { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
     .oled-green  { color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.45); }
     .oled-amber  { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.55); }
@@ -244,19 +253,19 @@
   <!-- ===================================================================== -->
   <!-- OPENING SPLASH PAGE (APEX OCEANIC + GIANT MEGALODON TOOTH)            -->
   <!-- ===================================================================== -->
-  <div id="splash-screen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-gradient-to-b from-slate-950/75 via-sky-950/65 to-slate-950/90 backdrop-blur-[4px]">
-    <div class="dive-panel splash-card rounded-3xl w-full max-w-3xl max-h-[95vh] overflow-y-auto custom-scroll p-4 sm:p-6 border border-cyan-400/50 relative">
+  <div id="splash-screen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-gradient-to-b from-white/80 via-white/70 to-white/80 backdrop-blur-[3px]">
+    <div class="splash-panel splash-card rounded-3xl w-full max-w-3xl max-h-[95vh] overflow-y-auto custom-scroll p-4 sm:p-6 border border-cyan-700/30 relative">
       <!-- Top Subtle Badge -->
       <div class="flex items-center justify-center gap-3 mb-4">
         <!-- Diver Down Scuba Flag -->
-        <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-white/20 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
+        <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-slate-400/60 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
           <rect x="0" y="0" width="60" height="44" fill="#C81E2B" />
           <polygon points="0,0 24,0 60,32 60,44 36,44 0,12" fill="#FFFFFF" />
         </svg>
-        <span class="px-3.5 py-1 rounded-full bg-cyan-950/85 border border-cyan-400/40 font-mono-tech text-[10px] sm:text-xs tracking-[0.26em] text-cyan-300 uppercase">
+        <span class="px-3.5 py-1 rounded-full bg-white/70 border border-cyan-500/50 font-mono-tech text-[10px] sm:text-xs tracking-[0.26em] text-cyan-800 uppercase">
           Frying Pan Shoals, NC • Fossil Dive Simulator
         </span>
-        <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-white/20 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
+        <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-slate-400/60 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
           <rect x="0" y="0" width="60" height="44" fill="#C81E2B" />
           <polygon points="0,0 24,0 60,32 60,44 36,44 0,12" fill="#FFFFFF" />
         </svg>
@@ -351,11 +360,11 @@
 
           <!-- Required Tagline -->
           <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
-              The NC Meg Ledge is brought to you by <span class="text-cyan-400">Apex Oceanic!</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">
+              The NC Meg Ledge is brought to you by <span class="text-cyan-700">Apex Oceanic!</span>
             </h1>
-            <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-md">
-              Hunt <strong class="text-amber-300">megalodon</strong> teeth on the fossil ledges of Frying Pan Shoals — 28–40 miles off Wrightsville Beach, NC.
+            <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed max-w-md">
+              Hunt <strong class="text-amber-600">megalodon</strong> teeth on the fossil ledges of Frying Pan Shoals — 28–40 miles off Wrightsville Beach, NC.
             </p>
           </div>
 
@@ -364,7 +373,7 @@
             <button id="btn-enter-briefing" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-mono-tech font-extrabold text-sm sm:text-base tracking-wider shadow-[0_0_30px_rgba(56,189,248,0.5)] transition transform hover:scale-[1.03] cursor-pointer">
               PREPARE FOR DIVE →
             </button>
-            <span class="text-[10px] font-mono-tech text-cyan-300/75 uppercase tracking-wider">
+            <span class="text-[10px] font-mono-tech text-cyan-700/80 uppercase tracking-wider">
               Press [ENTER] or Click
             </span>
           </div>
@@ -449,7 +458,7 @@
           </svg>
 
           <!-- Trophy Measurement Callout Pill -->
-          <div class="mt-2 px-3 py-0.5 rounded-full bg-slate-950/85 border border-amber-400/50 font-mono-tech text-[10px] text-amber-300 font-bold tracking-wider shadow-lg">
+          <div class="mt-2 px-3 py-0.5 rounded-full bg-white/80 border border-amber-500/60 font-mono-tech text-[10px] text-amber-700 font-bold tracking-wider shadow-md">
             6.5" MEG
           </div>
         </div>
@@ -4319,6 +4328,14 @@
         game.leadWeightLbs = Math.round(parseFloat(inputBriefLead.value) || 0);
         updateBriefingUI();
       });
+
+      const inputBriefTank = document.getElementById('input-brief-tank');
+      const inputBriefMix = document.getElementById('input-brief-mix');
+      const TANK_BLURBS = {
+        AL80: 'Charter standard — light, swings buoyant as it empties.',
+        HP100: 'Ideal ledge tank — stays negative empty, less lead.',
+        HP120: 'Max bottom gas — sinks even when empty.'
+      };
 
       function renderGearSelectors() {
         const tank = game.selectedTank;
