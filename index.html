@@ -703,7 +703,7 @@
         <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Target Ledge Depth</span>
-            <span id="brief-depth-mode" class="text-[9px] font-mono-tech text-slate-400">CUSTOM / RANDOM</span>
+            <span id="brief-depth-mode" class="text-[9px] font-mono-tech text-slate-400">ADJUSTABLE / RANDOM</span>
           </div>
           <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
             <span id="brief-depth">98</span> <span class="text-sm text-cyan-400">ft</span>
@@ -4178,23 +4178,41 @@
       function currentDifficulty() { return DIFFICULTIES[game.difficulty] || DIFFICULTIES.intermediate; }
 
       function applyDifficultySliders() {
-        const d = currentDifficulty();
-        inputBriefDepth.min = d.depthMin; inputBriefDepth.max = d.depthMax;
-        inputBriefCurrent.min = d.ktMin; inputBriefCurrent.max = d.ktMax;
+        // Full ranges at every level — pushing past your level's limits
+        // bumps the difficulty tab instead of clamping the slider.
+        inputBriefDepth.min = 75; inputBriefDepth.max = 125;
+        inputBriefCurrent.min = 0; inputBriefCurrent.max = 2.0;
       }
 
       function updateBriefingOptionsForLevel() {
-        const beginner = game.difficulty === 'beginner';
-        const showCustom = !beginner;                    // condition/lead sliders: intermediate+
-        const showOptGear = game.difficulty === 'advanced';  // pony/DPV: advanced only
+        // Every visible option is changeable at any level; only the expedition
+        // gear block stays gated to advanced.
         const set = (id, show) => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', !show);
         };
-        ['input-brief-depth', 'input-brief-current', 'select-brief-dir', 'select-brief-vis', 'input-brief-lead'].forEach((id) => set(id, showCustom));
-        set('brief-optgear-block', showOptGear);
-        const modeEl = document.getElementById('brief-depth-mode');
-        if (modeEl) modeEl.textContent = beginner ? 'AUTO' : 'CUSTOM / RANDOM';
+        set('brief-optgear-block', game.difficulty === 'advanced');
+      }
+
+      // If the player pushes depth/current past their level's limits, bump
+      // them up to the first level that accommodates the new conditions.
+      function bumpDifficultyFor(depthVal, ktVal) {
+        const order = ['beginner', 'intermediate', 'advanced'];
+        const prevKey = game.difficulty;
+        let needIdx = order.length - 1;
+        for (let i = 0; i < order.length; i++) {
+          const d = DIFFICULTIES[order[i]];
+          const okDepth = depthVal == null || depthVal <= d.depthMax;
+          const okKt = ktVal == null || ktVal <= d.ktMax + 1e-9;
+          if (okDepth && okKt) { needIdx = i; break; }
+        }
+        if (needIdx > order.indexOf(prevKey)) {
+          game.difficulty = order[needIdx];
+          try { localStorage.setItem('megledge-difficulty', game.difficulty); } catch (e) {}
+          applyDifficultySliders();
+          renderDifficultyCards();
+          showToast(`LEVEL BUMPED TO ${DIFFICULTIES[order[needIdx]].name} — CONDITIONS EXCEED ${DIFFICULTIES[prevKey].name} LIMITS`, 'amber');
+        }
       }
 
       function renderDifficultyCards() {
@@ -4255,11 +4273,13 @@
 
       inputBriefDepth.addEventListener('input', () => {
         game.bottomDepth = parseInt(inputBriefDepth.value, 10) || 95;
+        bumpDifficultyFor(game.bottomDepth, null);
         updateBriefingUI();
       });
 
       inputBriefCurrent.addEventListener('input', () => {
         game.currentKnots = Math.min(2.0, Math.max(0, parseFloat(inputBriefCurrent.value) || 0));
+        bumpDifficultyFor(null, game.currentKnots);
         updateBriefingUI();
       });
 
@@ -4624,6 +4644,9 @@
         } else {
           showToast(`${game.site.name.toUpperCase()} • TURN @ ${game.turnPsi} PSI`, 'cyan');
         }
+        showTip('start', IS_TOUCH_DEVICE
+          ? 'Left stick swims • right stick looks • tap the rope or a rock to grab it • BLOW clears sand off teeth'
+          : 'Mouse looks • WASD swims • click the rope or a rock to grab it • [R] blows sand off buried teeth');
         requestLock();
       }
 
@@ -5609,6 +5632,22 @@
         toastTimeout = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
+      // One-time pop-up tips for first-time players (persisted per tip id).
+      const TIP_STYLE = 'bg-sky-950/90 border-sky-400/80 text-sky-100';
+      function tipSeen(id) {
+        try { return localStorage.getItem('megledge-tip-' + id) === '1'; } catch (e) { return false; }
+      }
+      function showTip(id, msg) {
+        if (tipSeen(id)) return;
+        try { localStorage.setItem('megledge-tip-' + id, '1'); } catch (e) {}
+        const el = document.getElementById('hud-toast');
+        el.textContent = '💡 TIP: ' + msg;
+        el.className = `px-3.5 py-1 rounded-lg border font-mono-tech text-xs font-bold shadow-xl ${TIP_STYLE}`;
+        el.classList.remove('hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.add('hidden'), 5500);
+      }
+
       let blowVisitors = [];
       function triggerBlowAttraction(pos) {
         try {
@@ -5856,6 +5895,8 @@
           const lineDist = toLine.length();
           if (lineDist > 0.5) game.aimingAtLine = lineFwd.dot(toLine.divideScalar(lineDist)) > 0.96;
         }
+        if (game.nearLine) showTip('grab', IS_TOUCH_DEVICE ? 'Tap the anchor rope to grab it — tap again to let go' : 'Click the anchor rope to grab it — click again to let go');
+        if (game.targetedTooth) showTip('collect', IS_TOUCH_DEVICE ? 'Tap the tooth while the ⭕ marker is on it to collect' : 'Click the tooth while the ⭕ marker is on it to collect');
         if (game.holdingLine && distToLine > 12.5) {
           game.holdingLine = false;
           handRig.visible = false;
@@ -6990,6 +7031,7 @@
         }
 
         if (game.safetyStopActive) {
+          showTip('safety', 'Hold your stop at 15 ft — grab the O₂ rig for 2.5× deco credit');
           hudEls.safetyBox.classList.remove('hidden');
           hudEls.safetyTimer.textContent = formatTime(game.safetyStopRemaining);
           hudEls.safetyBar.style.width = `${((180 - game.safetyStopRemaining) / 180) * 100}%`;
@@ -7013,8 +7055,10 @@
         } else if (fastAscent) {
           alarmMsg = `ASCENT RATE ${Math.round(game.ascentRateFpm)} FT/MIN`;
         } else if (game.nitrogenLoad >= 1.0) {
+          showTip('deco', 'You are past NDL — make your deco stop at 15 ft before surfacing');
           alarmMsg = 'NDL EXCEEDED — DECO STOP AT 15 FT';
         } else if (!game.usingPony && game.psi <= game.turnPsi && depth > 25) {
+          showTip('turn', 'Rock-bottom pressure reached — turn the dive and begin your ascent');
           alarmMsg = `ROCK BOTTOM ${Math.round(game.turnPsi)} PSI — TURN THE DIVE & ASCEND`;
         } else if (game.psi <= 650 && !game.usingPony) {
           alarmMsg = `LOW GAS: ${Math.round(game.psi)} PSI — RETURN TO LINE`;
