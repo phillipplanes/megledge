@@ -784,8 +784,9 @@
 
       <!-- Difficulty Level -->
       <div class="mb-3">
-        <div class="text-[10px] font-mono-tech uppercase text-cyan-300/80 mb-1">Dive Conditions Level <span class="text-slate-400 normal-case tracking-normal">(randomized within the level you pick)</span></div>
-        <div id="difficulty-row" class="grid grid-cols-3 gap-2.5"></div>
+        <div class="text-[10px] font-mono-tech uppercase text-cyan-300/80 mb-1">Dive Conditions Level <span class="text-slate-400 normal-case tracking-normal">(pick a tab — the options shown adapt to the level)</span></div>
+        <div id="difficulty-row" class="flex items-center gap-1 p-1 bg-slate-950/80 border border-cyan-500/30 rounded-xl"></div>
+        <div id="difficulty-desc" class="text-[10px] font-mono-tech text-slate-400 mt-1 leading-snug"></div>
       </div>
 
       <!-- Site Conditions & Custom Overrides -->
@@ -794,7 +795,7 @@
         <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Target Ledge Depth</span>
-            <span class="text-[9px] font-mono-tech text-slate-400">CUSTOM / RANDOM</span>
+            <span id="brief-depth-mode" class="text-[9px] font-mono-tech text-slate-400">CUSTOM / RANDOM</span>
           </div>
           <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
             <span id="brief-depth">98</span> <span class="text-sm text-cyan-400">ft</span>
@@ -928,7 +929,7 @@
             </div>
           </div>
 
-          <div>
+          <div id="brief-optgear-block">
             <h2 class="text-xs font-mono-tech uppercase tracking-widest text-amber-300 mb-2">3. Optional Expedition Gear</h2>
             <div class="grid grid-cols-2 gap-2">
               <div id="opt-pony-card" class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
@@ -4237,21 +4238,33 @@
         inputBriefCurrent.min = d.ktMin; inputBriefCurrent.max = d.ktMax;
       }
 
+      function updateBriefingOptionsForLevel() {
+        const beginner = game.difficulty === 'beginner';
+        const showCustom = !beginner;                    // condition/lead sliders: intermediate+
+        const showOptGear = game.difficulty === 'advanced';  // pony/DPV: advanced only
+        const set = (id, show) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !show);
+        };
+        ['input-brief-depth', 'input-brief-current', 'select-brief-dir', 'select-brief-vis', 'input-brief-lead'].forEach((id) => set(id, showCustom));
+        set('brief-optgear-block', showOptGear);
+        const modeEl = document.getElementById('brief-depth-mode');
+        if (modeEl) modeEl.textContent = beginner ? 'AUTO' : 'CUSTOM / RANDOM';
+      }
+
       function renderDifficultyCards() {
         const row = document.getElementById('difficulty-row');
         if (!row) return;
         row.innerHTML = '';
         Object.values(DIFFICULTIES).forEach((d) => {
-          const div = document.createElement('div');
-          div.className = `gear-card rounded-lg p-2 border bg-slate-900/70 cursor-pointer transition ${d.border} ${game.difficulty === d.key ? 'selected' : ''}`;
-          div.innerHTML = `
-            <div class="flex items-center justify-between">
-              <strong class="text-xs sm:text-sm font-mono-tech tracking-wider ${d.cls}">${d.name}</strong>
-              <span class="font-mono-tech text-[10px] text-slate-400">${d.depthMin}–${d.depthMax}' • ≤${d.ktMax.toFixed(1)} kt</span>
-            </div>
-            <div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${d.desc}</div>
-          `;
-          div.addEventListener('click', () => {
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          const active = game.difficulty === d.key;
+          tab.className = `flex-1 text-center px-3 py-1.5 rounded-lg font-mono-tech text-[11px] font-bold tracking-wider cursor-pointer transition border ${active
+            ? `bg-slate-800 text-white border-cyan-400/60 ${d.cls}`
+            : `bg-slate-900/50 text-slate-400 border-transparent hover:bg-slate-800/70 hover:text-slate-200`}`;
+          tab.innerHTML = `${d.name}<span class="ml-1.5 font-normal text-slate-500">${d.depthMin}–${d.depthMax}'</span>`;
+          tab.addEventListener('click', () => {
             if (game.difficulty === d.key) return;
             game.difficulty = d.key;
             try { localStorage.setItem('megledge-difficulty', d.key); } catch (e) {}
@@ -4259,8 +4272,12 @@
             rollDiveSite();   // re-roll conditions appropriate to the new level
             renderDifficultyCards();
           });
-          row.appendChild(div);
+          row.appendChild(tab);
         });
+        const d = currentDifficulty();
+        const descEl = document.getElementById('difficulty-desc');
+        if (descEl) descEl.textContent = d.desc;
+        updateBriefingOptionsForLevel();
       }
 
       function rollDiveSite() {
