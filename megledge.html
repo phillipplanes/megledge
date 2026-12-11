@@ -881,11 +881,30 @@
         <div class="text-xs text-slate-300 leading-relaxed max-w-xl">
           <strong class="text-cyan-300">Dive Plan:</strong> Meg teeth concentrate in the fossil rubble &amp; gravel along the base of the ledge and in storm-scour pockets. Hand-fan sand away <strong class="text-amber-300">[R]</strong> or use <strong class="text-amber-300">DPV reverse [R]</strong> to blow sand off buried teeth, manage <strong class="text-cyan-300">BCD [Q/Z]</strong>, hold <strong class="text-emerald-300">15' Safety Stop</strong> (grab the <strong class="text-emerald-300">pure O2 rig at 10' with [G]</strong> to credit it 2.5× faster), and board at the <strong class="text-cyan-300">stern ladder</strong> for a bonus.
         </div>
+        <button id="btn-about" class="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider cursor-pointer transition" title="About this simulator">
+          ABOUT
+        </button>
         <button id="btn-splash-in" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-mono-tech font-extrabold text-sm tracking-wider shadow-[0_0_25px_rgba(56,189,248,0.45)] transition transform hover:scale-[1.02] cursor-pointer whitespace-nowrap">
           SPLASH IN ▼
         </button>
         <div class="w-full sm:w-auto text-center font-mono-tech text-[10px] text-slate-500 tracking-wider">© 2026 PHILLIP PLANES · NC MEG LEDGE DIVE SIMULATOR</div>
       </div>
+    </div>
+  </div>
+
+  <!-- ABOUT MODAL (FROM SPLASH SCREEN) -->
+  <div id="about-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+    <div class="dive-panel rounded-2xl max-w-md w-full p-5 border border-cyan-400/50 relative">
+      <h3 class="font-mono-tech font-extrabold text-cyan-300 tracking-widest text-sm uppercase mb-3">NC Meg Ledge: Deep Fossil Dive</h3>
+      <div class="text-[12px] font-mono-tech text-slate-300 space-y-1.5">
+        <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">DEVELOPER</span><strong class="text-white">Phillip Planes</strong></div>
+        <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">VERSION</span><strong class="text-white">1.1</strong></div>
+        <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">SETTING</span><strong class="text-white">Frying Pan Shoals, NC</strong></div>
+        <p class="text-slate-400 text-[11px] leading-relaxed pt-2">A single-file Three.js scuba &amp; megalodon-tooth hunting simulator. Ride the charter out, drop onto the fossil ledges off Wrightsville Beach, and hunt meg teeth while managing gas, deco, narcosis, current, and visibility. Lobsters follow NC regulations: 3&quot; minimum carapace, 2 per day, berried females released.</p>
+      </div>
+      <button id="btn-about-close" class="mt-4 w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-mono-tech font-extrabold text-xs tracking-wider cursor-pointer transition">
+        CLOSE
+      </button>
     </div>
   </div>
 
@@ -1778,6 +1797,39 @@
       let baitTemplate = null;      // embedded bait fish GLB (static mesh; cloned per member)
       let yellowtailTemplate = null; // embedded yellowtail GLB (static mesh; cloned per member)
       let cudaTemplate = null;       // embedded barracuda GLB (static mesh; cloned per fish)
+
+      // ---- Swim-flex vertex shader ----
+      // The GLB fish are baked to static meshes for performance, which freezes
+      // their tails. This injects a lateral undulation into the shared
+      // materials: the sideways flex grows quadratically toward the tail
+      // along the fish's long axis (head first, +Z / +X after alignment),
+      // with the beat phase taken from each fish's own position via its
+      // model matrix. One shader program animates every member of every
+      // school with zero per-fish CPU cost.
+      const swimShaderRefs = [];
+      function patchSwimMaterial(mat, opts) {
+        if (!mat || mat.userData._swimFlex) return;
+        mat.userData._swimFlex = true;
+        const uSwimT = { value: 0 };
+        const uSwimLen = { value: opts.len || 1 };
+        const uSwimAmp = { value: opts.amp || 0.1 };
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uSwimT = uSwimT;
+          shader.uniforms.uSwimLen = uSwimLen;
+          shader.uniforms.uSwimAmp = uSwimAmp;
+          const lat = opts.longX ? 'transformed.z' : 'transformed.x';
+          const along = opts.longX ? 'transformed.x' : 'transformed.z';
+          const anchor = opts.skinned ? '#include <skinning_vertex>' : '#include <begin_vertex>';
+          const flex =
+            'float swimAlong = ' + along + ';\n' +
+            'float swimTail = clamp((0.2 * uSwimLen - swimAlong) / (0.9 * uSwimLen), 0.0, 1.0);\n' +
+            'swimTail = swimTail * swimTail;\n' +
+            lat + ' += sin(uSwimT * ' + (opts.freq || 4.0).toFixed(2) + ' + (modelMatrix[3].x + modelMatrix[3].z) * 2.3) * uSwimAmp * swimTail;';
+          shader.vertexShader = 'uniform float uSwimT;\nuniform float uSwimLen;\nuniform float uSwimAmp;\n' + shader.vertexShader;
+          shader.vertexShader = shader.vertexShader.replace(anchor, anchor + '\n' + flex);
+          swimShaderRefs.push(shader);
+        };
+      }
       (function loadSharkModel() {
         try {
           if (!window.MEG_SHARK_G64 || typeof THREE.GLTFLoader === 'undefined') return;
@@ -1804,6 +1856,16 @@
               model.position.sub(box2.getCenter(new THREE.Vector3()));
               if (SHARK_MODEL_YAW) model.rotation.y += SHARK_MODEL_YAW;
               sharkTemplate = model;
+              // Tail-beat flex on the skinned shark: applied after skinning so
+              // the undulation rides the animated pose. Amplitude is gentle —
+              // sand tigers are slow, sinuous gliders.
+              model.traverse((o) => {
+                if ((o.isMesh || o.isSkinnedMesh) && o.material) {
+                  patchSwimMaterial(o.material, {
+                    len, longX: size.x > size.z, amp: len * 0.05, freq: 2.3, skinned: o.isSkinnedMesh
+                  });
+                }
+              });
               console.log('Sand tiger model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Shark model setup failed:', e); }
           }, (err) => console.warn('GLB parse error:', err));
@@ -1842,6 +1904,8 @@
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (BAIT_MODEL_YAW) baked.rotation.y += BAIT_MODEL_YAW;
               baitTemplate = baked;
+              // Fast nervous tail flick for the small bait fish
+              patchSwimMaterial(mat, { len, longX: size.x > size.z, amp: len * 0.10, freq: 6.5 });
               console.log('Bait fish model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Bait model setup failed:', e); }
           }, (err) => console.warn('Bait GLB parse error:', err));
@@ -1879,6 +1943,8 @@
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (YELLOW_MODEL_YAW) baked.rotation.y += YELLOW_MODEL_YAW;
               yellowtailTemplate = baked;
+              // Steady schooling tail beat for the yellowtails
+              patchSwimMaterial(mat, { len, longX: size.x > size.z, amp: len * 0.11, freq: 4.5 });
               console.log('Yellowtail model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Yellowtail model setup failed:', e); }
           }, (err) => console.warn('Yellowtail GLB parse error:', err));
@@ -1916,6 +1982,8 @@
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (CUDA_MODEL_YAW) baked.rotation.y += CUDA_MODEL_YAW;
               cudaTemplate = baked;
+              // Barracudas cruise: slow, barely-there caudal sweep
+              patchSwimMaterial(mat, { len, longX: size.x > size.z, amp: len * 0.05, freq: 3.2 });
               console.log('Barracuda model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Barracuda model setup failed:', e); }
           }, (err) => console.warn('Barracuda GLB parse error:', err));
@@ -5294,6 +5362,12 @@
       document.getElementById('opt-dpv-card').addEventListener('click', () => { game.hasDpv = !game.hasDpv; renderGearSelectors(); });
       document.getElementById('btn-reroll').addEventListener('click', rollDiveSite);
       document.getElementById('btn-splash-in').addEventListener('click', () => startDive(false));
+
+      // About modal (splash screen)
+      const aboutModal = document.getElementById('about-modal');
+      document.getElementById('btn-about').addEventListener('click', () => aboutModal.classList.remove('hidden'));
+      document.getElementById('btn-about-close').addEventListener('click', () => aboutModal.classList.add('hidden'));
+      aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.add('hidden'); });
       document.getElementById('btn-resume').addEventListener('click', resumeDive);
       document.getElementById('btn-abort').addEventListener('click', () => {
         pauseScreen.classList.add('hidden');
@@ -6506,6 +6580,11 @@
             }
           }
         });
+
+        // Shared swim-flex clock: one uniform tick animates every GLB fish tail
+        for (let swIdx = 0; swIdx < swimShaderRefs.length; swIdx++) {
+          swimShaderRefs[swIdx].uniforms.uSwimT.value = game.realTimeSec;
+        }
 
         fishSchools.forEach((sc) => {
           sc.angle += sc.speed * dt;
