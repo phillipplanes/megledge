@@ -6132,6 +6132,22 @@
         const prevY = player.pos.y;
         const effectiveCurrentKnots = inLeewardShelter ? game.currentKnots * 0.16 : game.currentKnots;
 
+        // If the diver pushes off sideways while holding line/rock, remind
+        // them how to let go and free-swim (throttled).
+        function maybeLetGoHint(toX, toZ, dist) {
+          const latX = inputDir.x;
+          const latZ = inputDir.z;
+          const latMag = Math.hypot(latX, latZ);
+          if (latMag < 0.55 || dist < 0.01) return;
+          const rx = toX / dist, rz = toZ / dist;
+          const radial = latX * rx + latZ * rz;
+          const lateralSq = latMag * latMag - radial * radial;
+          if (lateralSq > 0.20 && game.realTimeSec - (game.letGoHintAt || 0) > 6) {
+            game.letGoHintAt = game.realTimeSec;
+            showToast(IS_TOUCH_DEVICE ? 'HOLDING ON — TAP TO LET GO & FREE-SWIM' : 'HOLDING ON — CLICK TO LET GO & FREE-SWIM', 'cyan');
+          }
+        }
+
         if (game.holdingLine) {
           const targetPt = getAnchorLinePointAtY(player.pos.y);
           const ox = targetPt.x - player.pos.x;
@@ -6156,12 +6172,15 @@
           handRig.visible = true;
           handRig.position.set(targetPt.x, player.pos.y - 0.18, targetPt.z);
           handRig.lookAt(player.pos.x, player.pos.y, player.pos.z);
+          maybeLetGoHint(ox, oz, d);
         } else if (game.holdingRock) {
           player.vel.set(0, 0, 0);
           handRig.visible = true;
           const toRock = new THREE.Vector3(game.holdingRock.x - player.pos.x, -0.45, game.holdingRock.z - player.pos.z).normalize();
           handRig.position.copy(player.pos).addScaledVector(toRock, 1.35);
           handRig.lookAt(game.holdingRock.x, game.holdingRock.y, game.holdingRock.z);
+          maybeLetGoHint(game.holdingRock.x - player.pos.x, game.holdingRock.z - player.pos.z,
+            Math.hypot(game.holdingRock.x - player.pos.x, game.holdingRock.z - player.pos.z));
         } else if (game.breathingO2 && o2StationPos) {
           const anchorX = o2StationPos.x - 1.1;
           const anchorZ = o2StationPos.z;
