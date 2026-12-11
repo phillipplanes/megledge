@@ -2457,6 +2457,20 @@
         grabRaycaster.setFromCamera(grabRayVec, camera);
         return grabRaycaster.intersectObject(ropeHitProxy, false).length > 0;
       }
+      // Smooth facing & vertical easing so wildlife never snaps or travels
+      // in abrupt diagonal lunges.
+      const _faceHelper = new THREE.Object3D();
+      function smoothFaceTowards(obj, lx, ly, lz, dt, rate = 4.0) {
+        _faceHelper.position.copy(obj.position);
+        _faceHelper.lookAt(lx, ly, lz);
+        obj.quaternion.slerp(_faceHelper.quaternion, Math.min(1, dt * rate));
+      }
+      function easedY(ud, rawY, dt, rate = 1.6) {
+        if (ud.curY === undefined || Math.abs(ud.curY - rawY) > 6) ud.curY = rawY;
+        ud.curY += (rawY - ud.curY) * Math.min(1, dt * rate);
+        return ud.curY;
+      }
+
       // "Not a tooth" probe: clicking (or tapping) something that isn't a
       // tooth gets a canned response.
       const notToothRaycaster = new THREE.Raycaster();
@@ -6675,20 +6689,6 @@
             }
           }
         });
-
-        // Smooth facing & vertical easing so wildlife never snaps or travels
-        // in abrupt diagonal lunges.
-        const _faceHelper = new THREE.Object3D();
-        function smoothFaceTowards(obj, lx, ly, lz, dt, rate = 4.0) {
-          _faceHelper.position.copy(obj.position);
-          _faceHelper.lookAt(lx, ly, lz);
-          obj.quaternion.slerp(_faceHelper.quaternion, Math.min(1, dt * rate));
-        }
-        function easedY(ud, rawY, dt, rate = 1.6) {
-          if (ud.curY === undefined || Math.abs(ud.curY - rawY) > 6) ud.curY = rawY;
-          ud.curY += (rawY - ud.curY) * Math.min(1, dt * rate);
-          return ud.curY;
-        }
 
         seaTurtles.forEach((st) => {
           if (!st.userData.flipL || !st.userData.flipR) return;
