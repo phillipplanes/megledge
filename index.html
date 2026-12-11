@@ -200,6 +200,27 @@
     .splash-card {
       animation: splashShimmer 4s ease-in-out infinite;
     }
+
+    /* ================================================================
+       MOBILE (touch) PRESENTATION — gated by body.is-touch; desktop
+       never sees any of this. Landscape-first, fullscreen planning.
+       ================================================================ */
+    #rotate-gate { display: none; }
+    @media (orientation: portrait) {
+      body.is-touch #rotate-gate { display: flex; }
+    }
+    body.is-touch { -webkit-user-select: none; user-select: none; }
+    body.is-touch #splash-screen { padding: 0.375rem; }
+    body.is-touch #briefing-screen { padding: 0.375rem; }
+    body.is-touch #briefing-screen .dive-panel { max-height: 100dvh; }
+    body.is-touch #brief-controls-card { display: none; }
+    /* Compact the briefing on short landscape phones: tighter panel, smaller text */
+    @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+      body.is-touch #briefing-screen .dive-panel { padding: 0.6rem; font-size: 90%; }
+      body.is-touch #briefing-screen .dive-panel h1 { font-size: 1.15rem; }
+      body.is-touch #briefing-screen .dive-panel h2 { font-size: 0.6rem; margin-bottom: 0.3rem; }
+      body.is-touch #briefing-screen .text-2xl { font-size: 1.15rem; }
+    }
   </style>
 </head>
 <body>
@@ -668,67 +689,79 @@
   <!-- IPAD / TABLET TOUCH CONTROLS OVERLAY                                  -->
   <!-- ===================================================================== -->
   <div id="touch-controls" class="hidden fixed inset-0 z-20 pointer-events-none">
-    <!-- Left Virtual Swim Pad -->
-    <div id="touch-stick-zone" style="bottom: calc(13.5rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/55 border-2 border-cyan-400/50 flex items-center justify-center backdrop-blur-sm shadow-xl">
+    <!-- Utility menu: one ⚙ button top-left, fans out the utility panel -->
+    <button id="tbtn-menu" class="touch-btn pointer-events-auto fixed w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" style="top: calc(0.5rem + env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left));" title="Dive Utilities">
+      <span>⚙</span><span>MENU</span>
+    </button>
+    <div id="touch-utility-panel" class="hidden pointer-events-auto fixed bg-slate-950/90 border border-cyan-500/40 rounded-2xl p-2 backdrop-blur-md shadow-xl" style="top: calc(3rem + env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left));">
+      <div class="grid grid-cols-3 gap-2">
+        <button id="tbtn-light" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Dive Light [F]">
+          <span>💡</span><span>LIGHT</span>
+        </button>
+        <button id="tbtn-pony" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-emerald-300 flex flex-col items-center justify-center" title="Switch to Pony [P]">
+          <span>🫁</span><span>PONY</span>
+        </button>
+        <button id="tbtn-hud" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="HUD Setup [V]">
+          <span>🖥</span><span>HUD</span>
+        </button>
+        <button id="tbtn-snd" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Sound [M]">
+          <span>🔊</span><span>SND</span>
+        </button>
+        <button id="tbtn-sens" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-amber-200 flex flex-col items-center justify-center" title="Look Sensitivity">
+          <span>👁</span><span id="tbtn-sens-val">1x</span>
+        </button>
+        <button id="tbtn-asc" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[9px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Ascent-Rate Preset">
+          <span>⬆</span><span>ASC: STD</span>
+        </button>
+        <button id="tbtn-pause" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-slate-300 flex flex-col items-center justify-center col-span-3" title="Pause [Esc]">
+          <span>⏸</span><span>PAUSE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Left thumb: BCD inflate/vent sits above the swim stick -->
+    <div style="bottom: calc(8.75rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed flex gap-2">
+      <button data-hold="KeyQ" class="touch-btn w-[4.2rem] h-11 rounded-2xl font-mono-tech text-[11px] font-bold text-emerald-300 flex flex-col items-center justify-center">
+        <span>BCD +</span><span>INFL</span>
+      </button>
+      <button data-hold="KeyZ" class="touch-btn w-[4.2rem] h-11 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex flex-col items-center justify-center">
+        <span>BCD −</span><span>VENT</span>
+      </button>
+    </div>
+
+    <!-- Left stick: swim -->
+    <div id="touch-stick-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/55 border-2 border-cyan-400/50 flex items-center justify-center backdrop-blur-sm shadow-xl">
       <div class="text-[9px] font-mono-tech text-cyan-300/60 uppercase tracking-widest pointer-events-none">SWIM</div>
       <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/55 border-2 border-cyan-200 shadow-lg pointer-events-none"></div>
     </div>
 
-    <!-- Right Action & Buoyancy Buttons -->
-    <div style="bottom: calc(13.5rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed flex flex-col gap-2 items-end">
+    <!-- Right thumb: context ACTION + DPV/BLOW above the look stick -->
+    <div style="bottom: calc(8.75rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed flex flex-col gap-2 items-end">
+      <button id="tbtn-action" class="touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-slate-300 flex items-center justify-center">—</button>
       <div class="flex gap-2">
-        <button data-hold="Space" class="touch-btn w-14 h-12 rounded-2xl font-mono-tech text-xs font-bold text-cyan-200 flex flex-col items-center justify-center">
-          <span>▲</span><span>UP</span>
-        </button>
-        <button data-hold="KeyC" class="touch-btn w-14 h-12 rounded-2xl font-mono-tech text-xs font-bold text-cyan-200 flex flex-col items-center justify-center">
-          <span>▼</span><span>DN</span>
-        </button>
-      </div>
-      <div class="flex gap-2">
-        <button data-hold="KeyQ" class="touch-btn w-14 h-12 rounded-2xl font-mono-tech text-[11px] font-bold text-emerald-300 flex flex-col items-center justify-center">
-          <span>+BCD</span><span>INFL</span>
-        </button>
-        <button data-hold="KeyZ" class="touch-btn w-14 h-12 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex flex-col items-center justify-center">
-          <span>-BCD</span><span>VENT</span>
-        </button>
-      </div>
-      <div class="flex gap-2">
-        <button data-hold="ShiftLeft" class="touch-btn w-14 h-12 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex flex-col items-center justify-center">
+        <button data-hold="ShiftLeft" class="touch-btn w-[3.6rem] h-12 rounded-2xl font-mono-tech text-[10px] font-bold text-amber-300 flex flex-col items-center justify-center">
           <span>⚡</span><span>DPV</span>
         </button>
-        <button data-hold="KeyR" class="touch-btn w-14 h-12 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-200 flex flex-col items-center justify-center">
+        <button data-hold="KeyR" class="touch-btn w-[3.6rem] h-12 rounded-2xl font-mono-tech text-[10px] font-bold text-amber-200 flex flex-col items-center justify-center">
           <span>💨</span><span>BLOW</span>
-        </button>
-      </div>
-      <div class="flex gap-2">
-        <button id="tbtn-asc" class="touch-btn px-2.5 h-11 rounded-2xl font-mono-tech text-[10px] font-bold text-cyan-200">
-          ASC: STD
         </button>
       </div>
     </div>
 
-    <!-- Left Utility Column (tap actions, mobile/iPad) -->
-    <div style="top: 50%; transform: translateY(-50%); left: max(0.5rem, env(safe-area-inset-left));" class="pointer-events-auto fixed flex flex-col gap-1.5">
-      <button id="tbtn-light" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Dive Light [F]">
-        <span>💡</span><span>LIGHT</span>
-      </button>
-      <button id="tbtn-pony" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-emerald-300 flex flex-col items-center justify-center" title="Switch to Pony [P]">
-        <span>🫁</span><span>PONY</span>
-      </button>
-      <button id="tbtn-hud" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="HUD Setup [V]">
-        <span>⚙</span><span>HUD</span>
-      </button>
-      <button id="tbtn-snd" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Sound [M]">
-        <span>🔊</span><span>SND</span>
-      </button>
-      <button id="tbtn-sens" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-amber-200 flex flex-col items-center justify-center" title="Touch Look Sensitivity">
-        <span>👁</span><span id="tbtn-sens-val">1x</span>
-      </button>
-      <button id="tbtn-pause" class="touch-btn w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-slate-300 flex flex-col items-center justify-center" title="Pause [Esc]">
-        <span>⏸</span><span>PAUSE</span>
-      </button>
+    <!-- Right stick: look -->
+    <div id="touch-look-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/55 border-2 border-emerald-400/50 flex items-center justify-center backdrop-blur-sm shadow-xl">
+      <div class="text-[9px] font-mono-tech text-emerald-300/60 uppercase tracking-widest pointer-events-none">LOOK</div>
+      <div id="touch-look-knob" class="w-12 h-12 rounded-full bg-emerald-400/55 border-2 border-emerald-200 shadow-lg pointer-events-none"></div>
     </div>
   </div>
+
+  <!-- Landscape gate: mobile waits for landscape before anything runs -->
+  <div id="rotate-gate" class="fixed inset-0 z-[70] hidden flex-col items-center justify-center gap-3 bg-slate-950/97 text-center p-6">
+    <div class="text-6xl animate-bounce">📱</div>
+    <div class="font-mono-tech text-lg font-extrabold text-cyan-300 tracking-widest">ROTATE TO LANDSCAPE</div>
+    <div class="text-xs text-slate-400 font-mono-tech max-w-sm">Meg Ledge plays landscape — one thumb on the swim stick, the other on the look stick.</div>
+  </div>
+
 
   <!-- ===================================================================== -->
   <!-- PRE-DIVE BRIEFING & GEAR SELECTION MODAL                              -->
@@ -893,8 +926,8 @@
         </div>
       </div>
 
-      <!-- Main Controls Quick Reference -->
-      <div class="bg-slate-950/80 rounded-2xl p-3 border border-cyan-500/30 mb-3">
+      <!-- Main Controls Quick Reference (hidden on touch devices — see body.is-touch CSS) -->
+      <div id="brief-controls-card" class="bg-slate-950/80 rounded-2xl p-3 border border-cyan-500/30 mb-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 font-bold">⌨ Main Dive Controls</h3>
           <span class="text-[10px] font-mono-tech text-amber-300 bg-amber-950/60 border border-amber-400/40 rounded-full px-2.5 py-0.5">Press [ESC] during the dive to see ALL controls</span>
@@ -1152,7 +1185,6 @@
       'use strict';
 
       // =========================================================================
-      // 1. DIVE GEAR, VISIBILITY PROFILES & PHYSIOLOGY TABLES
       // =========================================================================
       const TANKS = [
         { id: 'AL80',  name: 'Aluminum 80 (AL80)', cuft: 77.4,  maxPsi: 3000, buoyEmpty: 4.4, desc: 'Standard aluminum cylinder — lighter trim, shorter bottom reserve. Swings ~6 lb buoyant as it empties.' },
@@ -1254,13 +1286,11 @@
       const LOBSTER_LBS = 1.5;            // bagged spiny lobster
 
       function recommendSuit(tempF) { return SUITS.find(s => tempF >= s.minTempF) || SUITS[SUITS.length - 1]; }
-      // Tank buoyancy when full (empty buoyancy minus the weight of the gas charge)
       function tankBuoyFullLbs(tank) { return tank.buoyEmpty - tank.cuft * AIR_LB_PER_CUFT; }
       function recommendedLeadLbs() {
         return Math.max(2, Math.round(game.suit.liftLbs + tankBuoyFullLbs(game.selectedTank) + DIVER_FIXED_BUOY_LBS));
       }
 
-      // Real-world flavored NC "Meg Ledge" sites off Wrightsville Beach / Frying Pan Shoals
       const DIVE_SITES = [
         { name: 'Frying Pan Meg Ledge', note: 'Frying Pan Shoals • ~36 mi offshore • hardpan ledge + fossil rubble' },
         { name: 'Tower Ledge Rubble Field', note: 'Frying Pan Tower • ~40 mi offshore • gravel bars on limestone' },
@@ -1275,7 +1305,6 @@
         { name: 'FAST', fpm: 38, climbMult: 1.48 }
       ];
 
-      // Dive light cycle like a real can light: DIM → MID → HIGH → STROBE → OFF
       const LIGHT_MODES = [
         { name: 'DIM',    intensity: 1.6, cls: 'text-cyan-300' },
         { name: 'MID',    intensity: 3.1, cls: 'text-cyan-200' },
@@ -1313,7 +1342,6 @@
         return 6;
       }
 
-      // Rock-bottom / turn pressure: gas to ascend @30 ft/min + 3-min safety stop @ stressed SAC, plus 500 PSI reserve
       function computeTurnPressure(bottomDepthFt, tank) {
         const stressedSac = 0.75; // cu ft/min under workload
         const ascentMin = Math.max(1, (bottomDepthFt - 15) / 30);
@@ -1334,10 +1362,8 @@
       }
 
       // =========================================================================
-      // 2. PROCEDURAL CANVAS TEXTURES FOR REALISM
       // =========================================================================
       function createProceduralTextures() {
-        // 1. Organic mottled calcareous & phosphorite sand texture (no linear stripes!)
         const sandCanvas = document.createElement('canvas');
         sandCanvas.width = 512; sandCanvas.height = 512;
         const sCtx = sandCanvas.getContext('2d');
@@ -1368,7 +1394,6 @@
         sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping;
         sandTex.repeat.set(34, 34);
 
-        // Organic Sand Bump Map
         const bumpCanvas = document.createElement('canvas');
         bumpCanvas.width = 256; bumpCanvas.height = 256;
         const bCtx = bumpCanvas.getContext('2d');
@@ -1384,7 +1409,6 @@
         sandBump.wrapS = sandBump.wrapT = THREE.RepeatWrapping;
         sandBump.repeat.set(34, 34);
 
-        // 2. Animated Underwater Caustics Texture
         const caustCanvas = document.createElement('canvas');
         caustCanvas.width = 256; caustCanvas.height = 256;
         const cCtx = caustCanvas.getContext('2d');
@@ -1404,7 +1428,6 @@
         causticsTex.wrapS = causticsTex.wrapT = THREE.RepeatWrapping;
         causticsTex.repeat.set(22, 22);
 
-        // 3. Weathered Limestone & Shipwreck Hull Texture
         const rockCanvas = document.createElement('canvas');
         rockCanvas.width = 256; rockCanvas.height = 256;
         const rCtx = rockCanvas.getContext('2d');
@@ -1423,7 +1446,6 @@
         rockTex.wrapS = rockTex.wrapT = THREE.RepeatWrapping;
         rockTex.repeat.set(3, 3);
 
-        // 4. Brain Coral Grooved Texture
         const coralCanvas = document.createElement('canvas');
         coralCanvas.width = 256; coralCanvas.height = 256;
         const coCtx = coralCanvas.getContext('2d');
@@ -1444,7 +1466,6 @@
         coralTex.wrapS = coralTex.wrapT = THREE.RepeatWrapping;
         coralTex.repeat.set(2, 2);
 
-        // 5. Braided Nylon Anchor Rope Texture
         const ropeCanvas = document.createElement('canvas');
         ropeCanvas.width = 64; ropeCanvas.height = 128;
         const rpCtx = ropeCanvas.getContext('2d');
@@ -1460,7 +1481,6 @@
         ropeTex.wrapS = ropeTex.wrapT = THREE.RepeatWrapping;
         ropeTex.repeat.set(1, 55);
 
-        // 6. Megalodon Tooth Enamel Texture
         const toothCanvas = document.createElement('canvas');
         toothCanvas.width = 128; toothCanvas.height = 128;
         const tCtx = toothCanvas.getContext('2d');
@@ -1477,7 +1497,6 @@
         }
         const toothTex = new THREE.CanvasTexture(toothCanvas);
 
-        // 7. Fossil gravel / broken shell-hash of the ancient riverbed ledge
         const gravelCanvas = document.createElement('canvas');
         gravelCanvas.width = 256; gravelCanvas.height = 256;
         const gCtx = gravelCanvas.getContext('2d');
@@ -1504,7 +1523,6 @@
         const gravelTex = new THREE.CanvasTexture(gravelCanvas);
         gravelTex.wrapS = gravelTex.wrapT = THREE.RepeatWrapping;
 
-        // 8. Sand Tiger Shark hide: bronzy mottle with reddish-brown spots
         const sharkCanvas = document.createElement('canvas');
         sharkCanvas.width = 256; sharkCanvas.height = 128;
         const shCtx = sharkCanvas.getContext('2d');
@@ -1527,7 +1545,6 @@
         const sharkTex = new THREE.CanvasTexture(sharkCanvas);
         sharkTex.wrapS = sharkTex.wrapT = THREE.RepeatWrapping;
 
-        // 9. Caribbean Spiny Lobster shell: dark carapace with cream-yellow spots
         const lobCanvas = document.createElement('canvas');
         lobCanvas.width = 128; lobCanvas.height = 128;
         const lbCtx = lobCanvas.getContext('2d');
@@ -1546,7 +1563,6 @@
         const lobsterTex = new THREE.CanvasTexture(lobCanvas);
         lobsterTex.wrapS = lobsterTex.wrapT = THREE.RepeatWrapping;
 
-        // 10. Shark fin membrane: ray-striated, translucent-looking blade skin
         const finCanvas = document.createElement('canvas');
         finCanvas.width = 128; finCanvas.height = 128;
         const fnCtx = finCanvas.getContext('2d');
@@ -1557,7 +1573,6 @@
         finGrad.addColorStop(1, '#6a5c42');
         fnCtx.fillStyle = finGrad;
         fnCtx.fillRect(0, 0, 128, 128);
-        // Fin rays: dense parallel striations running root-to-tip
         for (let fr = 2; fr < 128; fr += 3) {
           fnCtx.strokeStyle = `rgba(52, 44, 34, ${0.14 + Math.random() * 0.12})`;
           fnCtx.lineWidth = 1;
@@ -1566,7 +1581,6 @@
           fnCtx.lineTo(fr + (Math.random() - 0.5) * 2, 128);
           fnCtx.stroke();
         }
-        // Leading edge darkening band (real fins are pigment-heavy at the front)
         const edgeGrad = fnCtx.createLinearGradient(128, 0, 96, 0);
         edgeGrad.addColorStop(0, 'rgba(38, 32, 24, 0.55)');
         edgeGrad.addColorStop(1, 'rgba(38, 32, 24, 0)');
@@ -1579,7 +1593,6 @@
       }
 
       // =========================================================================
-      // 3. PROCEDURAL WEB AUDIO ENGINE (SOFT BUBBLES + PERDIX PIEZO)
       // =========================================================================
       class DiveAudio {
         constructor() {
@@ -1782,7 +1795,6 @@
             src.connect(filt); filt.connect(g); g.connect(this.masterGain);
             src.start(now, Math.random(), 0.18);
           } else {
-            // Venting is LOUD: a big rush of escaping air plus a spray of bubble pops
             g.gain.setValueAtTime(0.17, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
             src.connect(filt); filt.connect(g); g.connect(this.masterGain);
@@ -1871,7 +1883,6 @@
 
       const audio = new DiveAudio();
 
-      // ---- Rigged Meshy sand tiger shark (embedded GLB, with procedural fallback) ----
       const SHARK_MODEL_TARGET_LEN = 5.6;   // world units, matches procedural shark scale
       const SHARK_MODEL_YAW = 0;            // if the shark swims backwards, set this to Math.PI
       let sharkTemplate = null;
@@ -1879,14 +1890,6 @@
       let yellowtailTemplate = null; // embedded yellowtail GLB (static mesh; cloned per member)
       let cudaTemplate = null;       // embedded barracuda GLB (static mesh; cloned per fish)
 
-      // ---- Swim-flex vertex shader ----
-      // The GLB fish are baked to static meshes for performance, which freezes
-      // their tails. This injects a lateral undulation into the shared
-      // materials: the sideways flex grows quadratically toward the tail
-      // along the fish's long axis (head first, +Z / +X after alignment),
-      // with the beat phase taken from each fish's own position via its
-      // model matrix. One shader program animates every member of every
-      // school with zero per-fish CPU cost.
       const swimShaderRefs = [];
       function patchSwimMaterial(mat, opts) {
         if (!mat || mat.userData._swimFlex) return;
@@ -1926,20 +1929,15 @@
                   if (o.material) { o.castShadow = false; o.receiveShadow = false; }
                 }
               });
-              // Normalize size to match the procedural shark
               const box = new THREE.Box3().setFromObject(model);
               const size = box.getSize(new THREE.Vector3());
               const len = Math.max(size.x, size.y, size.z);
               model.scale.setScalar(SHARK_MODEL_TARGET_LEN / len);
               if (size.x > size.z) model.rotation.y = Math.PI / 2; // align long axis to Z
-              // Center at origin so spawn/lookAt math matches the procedural shark
               const box2 = new THREE.Box3().setFromObject(model);
               model.position.sub(box2.getCenter(new THREE.Vector3()));
               if (SHARK_MODEL_YAW) model.rotation.y += SHARK_MODEL_YAW;
               sharkTemplate = model;
-              // Tail-beat flex on the skinned shark: applied after skinning so
-              // the undulation rides the animated pose. Amplitude is gentle —
-              // sand tigers are slow, sinuous gliders.
               model.traverse((o) => {
                 if ((o.isMesh || o.isSkinnedMesh) && o.material) {
                   patchSwimMaterial(o.material, {
@@ -1953,7 +1951,6 @@
         } catch (e) { console.warn('Shark model load failed:', e); }
       })();
 
-      // ---- Embedded bait fish GLB (static mesh; procedural cones remain as fallback) ----
       const BAIT_MODEL_TARGET_LEN = 0.5;   // world units, matches the old cone fish scale
       const BAIT_MODEL_YAW = 0;            // if bait fish swim backwards, set to Math.PI
       (function loadBaitModel() {
@@ -1964,9 +1961,6 @@
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           new THREE.GLTFLoader().parse(bytes.buffer, '', (gltf) => {
             try {
-              // The bait is rigged, but for hundreds of school members we bake the
-              // bind pose into a plain Mesh: clones then share geometry/material
-              // and skip per-fish skeleton updates entirely.
               let geo = null, mat = null;
               gltf.scene.traverse((o) => {
                 if (o.isMesh && o.geometry && !geo) { geo = o.geometry; mat = o.material; }
@@ -1985,7 +1979,6 @@
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (BAIT_MODEL_YAW) baked.rotation.y += BAIT_MODEL_YAW;
               baitTemplate = baked;
-              // Fast nervous tail flick for the small bait fish
               patchSwimMaterial(mat, { len, longX: size.x > size.z, amp: len * 0.10, freq: 6.5 });
               console.log('Bait fish model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Bait model setup failed:', e); }
@@ -1993,7 +1986,6 @@
         } catch (e) { console.warn('Bait model load failed:', e); }
       })();
 
-      // ---- Embedded yellowtail GLB (static mesh; procedural school fish remain as fallback) ----
       const YELLOW_MODEL_TARGET_LEN = 1.2;   // world units, matches the old sphere-body school fish
       const YELLOW_MODEL_YAW = 0;            // if yellowtails swim backwards, set to Math.PI
       (function loadYellowtailModel() {
@@ -2004,8 +1996,6 @@
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           new THREE.GLTFLoader().parse(bytes.buffer, '', (gltf) => {
             try {
-              // Rigged export, but school members are numerous: bake the bind pose
-              // into a plain Mesh so clones share geometry/material with no skinning cost.
               let geo = null, mat = null;
               gltf.scene.traverse((o) => {
                 if (o.isMesh && o.geometry && !geo) { geo = o.geometry; mat = o.material; }
@@ -2024,7 +2014,6 @@
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (YELLOW_MODEL_YAW) baked.rotation.y += YELLOW_MODEL_YAW;
               yellowtailTemplate = baked;
-              // Steady schooling tail beat for the yellowtails
               patchSwimMaterial(mat, { len, longX: size.x > size.z, amp: len * 0.11, freq: 4.5 });
               console.log('Yellowtail model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Yellowtail model setup failed:', e); }
@@ -2032,7 +2021,6 @@
         } catch (e) { console.warn('Yellowtail model load failed:', e); }
       })();
 
-      // ---- Embedded barracuda GLB (static mesh; procedural cuda remains as fallback) ----
       const CUDA_MODEL_TARGET_LEN = 5.5;   // world units, matches the procedural barracuda scale
       const CUDA_MODEL_YAW = 0;            // if barracudas swim backwards, set to Math.PI
       (function loadCudaModel() {
@@ -2043,8 +2031,6 @@
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           new THREE.GLTFLoader().parse(bytes.buffer, '', (gltf) => {
             try {
-              // Rigged export, but only a handful of cudas exist: bake the bind pose
-              // into a plain Mesh; clones share geometry/material with no skinning cost.
               let geo = null, mat = null;
               gltf.scene.traverse((o) => {
                 if (o.isMesh && o.geometry && !geo) { geo = o.geometry; mat = o.material; }
@@ -2063,7 +2049,6 @@
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (CUDA_MODEL_YAW) baked.rotation.y += CUDA_MODEL_YAW;
               cudaTemplate = baked;
-              // Barracudas cruise: slow, barely-there caudal sweep
               patchSwimMaterial(mat, { len, longX: size.x > size.z, amp: len * 0.05, freq: 3.2 });
               console.log('Barracuda model loaded (' + len.toFixed(2) + 'u source length).');
             } catch (e) { console.warn('Barracuda model setup failed:', e); }
@@ -2072,7 +2057,6 @@
       })();
 
       // =========================================================================
-      // 4. GAME STATE & PHYSIOLOGY
       // =========================================================================
       const game = {
         phase: 'splash',
@@ -2085,7 +2069,6 @@
         currentDirDeg: 45,
         currentVec: new THREE.Vector3(0.707, 0, -0.707),
         visProfile: VIS_PROFILES[1],
-        // Intermittent clearing "windows" on bad-vis dives (bottom vis < 30 ft)
         visWin: { phase: 'murk', t: 0, dur: 40, boost: 0, peakFt: 0 },
         site: DIVE_SITES[0],
 
@@ -2174,7 +2157,6 @@
         keys: {}
       };
 
-      // Restore saved HUD customization (per-device)
       try {
         const savedHud = JSON.parse(localStorage.getItem('megHudPrefs') || 'null');
         if (savedHud && typeof savedHud === 'object' && savedHud.show) {
@@ -2187,10 +2169,10 @@
       } catch (e) { /* localStorage unavailable */ }
 
       // =========================================================================
-      // 5. THREE.JS SCENE, PROCEDURAL TEXTURES & DPV PROP
       // =========================================================================
       const canvas = document.getElementById('game-canvas');
       const IS_TOUCH_DEVICE = ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+      if (IS_TOUCH_DEVICE) document.body.classList.add('is-touch');
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH_DEVICE ? 1.5 : 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -2212,7 +2194,6 @@
       sunLight.position.set(40, 120, 30);
       scene.add(sunLight);
 
-      // Bright can-light: compact tight cone with a softly feathered edge
       const diveLight = new THREE.SpotLight(0xe0f7ff, 4.6, 130, 0.40, 0.45, 1.0);
       diveLight.position.set(0.32, -0.32, -0.2);
       const diveLightTarget = new THREE.Object3D();
@@ -2221,7 +2202,6 @@
       camera.add(diveLightTarget);
       diveLight.target = diveLightTarget;
 
-      // 3D DPV Scooter — rounded safety-yellow hull with black details (flips in reverse [R]!)
       const dpvGroup = new THREE.Group();
       const dpvYellowMat = new THREE.MeshStandardMaterial({ color: 0xf5c518, roughness: 0.45, metalness: 0.1 });
       const dpvBlackMat = new THREE.MeshStandardMaterial({ color: 0x14181e, roughness: 0.42, metalness: 0.55 });
@@ -2231,7 +2211,6 @@
       );
       dpvBody.rotation.x = Math.PI / 2;
       dpvGroup.add(dpvBody);
-      // Rounded tail dome and rounded nose: smooth capsule profile like a real scooter
       const dpvTail = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10), dpvYellowMat);
       dpvTail.position.z = 0.5;
       dpvGroup.add(dpvTail);
@@ -2242,7 +2221,6 @@
       dpvNose.scale.set(1, 1, 1.55);
       dpvNose.position.z = -0.5;
       dpvGroup.add(dpvNose);
-      // Black trim ring + grip handle detail behind the nose
       const dpvCollar = new THREE.Mesh(
         new THREE.CylinderGeometry(0.162, 0.162, 0.1, 16),
         dpvBlackMat
@@ -2263,21 +2241,17 @@
       );
       dpvProp.position.z = 0.72;
       dpvGroup.add(dpvProp);
-      // LCD battery gauge on the hull: Apple-style outline filling from E to F
       const dpvLcdCanvas = document.createElement('canvas');
       dpvLcdCanvas.width = 256; dpvLcdCanvas.height = 128;
       const dpvLcdCtx = dpvLcdCanvas.getContext('2d');
       const dpvLcdTex = new THREE.CanvasTexture(dpvLcdCanvas);
       function drawDpvLcd(pct) {
         const c = dpvLcdCtx;
-        // LCD glass background
         c.fillStyle = '#0a0f0c';
         c.fillRect(0, 0, 256, 128);
         const fill = Math.max(0, Math.min(100, pct)) / 100;
         const blinkOff = pct <= 20 && (Math.floor(performance.now() / 400) % 2 === 1);
-        // Fill color: green -> amber -> red as the pack drains
         const fillCol = pct <= 20 ? '#ff453a' : pct <= 40 ? '#ffb340' : '#30d158';
-        // Battery outline (rounded rect) with tip on the right
         const bx = 34, by = 36, bw = 156, bh = 56, r = 10;
         c.strokeStyle = '#3ddc84';
         c.lineWidth = 6;
@@ -2285,22 +2259,18 @@
         c.moveTo(bx + r, by); c.arcTo(bx + bw, by, bx + bw, by + bh, r);
         c.arcTo(bx + bw, by + bh, bx, by + bh, r); c.arcTo(bx, by + bh, bx, by, r);
         c.arcTo(bx, by, bx + bw, by, r); c.closePath(); c.stroke();
-        // Tip nub
         c.fillRect(bx + bw + 8, by + 16, 10, bh - 32);
-        // Level fill inside the outline
         if (fill > 0 && !blinkOff) {
           c.fillStyle = fillCol;
           const iw = (bw - 12) * fill;
           const ih = bh - 12;
           c.fillRect(bx + 6, by + 6, iw, ih);
         }
-        // E and F flanking the gauge
         c.fillStyle = '#9be8b8';
         c.font = 'bold 30px monospace';
         c.textBaseline = 'middle';
         c.fillText('E', 8, by + bh / 2 + 1);
         c.fillText('F', 220, by + bh / 2 + 1);
-        // Numeric readout strip under the gauge
         c.font = 'bold 22px monospace';
         c.fillStyle = blinkOff ? '#7a2018' : (pct <= 20 ? '#ff453a' : '#9be8b8');
         c.textAlign = 'center';
@@ -2322,13 +2292,11 @@
       dpvLcdScreen.position.set(0, 0.175, 0.05);
       dpvLcdScreen.rotation.x = -Math.PI / 2 + 0.32; // face the diver, tilted up from the hull
       dpvGroup.add(dpvLcdScreen);
-      // Tucked low-right and pushed deeper into the frame so it stays out of the way
       dpvGroup.scale.setScalar(0.85);
       dpvGroup.position.set(0.54, -0.6, -1.04);
       dpvGroup.rotation.z = -0.12;
       camera.add(dpvGroup);
 
-      // Black canister dive light held in the left hand — lamp lens shows the burn state
       const canLightGroup = new THREE.Group();
       const canBody = new THREE.Mesh(
         new THREE.CylinderGeometry(0.045, 0.052, 0.21, 12),
@@ -2336,7 +2304,6 @@
       );
       canBody.rotation.x = Math.PI / 2;
       canLightGroup.add(canBody);
-      // Safety-yellow sleeve band around the barrel (matches the DPV's collar styling)
       const canSleeve = new THREE.Mesh(
         new THREE.CylinderGeometry(0.056, 0.056, 0.055, 12),
         new THREE.MeshStandardMaterial({ color: 0xf5c518, roughness: 0.5, metalness: 0.15 })
@@ -2367,7 +2334,6 @@
       canGoodman.rotation.y = Math.PI / 2;
       canGoodman.position.set(0, 0.02, 0.02);
       canLightGroup.add(canGoodman);
-      // Push-button on top of the light head (the [F] cycle switch) — blinks green on each mode change
       const canBtnRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.024, 0.007, 6, 12),
         new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.55, metalness: 0.4 })
@@ -2387,7 +2353,6 @@
       canLightGroup.scale.setScalar(0.62);
       camera.add(canLightGroup);
 
-      // 3D Gloved Hand & Jon-Line Tether visible when holding anchor line or rock
       const handRig = new THREE.Group();
       const gloveMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.24, 0.18, 0.32),
@@ -2403,7 +2368,6 @@
       handRig.visible = false;
       scene.add(handRig);
 
-      // Subtle grab indicator dot on anchor line or nearby rock when in reach
       const grabHaloMesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.14, 10, 10),
         new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.65 })
@@ -2427,10 +2391,6 @@
       let baitSchools = [];
       let rockColliders = [];
 
-      // Solid-object collision for wildlife: pushes creatures out of boulder/wreck
-      // cylinders so nothing swims through stone or hull. Creatures above a
-      // collider's top pass over freely. hideUnder lets lobsters tuck partway
-      // under a ledge/boulder edge (partial concealment) instead of full push-out.
       function resolveWildlifeCollision(obj, radius, hideUnder) {
         if (!rockColliders || !rockColliders.length) return;
         for (let i = 0; i < rockColliders.length; i++) {
@@ -2440,7 +2400,6 @@
           const dSq = dx * dx + dz * dz;
           const clearance = rc.radius + radius;
           if (dSq >= clearance * clearance) continue;
-          // Swimmers above the obstacle top just glide over it
           if (obj.position.y - radius > rc.y + rc.height) continue;
           const d = Math.sqrt(dSq) || 0.0001;
           let dMin = clearance;
@@ -2472,7 +2431,6 @@
       let boatGroup = null;
       let terrainSeed = 1.0;
 
-      // Giant 3D Megalodon Tooth centerpiece floating in sunlit water during opening splash
       const splashToothGroup = createMegalodonTooth(18.0, false);
       if (splashToothGroup.userData.sandMound) splashToothGroup.userData.sandMound.visible = false;
       splashToothGroup.position.set(0, -18, 0);
@@ -2490,7 +2448,6 @@
         let ledgeStep = 0;
         if (absLedge < 22) {
           const norm = 1 - absLedge / 22;
-          // Smooth terraced profile (no sharp discontinuous cliff jumps)
           const terrace = norm * 3.0;
           const smoothTerrace = terrace - (Math.sin(terrace * Math.PI * 2) / (Math.PI * 2)) * 0.55;
           ledgeStep = smoothTerrace * 1.35 + norm * 1.1;
@@ -2500,7 +2457,6 @@
         return base + dune1 + dune2 + ripple + ledgeStep + scour;
       }
 
-      // Exact height of the rendered Three.js seafloor triangle at any (x, z) so nothing ever floats
       function getRenderedFloorY(x, z) {
         if (!floorHeights) return getSeabedY(x, z);
         const half = FLOOR_SIZE * 0.5;
@@ -2581,7 +2537,6 @@
         toothModel.position.y = 0.08 * scale;
         rootGroup.add(toothModel);
 
-        // Skirted sand mound kept aligned with seabed (never tilted by tooth rotation)
         const moundGeo = new THREE.SphereGeometry(0.95 * scale, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
         moundGeo.scale(1.42, 0.34, 1.42);
         const moundMat = new THREE.MeshStandardMaterial({
@@ -2601,9 +2556,6 @@
         return rootGroup;
       }
 
-      // ---- NC ledge fossil variety: other shark species + whale bone ----
-      // ~15% of find slots are alternates instead of meg teeth (realistic bycatch
-      // of the Frying Pan Shoals fossil bed)
       const FOSSIL_VARIANTS = [
         { id: 'mako',      label: 'BENEDENI MAKO',  kind: 'tooth', w: 0.30, size: [2.0, 3.4], slender: 1.75, curved: 0.06, cusps: 0, serr: 0.05, value: 260 },
         { id: 'sandtiger', label: 'SAND TIGER',     kind: 'tooth', w: 0.24, size: [1.2, 2.4], slender: 2.3,  curved: 0.34, cusps: 1, serr: 0,    value: 150 },
@@ -2619,7 +2571,6 @@
         return FOSSIL_VARIANTS[0];
       }
 
-      // Shared skirted sand mound so alternates blow sand exactly like meg teeth
       function attachSandMound(rootGroup, scale) {
         const moundGeo = new THREE.SphereGeometry(0.95 * scale, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
         moundGeo.scale(1.42, 0.34, 1.42);
@@ -2651,7 +2602,6 @@
         blade.rotation.z = sp.curved + (isBroken ? 0.14 : 0);
         toothModel.add(blade);
 
-        // Coarse serrations along the blade edge (snaggletooth, lemon)
         if (sp.serr > 0.05) {
           const serrCount = Math.round(3 + sp.serr * 7);
           for (let s = 0; s < serrCount; s++) {
@@ -2667,7 +2617,6 @@
             }
           }
         }
-        // Sand tiger cusplets flanking the root shoulders
         if (sp.cusps) {
           for (const sx of [-1, 1]) {
             const cusp = new THREE.Mesh(
@@ -2705,11 +2654,9 @@
         const rootGroup = new THREE.Group();
         const boneModel = new THREE.Group();
         const scale = sizeInches * 0.24;
-        // Fossil whale bone: chalky, mineralized grey-cream, porous surface
         const boneMat = new THREE.MeshStandardMaterial({ color: 0xcfc4a6, roughness: 0.82, metalness: 0.06 });
 
         if (sp.id === 'whalerib') {
-          // Rib section: gently curved, articular knob at one end
           const curve = new THREE.QuadraticBezierCurve3(
             new THREE.Vector3(-0.5 * scale, 0, 0),
             new THREE.Vector3(0, 0.22 * scale, 0.06 * scale),
@@ -2722,7 +2669,6 @@
           knob.scale.set(1.3, 1, 1);
           boneModel.add(knob);
         } else if (sp.id === 'whalevert') {
-          // Cetacean lumbar vertebra: centrum disc + flanking epiphyseal plates + neural canal
           const centrum = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * scale, 0.3 * scale, 0.22 * scale, 14), boneMat);
           centrum.rotation.z = Math.PI / 2;
           boneModel.add(centrum);
@@ -2737,7 +2683,6 @@
           canal.rotation.z = Math.PI;
           boneModel.add(canal);
         } else {
-          // Tympanic bulla (whale ear bone): dense shell with a lip, rarest find
           const bulla = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 12, 9), boneMat);
           bulla.scale.set(1.45, 0.85, 0.95);
           boneModel.add(bulla);
@@ -2757,7 +2702,6 @@
         return sp.kind === 'bone' ? createBoneFossil(sp, sizeInches) : createSharkToothFossil(sp, sizeInches, isBroken, colorHex);
       }
 
-      // Thin swept fin blade: simple extruded profile with realistic texture laid over it
       function createFinMesh(height, rootChord, sweep, mat) {
         const s = new THREE.Shape();
         s.moveTo(0, 0);
@@ -2768,9 +2712,7 @@
         return new THREE.Mesh(geo, mat);
       }
 
-      // Sand Tiger Shark (Carcharias taurus) — NC's signature ledge & wreck shark
       function createShark() {
-        // Rigged GLB model takes priority; procedural build below is the fallback
         if (sharkTemplate && THREE.SkeletonUtils && THREE.SkeletonUtils.clone) {
           try {
             const g = new THREE.Group();
@@ -2801,20 +2743,17 @@
         belly.position.set(0, -0.24, 0.15);
         g.add(belly);
 
-        // Blunt conical snout (sand tigers are not pointy-nosed)
         const snout = new THREE.Mesh(new THREE.ConeGeometry(0.62, 2.5, 14), topMat);
         snout.rotation.x = Math.PI / 2;
         snout.scale.set(1.02, 1.0, 0.58);
         snout.position.set(0, -0.03, 3.35);
         g.add(snout);
 
-        // Underslung jaw + exposed snaggleteeth (visible even when the mouth is closed)
         const mouthMat = new THREE.MeshStandardMaterial({ color: 0x33121a, roughness: 0.9 });
         const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), mouthMat);
         mouth.scale.set(0.95, 0.45, 1.15);
         mouth.position.set(0, -0.46, 2.85);
         g.add(mouth);
-        // Long slender fangs in three staggered rows (sand tigers are all teeth)
         const snagMat = new THREE.MeshStandardMaterial({ color: 0xf3ecd8, roughness: 0.28, metalness: 0.05 });
         const pectPivotRefs = [];
         for (let row = 0; row < 3; row++) {
@@ -2828,7 +2767,6 @@
           }
         }
 
-        // Eyes: pale ring with dark pupil (membranous, cat-like)
         const scleraMat = new THREE.MeshStandardMaterial({ color: 0xd8d2bc, roughness: 0.4 });
         const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0a0d14 });
         for (const side of [-1, 1]) {
@@ -2838,7 +2776,6 @@
           const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), pupilMat);
           eye.position.set(side * 0.545, 0.12, 2.55);
           g.add(eye);
-          // 5 gill slits, swept back
           for (let gl = 0; gl < 5; gl++) {
             const gill = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.045), new THREE.MeshStandardMaterial({ color: 0x2f2a22, roughness: 0.8 }));
             gill.position.set(side * 0.78, -0.04, 1.62 - gl * 0.24);
@@ -2847,7 +2784,6 @@
           }
         }
 
-        // Two near-equal, back-swept dorsal blades (sand tiger signature) + anal fin
         const dorsal1 = createFinMesh(1.55, 1.0, 0.6, finMat);
         dorsal1.rotation.y = Math.PI / 2;
         dorsal1.position.set(0, 0.76, 1.0);
@@ -2865,7 +2801,6 @@
         g.add(analFin);
 
         for (const side of [-1, 1]) {
-          // Flat pectoral blades drooping out & down from the shoulders
           const pecFin = createFinMesh(1.25, 0.55, 0.42, finMat);
           pecFin.rotation.y = Math.PI / 2;
           const pecPivot = new THREE.Group();
@@ -2891,7 +2826,6 @@
         peduncle.position.z = -0.75;
         tailPivot.add(peduncle);
 
-        // Flat heterocercal tail blades with the same ray-striated membrane
         const upperLobe = createFinMesh(1.35, 0.6, 0.65, finMat);
         upperLobe.rotation.y = Math.PI / 2;
         upperLobe.position.set(0, 0.12, -0.2);
@@ -2909,10 +2843,7 @@
         return g;
       }
 
-      // Shallow-water Great Barracuda
       function createBarracuda() {
-        // Embedded barracuda GLB takes priority; the old cylinder build is the fallback.
-        // tailPivot stays null for model clones (the anim loop null-guards it).
         if (cudaTemplate) {
           const g = cudaTemplate.clone();
           g.userData.tailPivot = null;
@@ -2954,7 +2885,6 @@
         return g;
       }
 
-      // Caribbean Spiny Lobster (Panulirus argus) — crevice dweller with tail-flip escape
       function createSpinyLobster() {
         const g = new THREE.Group();
         const shellMat = new THREE.MeshStandardMaterial({ map: textures.lobsterTex, color: 0xc06a34, roughness: 0.48, metalness: 0.12 });
@@ -2962,7 +2892,6 @@
         const spineMat = new THREE.MeshStandardMaterial({ color: 0xf0e3b8, roughness: 0.35 });
         const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c120c, roughness: 0.6 });
 
-        // Carapace (cephalothorax) with pointed rostrum snout
         const carapace = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.27, 0.95, 10), shellMat);
         carapace.rotation.x = Math.PI / 2;
         g.add(carapace);
@@ -2971,7 +2900,6 @@
         rostrum.position.set(0, 0.1, 0.62);
         g.add(rostrum);
 
-        // Eye stalks with dark eyes
         for (const side of [-1, 1]) {
           const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.14, 5), shellMat);
           stalk.rotation.z = side * 0.5;
@@ -2982,7 +2910,6 @@
           g.add(eye);
         }
 
-        // Spiny carapace ornamentation
         for (let sp = 0; sp < 5; sp++) {
           for (const side of [-1, 1]) {
             const spine = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.1, 4), spineMat);
@@ -2992,7 +2919,6 @@
           }
         }
 
-        // 5 pairs of striped walking legs (two-segment, jointed)
         const legs = [];
         for (let li = 0; li < 5; li++) {
           for (const side of [-1, 1]) {
@@ -3015,7 +2941,6 @@
           }
         }
 
-        // Long spiny antennae + short antennules
         const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.03, 1.9, 5), shellMat);
         antL.rotation.x = Math.PI / 2 - 0.25;
         antL.rotation.z = 0.28;
@@ -3036,7 +2961,6 @@
           g.add(antl);
         }
 
-        // Segmented muscular tail on a pivot + tail fan (telson & uropods)
         const tailPivot = new THREE.Group();
         tailPivot.position.set(0, -0.05, -0.5);
         for (let seg = 0; seg < 5; seg++) {
@@ -3070,13 +2994,10 @@
         g.userData.tailPivot = tailPivot;
         g.userData.legs = legs;
 
-        // NC spiny lobster regs: 3" min carapace, 2/person/day, berried (egg-bearing)
-        // females must be released. Assign each lobster a size and sex at creation.
         g.userData.carapaceInches = Math.round((2.3 + Math.random() * 1.5) * 10) / 10;
         g.userData.berried = Math.random() < 0.18;
         g.userData.lobsterCollected = false;
         if (g.userData.berried) {
-          // Bright orange egg mass tucked under the tail — the tell divers check for
           const eggMat = new THREE.MeshStandardMaterial({ color: 0xff8c1a, roughness: 0.55 });
           for (let e = 0; e < 5; e++) {
             const egg = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), eggMat);
@@ -3088,18 +3009,14 @@
         return g;
       }
 
-      // Bottom-hugging Flounder — flat asymmetric body, mottled camo skin,
-      // both eyes migrated to the topside, frilled undulating fins
       let flounderSkinTex = null;
       function getFlounderSkinTexture() {
         if (flounderSkinTex) return flounderSkinTex;
         const c = document.createElement('canvas');
         c.width = 256; c.height = 256;
         const x = c.getContext('2d');
-        // Base: sandy olive-brown like a NC Gulf/southern flounder on the ledge
         x.fillStyle = '#8a7a58';
         x.fillRect(0, 0, 256, 256);
-        // Mottled blotches — dark mineral-brown and pale sand patches
         for (let b = 0; b < 46; b++) {
           const r = 8 + Math.random() * 26;
           x.fillStyle = Math.random() < 0.55
@@ -3109,7 +3026,6 @@
           x.ellipse(Math.random()*256, Math.random()*256, r, r*(0.5+Math.random()*0.6), Math.random()*Math.PI, 0, Math.PI*2);
           x.fill();
         }
-        // Signature ocellated spots: dark ring with pale center
         for (let s = 0; s < 9; s++) {
           const sx = Math.random()*256, sy = Math.random()*256, r = 5 + Math.random()*7;
           x.fillStyle = 'rgba(40,32,22,0.85)';
@@ -3117,7 +3033,6 @@
           x.fillStyle = 'rgba(225,215,185,0.9)';
           x.beginPath(); x.ellipse(sx, sy, r*0.45, r*0.38, 0, 0, Math.PI*2); x.fill();
         }
-        // Fine speckling for grain
         for (let p = 0; p < 900; p++) {
           x.fillStyle = Math.random() < 0.5 ? 'rgba(35,28,20,0.25)' : 'rgba(215,200,170,0.2)';
           x.fillRect(Math.random()*256, Math.random()*256, 2, 2);
@@ -3137,12 +3052,10 @@
           side: THREE.DoubleSide, transparent: true, opacity: 0.88
         });
 
-        // Flat asymmetric oval: widest behind the head, tapering to the tail peduncle
         const bodyGeo = new THREE.SphereGeometry(0.5, 18, 12);
         const bodyPos = bodyGeo.attributes.position;
         for (let vi = 0; vi < bodyPos.count; vi++) {
           const px = bodyPos.getX(vi), pz = bodyPos.getZ(vi);
-          // Rhombic outline: nose at +z, blunt rear; belly buried-side kept flat
           const taper = 1 - Math.pow(Math.abs(pz) / 0.5, 2.2) * 0.55;
           const nosePinch = pz > 0 ? 1 - pz * 0.22 : 1;
           bodyPos.setX(vi, px * 0.9 * taper * nosePinch);
@@ -3153,8 +3066,6 @@
         body.scale.set(1, 1, 1.15);
         g.add(body);
 
-        // Both eyes migrated to the topside (flounder signature): one at the head
-        // apex, one drifted forward alongside it — set slightly above the skin
         const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xd9cfb8 });
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0c0f14 });
         for (const [ex, ez] of [[0.13, 0.42], [0.155, 0.30]]) {
@@ -3165,7 +3076,6 @@
           eye.position.set(ex, 0.062, ez);
           g.add(eye);
         }
-        // Subtle mouth slit under the snout
         const mouth = new THREE.Mesh(
           new THREE.BoxGeometry(0.035, 0.012, 0.16),
           new THREE.MeshBasicMaterial({ color: 0x2a2016 })
@@ -3173,7 +3083,6 @@
         mouth.position.set(0.16, -0.008, 0.47);
         g.add(mouth);
 
-        // Dorsal & anal fin frills running the body length — segmented so they ripple
         const finSegs = [];
         const mkFin = (side) => {
           for (let s = 0; s < 7; s++) {
@@ -3188,13 +3097,11 @@
         };
         mkFin(1); mkFin(-1);
 
-        // Tail fan at the peduncle
         const tailFin = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.2, 3, 2), finMat);
         tailFin.rotation.x = -Math.PI / 2;
         tailFin.position.set(-0.02, 0.008, -0.62);
         g.add(tailFin);
 
-        // Frilled pectoral fin on the topside, behind the head
         const pect = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22, 3, 2), finMat);
         pect.rotation.x = -Math.PI / 2;
         pect.rotation.z = 0.2;
@@ -3209,7 +3116,6 @@
         return g;
       }
 
-      // Realistic Sea Turtle
       function createSeaTurtle() {
         const g = new THREE.Group();
         const shellMat = new THREE.MeshStandardMaterial({ color: 0x3f4e38, roughness: 0.55 });
@@ -3239,7 +3145,6 @@
         return g;
       }
 
-      // Realistic Spotted Eagle Ray
       function createEagleRay() {
         const g = new THREE.Group();
         const wingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, side: THREE.DoubleSide });
@@ -3266,7 +3171,6 @@
         return g;
       }
 
-      // Realistic Reef Fish School
       function createFishSchool(count, colorHex, centerPos, radius) {
         const schoolGroup = new THREE.Group();
         const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.6, roughness: 0.25 });
@@ -3276,7 +3180,6 @@
         for (let i = 0; i < count; i++) {
           let fish, tail = null;
           if (yellowtailTemplate) {
-            // Embedded yellowtail GLB takes priority; old sphere+cone fish is the fallback
             fish = yellowtailTemplate.clone();
           } else {
             fish = new THREE.Group();
@@ -3312,13 +3215,11 @@
         };
       }
 
-      // Occasional Large Bait Fish School
       function createBaitFishSchool(count, centerPos, radius) {
         const schoolGroup = new THREE.Group();
         const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.18 });
         const members = [];
         for (let i = 0; i < count; i++) {
-          // Embedded GLB bait fish takes priority; the old shiny cone is the fallback
           const fish = baitTemplate
             ? baitTemplate.clone()
             : new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.52, 5), bodyMat);
@@ -3347,7 +3248,6 @@
         };
       }
 
-      // Angular & Brain Coral Sculptures
       function createCoralFormation(type, size) {
         const g = new THREE.Group();
         if (type === 'brain') {
@@ -3376,7 +3276,6 @@
             g.add(col);
           }
         } else {
-          // Tiered angular shelf / plate coral
           const mat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.65 });
           for (let t = 0; t < 3; t++) {
             const plate = new THREE.Mesh(new THREE.CylinderGeometry(size * (1.1 - t * 0.22), size * (0.9 - t * 0.2), 0.24, 7), mat);
@@ -3389,7 +3288,6 @@
       }
 
       // =========================================================================
-      // 6. BUILD UNDERWATER WORLD (WRECK, ROCKS, CORAL, TEETH, MARINE LIFE)
       // =========================================================================
       function buildUnderwaterWorld() {
         scene.remove(worldGroup);
@@ -3420,7 +3318,6 @@
         hiddenDebris = [];
         terrainSeed = Math.random() * 100;
 
-        // 1. WATER SURFACE
         const surfGeo = new THREE.PlaneGeometry(640, 640, 32, 32);
         surfGeo.rotateX(Math.PI / 2);
         const surfMat = new THREE.MeshBasicMaterial({
@@ -3433,7 +3330,6 @@
         waterSurfaceMesh.position.y = 0;
         worldGroup.add(waterSurfaceMesh);
 
-        // 2. DIVE BOAT HULL + STERN DIVE LADDER
         boatGroup = new THREE.Group();
         const hullMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 });
         const keelMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45 });
@@ -3452,7 +3348,6 @@
         cabin.position.set(0, 4.8, -1.5);
         boatGroup.add(cabin);
 
-        // Swept bow: curved plan profile extruded into a proper raked hull section
         const bowShape = new THREE.Shape();
         bowShape.moveTo(0, 20.6);
         bowShape.quadraticCurveTo(4.4, 18.0, 5.68, 9.6);
@@ -3464,7 +3359,6 @@
         bow.position.set(0, -1.5, 0);
         boatGroup.add(bow);
 
-        // Foredeck cap + red rub rail wrapping the bow flare
         const bowDeckGeo = new THREE.ShapeGeometry(bowShape);
         bowDeckGeo.rotateX(-Math.PI / 2);
         const bowDeck = new THREE.Mesh(bowDeckGeo, deckMat);
@@ -3486,7 +3380,6 @@
         stripe.position.set(0, -0.35, 4);
         boatGroup.add(stripe);
 
-        // Swim Platform & 4-Rung Stainless Stern Dive Ladder at (0, -4.5, 19.6)
         const swimPlat = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.45, 2.4), hullMat);
         swimPlat.position.set(0, 0.1, 18.8);
         boatGroup.add(swimPlat);
@@ -3505,7 +3398,6 @@
         }
         worldGroup.add(boatGroup);
 
-        // 3. SEAMLESS OCEAN FLOOR WITH CAUSTICS & RADIAL FOG BLEND (BUILT FIRST FOR EXACT FLOOR SNAP)
         const approxAnchorPos = getAnchorLinePointAtY(-game.bottomDepth);
         const floorGeo = new THREE.PlaneGeometry(FLOOR_SIZE, FLOOR_SIZE, FLOOR_SEGS, FLOOR_SEGS);
         floorGeo.rotateX(-Math.PI / 2);
@@ -3528,7 +3420,6 @@
 
           const h = y - (-game.bottomDepth);
           const c = h > 3.0 ? ledgeStone : (h < -1.8 ? scourDark : (h > 0.6 ? sandCrest : sandTrough));
-          // Inside the ancient riverbed / ledge band the bottom turns to fossil gravel & shell hash
           const laAbs = Math.abs((z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18);
           const riverbedMix = Math.max(0, 1 - laAbs / 22);
           const gravelC = c.clone().lerp(riverbedGravel, riverbedMix * 0.7);
@@ -3550,7 +3441,6 @@
         }));
         worldGroup.add(floorMesh);
 
-        // 3b. ANCIENT RIVERBED STRIP: distinct shell-hash / gravel ribbon hugging the ledge band
         const stripN = 140, stripW = 12, stripHalf = 21;
         const sVerts = [], sUvs = [], sIdx = [];
         for (let i = 0; i <= stripN; i++) {
@@ -3588,7 +3478,6 @@
         stripMesh.renderOrder = 1;
         worldGroup.add(stripMesh);
 
-        // Subtle animated caustics overlay
         const caustGeo = floorGeo.clone();
         const caustMesh = new THREE.Mesh(caustGeo, new THREE.MeshBasicMaterial({
           map: textures.causticsTex,
@@ -3602,7 +3491,6 @@
         worldGroup.add(caustMesh);
         causticsMesh = caustMesh;
 
-        // 4. REALISTIC BRAIDED ANCHOR LINE, SINGLE 15' MARKER & BOTTOM ANCHOR
         const linePoints = [];
         const steps = 32;
         const anchorBasePos = getAnchorLinePointAtY(-game.bottomDepth);
@@ -3621,7 +3509,6 @@
         });
         worldGroup.add(new THREE.Mesh(ropeGeo, ropeMat));
 
-        // Single Safety Stop Marker Float at 15 ft
         const stopPos = getAnchorLinePointAtY(-15);
         const buoyGroup = new THREE.Group();
         buoyGroup.position.copy(stopPos);
@@ -3638,13 +3525,10 @@
         safetyBuoyMesh = buoyGroup;
         worldGroup.add(buoyGroup);
 
-        // Pure O2 deco station hung on the line at 10 ft — breathing from it
-        // credits the safety stop 2.5x faster (real-world deco-on-O2 benefit)
         const o2Pos = getAnchorLinePointAtY(-10);
         o2StationPos = o2Pos.clone();
         const o2Group = new THREE.Group();
         o2Group.position.copy(o2Pos);
-        // Silver O2 cylinder (green oxygen-service band) hanging from a short tether
         const o2Tether = new THREE.Mesh(
           new THREE.CylinderGeometry(0.028, 0.028, 1.0, 6),
           new THREE.MeshStandardMaterial({ color: 0x8b95a3, roughness: 0.45, metalness: 0.7 })
@@ -3659,7 +3543,6 @@
         o2Tank.position.set(0.55, -0.2, 0);
         o2Tank.rotation.z = 0.18;
         o2Group.add(o2Tank);
-        // Rounded shoulder + valve + green O2 band wrap the cylinder top
         const o2Shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 8), o2SteelMat);
         o2Shoulder.scale.set(1, 0.45, 1);
         o2Shoulder.position.y = 0.525;
@@ -3683,7 +3566,6 @@
         );
         o2Knob.position.set(0.585, 0.66, 0);
         o2Group.add(o2Knob);
-        // DIN first stage on the valve
         const o2FirstStage = new THREE.Mesh(
           new THREE.CylinderGeometry(0.085, 0.085, 0.12, 10),
           new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.9, roughness: 0.25 })
@@ -3691,7 +3573,6 @@
         o2FirstStage.rotation.z = Math.PI / 2;
         o2FirstStage.position.set(0.68, 0.5, 0);
         o2Group.add(o2FirstStage);
-        // Realistic low-pressure whip hose: thin dark corrugated line from first stage
         const o2HoseCurve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(0.72, 0.46, 0),
           new THREE.Vector3(0.35, 0.15, 0.12),
@@ -3703,7 +3584,6 @@
           new THREE.MeshStandardMaterial({ color: 0x14181c, roughness: 0.75 })
         );
         o2Group.add(o2Hose);
-        // Second-stage regulator: rounded body, purge cover & mouthpiece
         const o2RegGroup = new THREE.Group();
         o2RegGroup.position.set(-0.42, -0.58, 0);
         const o2RegBody = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color: 0x1c2127, roughness: 0.5 }));
@@ -3723,7 +3603,6 @@
         o2Mouth.rotation.z = 0.5;
         o2RegGroup.add(o2Mouth);
         o2Group.add(o2RegGroup);
-        // Pulsing highlight ring around the reg: shows [G] can grab the O2 rig
         o2HaloRing = new THREE.Mesh(
           new THREE.TorusGeometry(0.2, 0.014, 6, 24),
           new THREE.MeshBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.5 })
@@ -3731,7 +3610,6 @@
         o2HaloRing.position.set(-0.42, -0.58, 0.05);
         o2HaloRing.visible = false;
         o2Group.add(o2HaloRing);
-        // "O2" tag plate so it reads as the deco station
         const o2Tag = new THREE.Mesh(
           new THREE.PlaneGeometry(0.5, 0.3),
           new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide })
@@ -3740,7 +3618,6 @@
         o2Group.add(o2Tag);
         worldGroup.add(o2Group);
 
-        // Detailed Danforth / Admiralty Anchor resting firmly on rendered seabed
         const anchorPos = getAnchorLinePointAtY(seabedAtAnchor);
         const anchorFloorY = getRenderedFloorY(anchorPos.x, anchorPos.z);
         const anchorGroup = new THREE.Group();
@@ -3761,7 +3638,6 @@
         }
         worldGroup.add(anchorGroup);
 
-        // 5. SOLID BOULDERS, ANGULAR/BRAIN CORALS & SPINY LOBSTERS (GROUNDED ON RENDERED FLOOR)
         const rockMat = new THREE.MeshStandardMaterial({ map: textures.rockTex, roughness: 0.88, metalness: 0.06 });
         const coralTypes = ['brain', 'staghorn', 'pillar', 'shelf'];
         const upVec = new THREE.Vector3(0, 1, 0);
@@ -3779,11 +3655,9 @@
           if (isCoral) {
             const cType = coralTypes[i % coralTypes.length];
             const coral = createCoralFormation(cType, radius * 0.72);
-            // Embed base slightly below floor so sloped terrain never reveals a gap
             coral.position.set(rx, ry - 0.35, rz);
             worldGroup.add(coral);
 
-            // Occasional Spiny Lobster tucked cleanly on the floor beside coral
             if (Math.random() < 0.26) {
               const lob = createSpinyLobster();
               const outAngle = Math.random() * Math.PI * 2;
@@ -3799,7 +3673,6 @@
             const rockGeo = new THREE.DodecahedronGeometry(radius, 1);
             rockGeo.scale(1.15, height / radius, 1.05);
             const rock = new THREE.Mesh(rockGeo, rockMat);
-            // Seat boulder base deeply into the sand so no edge floats on hills
             rock.position.set(rx, ry + height * 0.08, rz);
             rock.rotation.set(Math.random() * 0.25, Math.random() * Math.PI, Math.random() * 0.25);
             worldGroup.add(rock);
@@ -3808,7 +3681,6 @@
           rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.92, height: height * 1.05 });
         }
 
-        // 6. OCCASIONAL SUNKEN SHIPWRECK WITH REEF FISH (~45% chance)
         game.hasShipwreck = Math.random() < 0.45;
         let wreckCenter = null;
         if (game.hasShipwreck) {
@@ -3838,21 +3710,18 @@
 
           worldGroup.add(wreckGroup);
 
-          // Collision volumes along the shipwreck hull
           for (const offset of [-8, 0, 8]) {
             const ox = wx + Math.sin(wreckGroup.rotation.y) * offset;
             const oz = wz + Math.cos(wreckGroup.rotation.y) * offset;
             rockColliders.push({ x: ox, y: getRenderedFloorY(ox, oz), z: oz, radius: 5.2, height: 6.2 });
           }
 
-          // Wrecks are the beating heart of NC reef life — stack it with activity
           fishSchools.push(createFishSchool(18, 0xfbbf24, wreckCenter, 12));
           fishSchools.push(createFishSchool(16, 0x38bdf8, wreckCenter.clone().add(new THREE.Vector3(6, -3, 8)), 10));
           fishSchools.push(createFishSchool(14, 0xf472b6, wreckCenter.clone().add(new THREE.Vector3(-8, 2, -6)), 9));
           baitSchools.push(createBaitFishSchool(80, wreckCenter.clone().add(new THREE.Vector3(0, -4, 0)), 16));
           baitSchools.push(createBaitFishSchool(60, wreckCenter.clone().add(new THREE.Vector3(2, 8, -4)), 12));
 
-          // Resident sand tigers patrol tight laps around the hull (classic NC wreck scene)
           const wrSharks = 1 + (Math.random() < 0.55 ? 1 : 0);
           for (let ws = 0; ws < wrSharks; ws++) {
             const wShark = createShark();
@@ -3869,7 +3738,6 @@
             sharks.push(wShark);
           }
 
-          // Spiny lobsters holed up along the deck & hull seams
           for (let wl = 0; wl < 3; wl++) {
             const wlob = createSpinyLobster();
             const lw = (Math.random() - 0.5) * 5;
@@ -3881,7 +3749,6 @@
             lobsters.push(wlob);
           }
 
-          // Barracuda loitering in the shadow of the superstructure
           for (let wb = 0; wb < 2; wb++) {
             const wcuda = createBarracuda();
             wcuda.userData = {
@@ -3898,7 +3765,6 @@
           }
         }
 
-        // 7. SEABED SHELLS, STONES & HIDDEN DEBRIS (FLUSH WITH RENDERED FLOOR & SLOPE NORMAL)
         const stoneGeo = new THREE.DodecahedronGeometry(0.32, 0);
         const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
         const shardGeo = new THREE.ConeGeometry(0.24, 0.58, 3);
@@ -3914,9 +3780,6 @@
         const dummy = new THREE.Object3D();
         const slopeQuat = new THREE.Quaternion();
         const spinQuat = new THREE.Quaternion();
-        // 15% of the pointed fragments are secretly a (often partial) meg tooth buried
-        // in the sand. Until blown clear they render as an identical decoy shard, so the
-        // diver genuinely cannot tell the rocks from the teeth without working the sand.
         let hiddenShardTeeth = 0;
 
         for (let i = 0; i < 200; i++) {
@@ -3934,7 +3797,6 @@
           const sx = anchorPos.x + (Math.random() - 0.5) * 240;
           const sz = anchorPos.z + (Math.random() - 0.5) * 240;
           if (Math.random() < 0.15) {
-            // Disguised meg tooth: renders as a plain shard until the sand is blown off
             const r = Math.random();
             let sizeInches = r > 0.92 ? 5.0 + Math.random() * 0.9 : 3.0 + Math.random() * 1.9;
             sizeInches = Math.round(sizeInches * 10) / 10;
@@ -3966,8 +3828,6 @@
             toothMesh.userData.colorName = toothColorName;
             toothMesh.userData.buriedPct = buriedPct;
             toothMesh.userData.collected = false;
-            // Decoy shard — pixel-identical placement logic to the real shards above,
-            // so the hidden tooth is indistinguishable until the reveal swaps it in
             const decoy = new THREE.Mesh(shardGeo, shardMat);
             decoy.position.set(sx, hy + 0.03, sz);
             slopeQuat.setFromUnitVectors(upVec, getRenderedFloorNormal(sx, sz));
@@ -4007,7 +3867,6 @@
         }
         worldGroup.add(stones, shards, shells);
 
-        // Buried shells/stones that pop out flush onto the floor when DPV blows sand
         for (let i = 0; i < 75; i++) {
           const hx = anchorPos.x + (Math.random() - 0.5) * 180;
           const hz = anchorPos.z + (Math.random() - 0.5) * 180;
@@ -4026,7 +3885,6 @@
           hiddenDebris.push(item);
         }
 
-        // 8. SWAYING KELP & SEA FANS
         const kelpMat = new THREE.MeshStandardMaterial({ color: 0x1e5945, roughness: 0.8, side: THREE.DoubleSide });
         for (let i = 0; i < 50; i++) {
           const angle = Math.random() * Math.PI * 2;
@@ -4044,7 +3902,6 @@
           kelpMeshes.push(kelp);
         }
 
-        // 9. REALISTIC SEA LIFE (SHARKS, BARRACUDAS, TURTLE, EAGLE RAY, BAITFISH)
         for (let s = 0; s < 2; s++) {
           const shark = createShark();
           shark.userData = {
@@ -4059,7 +3916,6 @@
           sharks.push(shark);
         }
 
-        // Shallow-water Great Barracudas near boat hull
         for (let b = 0; b < 5; b++) {
           const cuda = createBarracuda();
           cuda.userData = {
@@ -4075,7 +3931,6 @@
           barracudas.push(cuda);
         }
 
-        // Sea turtles — always one, occasionally a second (loggerhead-colored, larger)
         const tur1 = createSeaTurtle();
         tur1.userData = { radius: 28, y: -game.bottomDepth + 24, angle: 1.2, speed: 0.12, centerX: anchorPos.x, centerZ: anchorPos.z };
         worldGroup.add(tur1);
@@ -4094,7 +3949,6 @@
           seaTurtles.push(tur2);
         }
 
-        // Spotted eagle rays — always one, occasionally a second smaller companion
         const er1 = createEagleRay();
         er1.userData = { radius: 36, y: -game.bottomDepth + 12, angle: 3.4, speed: 0.16, centerX: anchorPos.x, centerZ: anchorPos.z };
         worldGroup.add(er1);
@@ -4107,7 +3961,6 @@
           eagleRays.push(er2);
         }
 
-        // Bottom-hugging flounders half-hidden on the open sand
         const flCount = 3 + Math.floor(Math.random() * 3);
         for (let f2 = 0; f2 < flCount; f2++) {
           const a2 = Math.random() * Math.PI * 2;
@@ -4127,11 +3980,9 @@
         baitSchools.push(createBaitFishSchool(65, new THREE.Vector3(anchorPos.x + 8, -game.bottomDepth * 0.55, anchorPos.z - 12), 28));
         baitSchools.push(createBaitFishSchool(65, new THREE.Vector3(anchorPos.x - 18, -game.bottomDepth + 18, anchorPos.z + 18), 32));
 
-        // 10. SPAWN MEGALODON TEETH (STORM-SCOUR CLUSTERING, RARE 6+", BROKEN TEETH, FLUSH ON FLOOR)
         game.teethTotal = 12 + hiddenShardTeeth;
         for (let i = 0; i < game.teethTotal; i++) {
           let tx, tz;
-          // ~75% cluster in storm-scour pockets right next to boulders, coral heads & wrecks
           if (i < 9 && rockColliders.length > 0) {
             const rc = rockColliders[Math.floor(Math.random() * Math.min(rockColliders.length, 48))];
             const scourAngle = Math.random() * Math.PI * 2;
@@ -4139,7 +3990,6 @@
             tx = rc.x + Math.cos(scourAngle) * scourDist;
             tz = rc.z + Math.sin(scourAngle) * scourDist;
           } else if (Math.random() < 0.65) {
-            // Scattered teeth favor the fossil gravel ribbon of the ancient riverbed
             tx = anchorPos.x + (Math.random() - 0.5) * 160;
             const la = (Math.random() - 0.5) * 40;
             const zc = 12 + Math.sin(tx * 0.038 + terrainSeed) * 18 / 0.85;
@@ -4153,8 +4003,6 @@
           const ty = getRenderedFloorY(tx, tz);
           const floorNorm = getRenderedFloorNormal(tx, tz);
 
-          // ~15% of find slots are other NC ledge fossils (benedeni mako, sand tiger,
-          // snaggletooth, lemon shark, whale bone) instead of a meg tooth
           let fossilSp = null;
           if (Math.random() < 0.15) fossilSp = pickFossilVariant();
 
@@ -4162,7 +4010,6 @@
           if (fossilSp) {
             sizeInches = fossilSp.size[0] + Math.random() * (fossilSp.size[1] - fossilSp.size[0]);
           } else {
-            // 6+" teeth are very rare (~4%)
             const r = Math.random();
             if (r > 0.96) sizeInches = 6.0 + Math.random() * 0.5;
             else if (r > 0.82) sizeInches = 5.0 + Math.random() * 0.9;
@@ -4171,11 +4018,9 @@
           }
           sizeInches = Math.round(sizeInches * 10) / 10;
 
-          // ~30% of teeth have a broken tip or root lobe (bones stay whole)
           const isBroken = fossilSp ? (fossilSp.kind === 'tooth' && Math.random() < 0.30) : (Math.random() < 0.30);
           const buriedPct = i < 9 ? (0.45 + Math.random() * 0.50) : 0.0;
 
-          // Real NC ledge teeth are mostly black/mineralized, some slate-grey or tan
           const cr = Math.random();
           let toothColorHex, toothColorName;
           if (cr < 0.50)      { toothColorHex = 0x0d1014; toothColorName = 'Black'; }
@@ -4185,11 +4030,9 @@
           const toothMesh = fossilSp
             ? createAlternateFossil(fossilSp, sizeInches, isBroken, toothColorHex)
             : createMegalodonTooth(sizeInches, isBroken, toothColorHex);
-          // Align outer tooth root directly with seabed slope so tooth & sand mound sit 100% flush
           toothMesh.position.set(tx, ty + 0.02, tz);
           toothMesh.quaternion.setFromUnitVectors(upVec, floorNorm);
 
-          // Tilt only the inner tooth fossil naturally on the sand
           if (toothMesh.userData.toothModel) {
             toothMesh.userData.toothModel.rotation.set(
               Math.PI * 0.42 + (Math.random() - 0.5) * 0.25,
@@ -4219,7 +4062,6 @@
           teethObjects.push(toothMesh);
         }
 
-        // 11. MARINE SNOW PARTICLES
         const snowCount = IS_TOUCH_DEVICE ? 420 : 850;
         const snowPositions = new Float32Array(snowCount * 3);
         for (let i = 0; i < snowCount; i++) {
@@ -4234,7 +4076,6 @@
         }));
         worldGroup.add(marineSnow);
 
-        // 12. SUNLIGHT GOD RAYS (visible shafts when shallow / looking up)
         godRays = [];
         const rayMat = new THREE.MeshBasicMaterial({
           color: 0xbfeaff,
@@ -4260,7 +4101,6 @@
       }
 
       // =========================================================================
-      // 7. PARTICLES (EXHALE BUBBLES, BCD VENT BUBBLES, DPV SILT PLUMES)
       // =========================================================================
       function spawnBubbles(count, originOffset, speedBase = 3.2) {
         const bubbleGeo = new THREE.SphereGeometry(0.1, 6, 6);
@@ -4286,7 +4126,6 @@
         spawnBubbles(7, leftShoulder, 4.1);
       }
 
-      // Golden fossil-sparkle burst when a meg tooth is recovered
       function spawnToothSparkles(origin) {
         const spGeo = new THREE.PlaneGeometry(0.16, 0.16);
         const spMat = new THREE.MeshBasicMaterial({
@@ -4322,7 +4161,6 @@
       }
 
       // =========================================================================
-      // 8. PRE-DIVE BRIEFING UI (RANDOM OR CUSTOM CONDITIONS)
       // =========================================================================
       const elBriefDepth = document.getElementById('brief-depth');
       const elBriefCurrent = document.getElementById('brief-current');
@@ -4348,7 +4186,6 @@
       const selectBriefDir = document.getElementById('select-brief-dir');
       const selectBriefVis = document.getElementById('select-brief-vis');
 
-      // Populate visibility dropdown options
       VIS_PROFILES.forEach((vp) => {
         const opt = document.createElement('option');
         opt.value = vp.id;
@@ -4401,7 +4238,6 @@
         if (siteNameEl) siteNameEl.textContent = `${game.site.name} • ${game.site.note}`;
         const d = currentDifficulty();
         game.bottomDepth = Math.round(d.depthMin + Math.random() * (d.depthMax - d.depthMin));
-        // Current randomized within the level's envelope; occasional surge toward the cap.
         let rollKnots = d.ktMin + Math.pow(Math.random(), 2) * (d.ktMax - d.ktMin);
         if (Math.random() < d.surgeChance) rollKnots += 0.4 + Math.random() * 0.6;
         rollKnots = Math.min(d.ktMax, rollKnots);
@@ -4519,7 +4355,6 @@
         elBriefVisRange.textContent = game.visProfile.rangeLabel;
         elBriefVisDesc.textContent = game.visProfile.desc;
 
-        // Water temp column, auto suit & lead weighting
         elBriefTempBottom.textContent = game.bottomTempF;
         elBriefTempSurface.textContent = `${game.surfaceTempF}°F surface`;
         elBriefSuitName.textContent = game.suit.name;
@@ -4550,7 +4385,6 @@
       }
 
       // =========================================================================
-      // 9. START / PAUSE / END / REPETITIVE DIVE FLOW
       // =========================================================================
       const splashScreen = document.getElementById('splash-screen');
       const briefingScreen = document.getElementById('briefing-screen');
@@ -4567,7 +4401,18 @@
         game.phase = 'briefing';
       }
 
-      document.getElementById('btn-enter-briefing').addEventListener('click', enterBriefingFromSplash);
+      function tryMobileFullscreen() {
+        if (!IS_TOUCH_DEVICE) return;
+        try {
+          const el = document.documentElement;
+          if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+        } catch (e) {}
+        try {
+          if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        } catch (e) {}
+      }
+
+      document.getElementById('btn-enter-briefing').addEventListener('click', () => { tryMobileFullscreen(); enterBriefingFromSplash(); });
 
       const HUD_ELEMENT_DEFS = [
         { key: 'statusRow', label: 'Status Badges', domId: 'perdix-status-row', desc: 'HDG • anchor • current • ASC/mix' },
@@ -4599,13 +4444,11 @@
             `transform:translateX(${tx}) scale(${cfg.scale});transform-origin:${originY} ${originX};`;
         }
 
-        // Element visibility
         HUD_ELEMENT_DEFS.forEach((def) => {
           const el = document.getElementById(def.domId);
           if (el) el.style.display = game.hudPrefs.show[def.key] ? '' : 'none';
         });
 
-        // Re-flow the OLED cell grid to fit remaining cells
         const grid = document.getElementById('perdix-grid');
         if (grid) {
           const visibleCells = ['depth', 'ndl', 'gas', 'stats'].filter((k) => game.hudPrefs.show[k]).length;
@@ -4764,6 +4607,8 @@
 
         if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
           document.getElementById('touch-controls').classList.remove('hidden');
+          const menuPanelEl = document.getElementById('touch-utility-panel');
+          if (menuPanelEl) menuPanelEl.classList.add('hidden');
         }
 
         briefingScreen.classList.add('hidden');
@@ -4828,7 +4673,6 @@
         document.getElementById('mask-vignette').classList.remove('danger-pulse');
         document.getElementById('blackout-overlay').style.opacity = '0';
 
-        // Set up sunlit aerial ocean & boat view for debrief background
         scene.background = new THREE.Color(0x0ea5e9);
         scene.fog = new THREE.FogExp2(0x38bdf8, 0.0022);
         sunLight.intensity = 1.65;
@@ -4842,7 +4686,6 @@
         debriefScreen.classList.remove('hidden');
       }
 
-      // Small inline icons for whale-bone finds in the debrief gallery
       function createBoneSvg(fossilType) {
         const fill = '#cfc4a6', stroke = '#8a7f63';
         if (fossilType === 'whalerib') {
@@ -4850,7 +4693,6 @@
         } else if (fossilType === 'whalevert') {
           return `<svg width="48" height="48" viewBox="0 0 48 48" fill="none"><ellipse cx="24" cy="26" rx="14" ry="15" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><ellipse cx="24" cy="26" rx="5" ry="6" fill="#6b624c"/><path d="M 14,14 Q 24,6 34,14" stroke="${fill}" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
         }
-        // ear bone (tympanic bulla)
         return `<svg width="44" height="34" viewBox="0 0 44 34" fill="none"><ellipse cx="22" cy="18" rx="17" ry="11" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><path d="M 7,16 Q 3,18 6,22" stroke="${fill}" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
       }
 
@@ -4892,7 +4734,6 @@
           sortedTeeth.forEach((t) => {
             let rawVal, tier, color, iconSvg, subLine;
             if (t.fossilType) {
-              // Alternate fossil (benedeni mako, sand tiger, whale bone, etc.)
               rawVal = t.fossilValue;
               tier = t.findLabel;
               color = 'text-emerald-300';
@@ -4924,7 +4765,6 @@
             galleryEl.appendChild(card);
           });
         }
-        // Bagged legal lobsters get their own cards in the debrief gallery
         game.lobsterBag.forEach((carapace, li) => {
           const lobsterCard = document.createElement('div');
           lobsterCard.className = 'bg-slate-900/85 rounded-xl p-2.5 border border-slate-800 flex flex-col items-center justify-between text-center';
@@ -5040,7 +4880,6 @@
           checkEl.appendChild(li);
         });
 
-        // Repetitive Dive Surface Interval & Cylinder Swap Setup
         const repPanel = document.getElementById('repetitive-dive-panel');
         const incActions = document.getElementById('debrief-incident-actions');
         const remainingTeeth = teethObjects.filter(t => !t.userData.collected).length;
@@ -5139,7 +4978,6 @@
       }
 
       // =========================================================================
-      // 10. DESKTOP + IPAD TOUCH INPUT CONTROLS
       // =========================================================================
       let wasPointerLocked = false;
       let isMouseDragging = false;
@@ -5239,10 +5077,6 @@
           return;
         }
         if (e.button === 0) {
-          // Click collects a targeted tooth / grabs a targeted lobster; with
-          // nothing targeted, a click in a grab context (O2 rig, anchor line,
-          // boulder, or already holding) toggles the grab instead — same
-          // verb as a tap on touch devices
           if (game.targetedTooth || game.targetedLobster) {
             tryCollectTargetedTooth();
           } else {
@@ -5264,9 +5098,6 @@
       let lastTouchX = 0, lastTouchY = 0;
       let lookStartT = 0, lookStartX = 0, lookStartY = 0;
 
-      // Tap-to-interact: a short, still touch on the world collects the tapped
-      // tooth/fossil or lobster, or grabs/releases the O2 rig / line / rock.
-      // A drag (look) never triggers it.
       const _tapV = new THREE.Vector3();
       function tapProject(pos) {
         _tapV.copy(pos).project(camera);
@@ -5279,7 +5110,6 @@
 
       function tapInteract(cx, cy) {
         if (game.phase !== 'playing') return;
-        // 1) Lobster: short reach, generous tap radius (they move)
         let lob = null, lobD = 60;
         for (const l of lobsters) {
           if (l.userData.lobsterCollected) continue;
@@ -5295,7 +5125,6 @@
           tryCollectTargetedTooth();
           return;
         }
-        // 2) Tooth / fossil (decoy-shielded ones stay untappable)
         let tBest = null, tBestD = 48;
         for (const t of teethObjects) {
           if (t.userData.collected) continue;
@@ -5312,7 +5141,6 @@
           tryCollectTargetedTooth();
           return;
         }
-        // 3) Grab fallback: O2 rig / anchor line / boulder, or release if holding
         const depthNow = -player.pos.y;
         const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
@@ -5354,7 +5182,6 @@
       canvas.addEventListener('touchend', (e) => {
         for (const t of e.changedTouches) {
           if (t.identifier === lookTouchId) {
-            // A quick, still touch is a tap: try to interact with what's under it
             const quick = performance.now() - lookStartT < 350;
             const still = Math.hypot(t.clientX - lookStartX, t.clientY - lookStartY) < 12;
             if (quick && still) tapInteract(t.clientX, t.clientY);
@@ -5363,8 +5190,6 @@
         }
       }, { passive: true });
 
-      // If the OS cancels the touch (gesture/phone call), clear look state so it
-      // doesn't stick and freeze camera control for the rest of the dive
       canvas.addEventListener('touchcancel', (e) => {
         for (const t of e.changedTouches) {
           if (t.identifier === lookTouchId) lookTouchId = null;
@@ -5400,7 +5225,6 @@
         }
       });
 
-      // Cancelled stick touch must zero the stick or the diver keeps swimming
       stickZone.addEventListener('touchcancel', (e) => {
         for (const t of e.changedTouches) {
           if (t.identifier === stickTouchId) {
@@ -5428,6 +5252,92 @@
         stickVec.y = dy / maxR;
       }
 
+      const lookZone = document.getElementById('touch-look-zone');
+      const lookKnob = document.getElementById('touch-look-knob');
+      let lookStickTouchId = null;
+      let lookStickVec = { x: 0, y: 0 };
+
+      function updateLookStick(cx, cy) {
+        const rect = lookZone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const maxR = rect.width * 0.36;
+        let dx = cx - centerX;
+        let dy = cy - centerY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        lookKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        lookStickVec.x = Math.abs(dx / maxR) < 0.10 ? 0 : dx / maxR;
+        lookStickVec.y = Math.abs(dy / maxR) < 0.10 ? 0 : dy / maxR;
+      }
+
+      lookZone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        lookStickTouchId = t.identifier;
+        updateLookStick(t.clientX, t.clientY);
+      }, { passive: false });
+
+      lookZone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookStickTouchId) updateLookStick(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      const endLookStick = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === lookStickTouchId) {
+            lookStickTouchId = null;
+            lookStickVec = { x: 0, y: 0 };
+            lookKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      };
+      lookZone.addEventListener('touchend', endLookStick);
+      lookZone.addEventListener('touchcancel', endLookStick);
+
+      const touchMenuPanel = document.getElementById('touch-utility-panel');
+      document.getElementById('tbtn-menu').addEventListener('click', () => {
+        touchMenuPanel.classList.toggle('hidden');
+      });
+
+      const tbtnAction = document.getElementById('tbtn-action');
+      function fireContextAction() {
+        if (game.targetedTooth || game.targetedLobster) {
+          tryCollectTargetedTooth();
+          return;
+        }
+        const depthNow = -player.pos.y;
+        const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
+          Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
+        if (game.breathingO2 || game.holdingLine || game.holdingRock || nearO2 || game.aimingAtLine || game.aimingAtRock) {
+          toggleGrabAnchorOrRock();
+        }
+      }
+      tbtnAction.addEventListener('touchstart', (e) => { e.preventDefault(); fireContextAction(); }, { passive: false });
+      tbtnAction.addEventListener('mousedown', (e) => { e.preventDefault(); fireContextAction(); });
+
+      function updateTouchActionButton() {
+        if (!IS_TOUCH_DEVICE || !tbtnAction) return;
+        let label = '—', cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-slate-500 flex items-center justify-center';
+        if (game.targetedTooth || game.targetedLobster) {
+          label = '⛏ COLLECT';
+          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-cyan-100 border border-cyan-400/60 bg-cyan-950/60 flex items-center justify-center';
+        } else if (game.holdingLine || game.holdingRock || game.breathingO2) {
+          label = '✋ RELEASE';
+          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-amber-200 border border-amber-400/60 bg-amber-950/50 flex items-center justify-center';
+        } else if (game.aimingAtLine || game.aimingAtRock) {
+          label = '⭕ GRAB';
+          cls = 'touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-emerald-200 border border-emerald-400/60 bg-emerald-950/50 flex items-center justify-center';
+        }
+        tbtnAction.textContent = label;
+        tbtnAction.className = cls;
+      }
+
       document.querySelectorAll('[data-hold]').forEach((btn) => {
         const code = btn.getAttribute('data-hold');
         const setHold = (active) => {
@@ -5442,7 +5352,6 @@
         btn.addEventListener('mouseleave', () => setHold(false));
       });
 
-      // Mobile/iPad utility buttons: light, pony, HUD, sound, look sensitivity, pause
       const TOUCH_SENS_STEPS = [0.5, 0.75, 1, 1.5, 2];
       try {
         const sv = parseFloat(localStorage.getItem('megledge-touch-sens'));
@@ -5472,6 +5381,7 @@
         showToast(`TOUCH LOOK SENSITIVITY: ${game.touchSens}x`, 'cyan');
       });
       document.getElementById('tbtn-pause').addEventListener('click', () => {
+        if (touchMenuPanel) touchMenuPanel.classList.add('hidden');
         if (game.phase === 'playing') pauseDive();
       });
       if (!game.soundOn) {
@@ -5485,7 +5395,6 @@
       });
       document.getElementById('btn-hud-scale').addEventListener('click', openHudModal);
 
-      // Build HUD customization modal cards & handlers
       const hudmElsWrap = document.getElementById('hudm-elements');
       HUD_ELEMENT_DEFS.forEach((def) => {
         const card = document.createElement('div');
@@ -5529,9 +5438,8 @@
       document.getElementById('opt-pony-card').addEventListener('click', () => { game.hasPony = !game.hasPony; renderGearSelectors(); });
       document.getElementById('opt-dpv-card').addEventListener('click', () => { game.hasDpv = !game.hasDpv; renderGearSelectors(); });
       document.getElementById('btn-reroll').addEventListener('click', rollDiveSite);
-      document.getElementById('btn-splash-in').addEventListener('click', () => startDive(false));
+      document.getElementById('btn-splash-in').addEventListener('click', () => { tryMobileFullscreen(); startDive(false); });
 
-      // About modal (splash screen)
       const aboutModal = document.getElementById('about-modal');
       document.getElementById('btn-about').addEventListener('click', () => aboutModal.classList.remove('hidden'));
       document.getElementById('btn-about-close').addEventListener('click', () => aboutModal.classList.add('hidden'));
@@ -5589,7 +5497,6 @@
         showToast('SWITCHED TO PONY 20 BAILOUT REGULATOR!', 'cyan');
       }
 
-      // Little gas-switch popup: "switching from <current gas> to pure O2" (and back)
       let gasSwitchTimeout = null;
       function showGasSwitch(fromLabel, toLabel) {
         const el = document.getElementById('gas-switch-popup');
@@ -5605,15 +5512,11 @@
         return `${game.selectedMix.name} — ${Math.round(game.psi)} PSI`;
       }
 
-      // Grab/release the pure O2 deco regulator at 10 ft, or anchor line / rock
       function toggleGrabAnchorOrRock() {
         const tbtnGrab = document.getElementById('tbtn-grab');
         const depthNow = -player.pos.y;
         const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
-        // O2 rig takes priority when in reach: [G] swaps to the deco regulator,
-        // [G] again releases it and the diver reverts to his primary regulator.
-        // The line/rock hold and the O2 reg are mutually exclusive.
         if (nearO2) {
           if (game.breathingO2) {
             game.breathingO2 = false;
@@ -5635,7 +5538,6 @@
           return;
         }
         if (game.breathingO2) {
-          // Grabbing the line/rock means letting go of the O2 reg
           game.breathingO2 = false;
           showToast('RELEASED O2 REG — BACK ON PRIMARY REGULATOR', 'cyan');
         }
@@ -5675,11 +5577,6 @@
         }
       }
 
-      // Visual impairment (0..1): tunnel vision is a real prodrome of CNS
-      // oxygen toxicity (with tinnitus, nausea, twitching) — the field closes
-      // as the CNS clock runs from 80% toward the seizure at 100%.
-      // Narcosis is deliberately NOT here: it clouds judgment and balance
-      // (see the camera sway), it does not tunnel your vision or knock you out.
       function cnsImpairment(cns) {
         return Math.min(1, Math.max(0, (cns - 80) / 20));
       }
@@ -5699,8 +5596,6 @@
         toastTimeout = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
-      // A sustained silt plume is a dinner bell: just 1-2 fish detach from the
-      // nearest school and come hang out circling the cloud (not the whole school)
       let blowVisitors = [];
       function triggerBlowAttraction(pos) {
         try {
@@ -5712,7 +5607,6 @@
             const idx = Math.floor(Math.random() * sc.members.length);
             const m = sc.members.splice(idx, 1)[0];
             worldGroup.attach(m); // detach to world space so it can leave the school
-            // Hover spot: 2-3 ft off the plume, facing the silt cloud to watch for food
             const hoverAng = Math.random() * Math.PI * 2;
             const hoverDist = 2.0 + Math.random() * 1.2;
             const hover = new THREE.Vector3(
@@ -5735,7 +5629,6 @@
         } catch (e) { /* attraction is flavor; never let it break the dive loop */ }
       }
 
-      // Keeps a school member from clipping through the seabed or boulders
       function keepSchoolMemberClear(m, gx, gy, gz, clearH) {
         const wy = gy + m.position.y;
         const fy = getRenderedFloorY(gx + m.position.x, gz + m.position.z);
@@ -5757,8 +5650,6 @@
         }
       }
 
-      // NC spiny lobster grab: legal only at 3"+ carapace, 2 per person per day,
-      // and egg-bearing (berried) females must be released on the spot
       function startleLobsterAway(lob) {
         lob.userData.startleT = 0.75;
         const away = new THREE.Vector3(lob.position.x - player.pos.x, 0, lob.position.z - player.pos.z);
@@ -5767,7 +5658,6 @@
       function tryLobsterGrab() {
         const lob = game.targetedLobster;
         if (!lob || lob.userData.lobsterCollected) return;
-        // It may have tail-flipped out of reach between targeting and the grab
         if (player.pos.distanceTo(lob.position) > 4.8) { showToast('LOBSTER JETTED OUT OF REACH', 'amber'); return; }
         const carapace = lob.userData.carapaceInches;
         if (lob.userData.berried) {
@@ -5793,7 +5683,6 @@
       }
 
       function tryCollectTargetedTooth() {
-        // A targeted lobster is grabbed when no tooth is in the crosshair
         if (game.targetedLobster && (!game.targetedTooth || game.targetedTooth.userData.collected)) {
           tryLobsterGrab();
           return;
@@ -5833,7 +5722,6 @@
       }
 
       // =========================================================================
-      // 11. INTEGRATED PERDIX OLED COMPASS & HUD UPDATER
       // =========================================================================
       const hudEls = {
         depth: document.getElementById('hud-depth'),
@@ -5921,12 +5809,10 @@
       }
 
       // =========================================================================
-      // 12. CORE SIMULATION LOOP (BOYLE'S LAW BCD, DPV REVERSE BLOW, COLLISION)
       // =========================================================================
       const raycaster = new THREE.Raycaster();
-      // Interaction labels adapt to the input device: tap on touch, keys on desktop
-      const E_KEY = IS_TOUCH_DEVICE ? 'TAP' : '[E / CLICK]';
-      const G_KEY = IS_TOUCH_DEVICE ? 'TAP' : 'CLICK';
+      const E_KEY = IS_TOUCH_DEVICE ? '⛏' : '[E / CLICK]';
+      const G_KEY = IS_TOUCH_DEVICE ? '⭕' : 'CLICK';
       const tmpColorTop = new THREE.Color();
       const tmpColorBot = new THREE.Color();
       const liveFogColor = new THREE.Color();
@@ -5938,7 +5824,12 @@
         if (depth > game.maxDepth) game.maxDepth = depth;
         if (depth >= 50) game.safetyStopArmed = true;
 
-        // Thermocline: surface temp down to 30 ft, linear blend to the bottom temp at 85 ft
+        if (lookStickVec.x !== 0 || lookStickVec.y !== 0) {
+          const lookRate = 2.4 * (game.touchSens || 1);
+          player.yaw -= lookStickVec.x * lookRate * dt;
+          player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - lookStickVec.y * lookRate * dt));
+        }
+
         const waterTempF = depth <= 30 ? game.surfaceTempF
           : depth >= 85 ? game.bottomTempF
           : Math.round(game.surfaceTempF + (game.bottomTempF - game.surfaceTempF) * ((depth - 30) / 55));
@@ -5958,7 +5849,6 @@
           if (document.getElementById('tbtn-grab')) document.getElementById('tbtn-grab').classList.remove('hold-active');
         }
 
-        // Check nearby boulders & leeward current shelter
         let closestRock = null;
         let closestRockSurfaceDist = 999;
         let inLeewardShelter = false;
@@ -6004,19 +5894,15 @@
           }
         }
 
-        // --- TRUE BOYLE'S LAW BCD GAS COMPRESSION & EXPANSION ---
-        // Diver maintains surface moles of air in BCD bladder; actual volume compresses with ATA!
         bcdSoundTimer -= dt;
         const maxBladderVol = 1.65; // Max physical bladder volume (1.0 = ~35 lbs lift)
         const maxSurfaceMoles = maxBladderVol * ata;
 
         if (player.keys['KeyQ']) {
-          // Inflator adds mass/moles scaled to ambient pressure
           game.bcdSurfaceMoles = Math.min(maxSurfaceMoles, game.bcdSurfaceMoles + dt * 0.45 * ata);
           if (bcdSoundTimer <= 0) { audio.playBcdSound(true); bcdSoundTimer = 0.22; }
         }
         if (player.keys['KeyZ']) {
-          // Vent releases moles; expanding gas vents faster when shallow
           const hadGas = game.bcdSurfaceMoles > 0.004; // no gas left = no noise, no bubbles
           game.bcdSurfaceMoles = Math.max(0.0, game.bcdSurfaceMoles - dt * 0.55 * Math.max(1.0, ata * 0.65));
           if (hadGas && bcdSoundTimer <= 0) {
@@ -6026,7 +5912,6 @@
           }
         }
 
-        // Overpressure dump valve automatically vents if expanding gas exceeds max bladder volume on ascent
         if (game.bcdSurfaceMoles > maxSurfaceMoles) {
           game.bcdSurfaceMoles = maxSurfaceMoles;
           if (bcdSoundTimer <= 0) {
@@ -6035,10 +5920,8 @@
           }
         }
 
-        // Actual physical bladder volume at current ambient pressure (Boyle's Law: V = n / P)
         game.bcdGasVol = Math.max(0, Math.min(maxBladderVol, game.bcdSurfaceMoles / ata));
 
-        // Wetsuit neoprene compression (Boyle's law, scaled by suit thickness) + BCD displacement
         const suitLiftLbs = game.suit.liftLbs / ata;
         const bcdLiftLbs = (game.bcdGasVol - 0.45) * 26.0;
         const tank = game.selectedTank;
@@ -6049,7 +5932,6 @@
         game.netBuoyancyLbs = bcdLiftLbs + suitLiftLbs + tankBuoyLbs + ponyBuoyLbs
                             + DIVER_FIXED_BUOY_LBS + collectedLbs - game.leadWeightLbs;
 
-        // --- SWIMMING, DPV FORWARD & DPV REVERSE SAND-BLOWING ---
         const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
         const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
 
@@ -6085,14 +5967,11 @@
             dpvGroup.rotation.y = 0;
           }
         }
-        // Announce the dead-battery fallback once per dive
         if (game.hasDpv && game.dpvBattery <= 0 && !game.dpvDeadNotified) {
           game.dpvDeadNotified = true;
           showToast('DPV BATTERY DEAD — [R] NOW HAND-FANS SAND', 'amber');
         }
 
-        // DPV reverse sand-blow or hand-fanning uncovers buried teeth AND hidden debris
-        // (with a dead DPV battery, [R] falls back to hand-fanning instead of doing nothing)
         if (dpvMode === -1 || (wantsDpvRev && (!game.hasDpv || game.dpvBattery <= 0))) {
           const blowDist = dpvMode === -1 ? 11.5 : 3.5;
           const blowTarget = player.pos.clone().addScaledVector(forward, blowDist * 0.65);
@@ -6105,8 +5984,6 @@
               if (!t.userData.collected && t.userData.buriedPct > 0) {
                 if (t.position.distanceTo(new THREE.Vector3(blowTarget.x, seabedAtTarget, blowTarget.z)) < 4.5) {
                   t.userData.buriedPct = Math.max(0, t.userData.buriedPct - dt * clearRate);
-                  // Reveal disguised shard-teeth: once enough sand is gone, the decoy
-                  // shard is swapped out for the real (partial) tooth underneath
                   if (t.userData.decoyShard && t.visible === false && t.userData.buriedPct <= 0.5) {
                     t.userData.decoyShard.visible = false;
                     t.visible = true;
@@ -6119,7 +5996,6 @@
               }
             }
 
-            // Uncover hidden rocks/shells anywhere on the seabed
             for (const hd of hiddenDebris) {
               if (!hd.userData.revealed) {
                 const d = Math.hypot(hd.position.x - blowTarget.x, hd.position.z - blowTarget.z);
@@ -6130,8 +6006,6 @@
               }
             }
 
-            // Prolonged sand-blowing kicks up a silt cloud that draws in curious
-            // fish — and every so often a sand tiger comes over to investigate
             game.lastBlowT = game.realTimeSec; // plume freshness, watched by the visitor fish
             game.blowNoiseT = (game.blowNoiseT || 0) + dt;
             if (game.blowNoiseT >= 4.5) {
@@ -6162,10 +6036,9 @@
           if (player.keys['KeyW']) vertInput += forward.y * (forward.y > 0 ? ascPreset.climbMult : 1.0);
           if (player.keys['KeyS']) vertInput -= forward.y;
 
-          player.vel.set(0, vertInput * 3.8, 0);
+          player.vel.set(0, vertInput * 3.8 + (game.netBuoyancyLbs / 175.0) * 9.5 * 0.55, 0);
           player.pos.y += player.vel.y * dt;
 
-          // Update 3D gloved hand gripping the anchor line right in front of diver
           handRig.visible = true;
           handRig.position.set(targetPt.x, player.pos.y - 0.18, targetPt.z);
           handRig.lookAt(player.pos.x, player.pos.y, player.pos.z);
@@ -6176,15 +6049,12 @@
           handRig.position.copy(player.pos).addScaledVector(toRock, 1.35);
           handRig.lookAt(game.holdingRock.x, game.holdingRock.y, game.holdingRock.z);
         } else if (game.breathingO2 && o2StationPos) {
-          // Anchored on the O2 rig at 10 ft: held at arm's length beside the line,
-          // current can't peel the diver off, and swimming input is on hold.
           const anchorX = o2StationPos.x - 1.1;
           const anchorZ = o2StationPos.z;
           player.pos.x += (anchorX - player.pos.x) * Math.min(1, dt * 6.0);
           player.pos.z += (anchorZ - player.pos.z) * Math.min(1, dt * 6.0);
           player.vel.x *= Math.max(0, 1 - dt * 6);
           player.vel.z *= Math.max(0, 1 - dt * 6);
-          // Vertical: buoyancy still applies, with gentle manual input on Space/C
           const o2BuoyAccelY = (game.netBuoyancyLbs / 175.0) * 9.5;
           player.vel.y += o2BuoyAccelY * dt;
           let o2VertInput = 0;
@@ -6193,11 +6063,8 @@
           player.vel.y += o2VertInput * 2.6 * dt;
           player.vel.y += (0 - player.vel.y) * Math.min(1, 2.7 * 1.2 * dt);
           player.pos.y += player.vel.y * dt;
-          // Hard-clamp to the rig's depth band: buoyancy can NEVER float the diver
-          // off the reg — leaving the O2 is only via [G] or surfacing callouts
           if (player.pos.y > -7.0) { player.pos.y = -7.0; if (player.vel.y > 0) player.vel.y = 0; }
           if (player.pos.y < -13.5) { player.pos.y = -13.5; if (player.vel.y < 0) player.vel.y = 0; }
-          // Gloved hand shown gripping the O2 second stage
           handRig.visible = true;
           handRig.position.set(o2StationPos.x - 0.42, player.pos.y - 0.1, o2StationPos.z + 0.15);
           handRig.lookAt(player.pos.x, player.pos.y, player.pos.z);
@@ -6207,7 +6074,6 @@
           const swimAccel = dpvMode === 1 ? 24.0 : (isSprintKick ? 16.5 : 10.5);
 
           if (dpvMode === 1) {
-            // DPV scooter pulls diver forward along look vector (plus any strafe/vertical input)
             player.vel.addScaledVector(forward, swimAccel * dt);
             if (isMoving) {
               const extraDir = inputDir.clone().normalize();
@@ -6220,12 +6086,10 @@
             player.vel.addScaledVector(normDir, swimAccel * dt);
           }
 
-          // Subtle backward recoil only when DPV blows sand in reverse [R]
           if (dpvMode === -1) {
             player.vel.addScaledVector(forward, -2.4 * dt);
           }
 
-          // Vertical buoyancy acceleration from BCD & suit compression
           const buoyAccelY = (game.netBuoyancyLbs / 175.0) * 9.5;
           player.vel.y += buoyAccelY * dt;
 
@@ -6240,7 +6104,6 @@
           player.pos.addScaledVector(player.vel, dt);
         }
 
-        // Smooth Gliding Rock, Coral & Shipwreck Collision Resolution (no abrupt jerks or snaps)
         for (const rc of rockColliders) {
           const dx = player.pos.x - rc.x;
           const dz = player.pos.z - rc.z;
@@ -6248,26 +6111,22 @@
           const minClearance = rc.radius + 1.4;
 
           if (horizDist < minClearance) {
-            // Smooth rounded dome surface profile over each boulder/coral
             const radRatio = Math.min(1, horizDist / minClearance);
             const domeHeight = rc.height * Math.sqrt(Math.max(0, 1 - radRatio * radRatio * 0.72));
             const domeClearY = rc.y + domeHeight + 1.85;
 
             if (player.pos.y < domeClearY) {
-              // If diver is above mid-height of the obstacle, glide smoothly up and over it
               if (player.pos.y >= rc.y + rc.height * 0.52) {
                 const liftDiff = domeClearY - player.pos.y;
                 player.pos.y += liftDiff * Math.min(1, dt * 9.5);
                 if (player.vel.y < 0) player.vel.y *= Math.max(0, 1 - dt * 10);
               } else if (horizDist > 0.001) {
-                // Smooth tangential slide around side of boulder/coral without snagging
                 const nx = dx / horizDist;
                 const nz = dz / horizDist;
                 const pushOut = (minClearance - horizDist) * Math.min(1, dt * 18 + 0.35);
                 player.pos.x += nx * pushOut;
                 player.pos.z += nz * pushOut;
 
-                // Remove only the inward velocity component so diver glides cleanly along the rock face
                 const vn = player.vel.x * nx + player.vel.z * nz;
                 if (vn < 0) {
                   player.vel.x -= nx * vn;
@@ -6278,7 +6137,6 @@
           }
         }
 
-        // Smooth Seabed Collision using exact rendered seafloor height
         const floorY = getRenderedFloorY(player.pos.x, player.pos.z) + 2.15;
         if (player.pos.y < floorY) {
           const floorDiff = floorY - player.pos.y;
@@ -6287,7 +6145,6 @@
         }
         if (player.pos.y > -0.5) player.pos.y = -0.5;
 
-        // End dive immediately on reaching stern ladder, boat hull, or surface
         if (game.maxDepth >= 20) {
           const distToLadder = Math.hypot(player.pos.x - 0, player.pos.z - 19.8);
           const underBoatHull = Math.abs(player.pos.x) < 6.5 && player.pos.z > -18 && player.pos.z < 21.5 && -player.pos.y < 4.5;
@@ -6301,7 +6158,6 @@
           }
         }
 
-        // --- EXERTION, O2 SATURATION & CO2 HYPERCAPNIA ---
         let targetExertion = 8;
         if (game.holdingLine || game.holdingRock) {
           targetExertion = isMoving ? 16 : 8;
@@ -6319,7 +6175,6 @@
         const exertRate = targetExertion > game.exertion ? 0.65 : 0.85;
         game.exertion += (targetExertion - game.exertion) * Math.min(1, dt * exertRate);
 
-        // Stress gasping: O2 toxicity prodrome / DCS hit spike breathing, burning gas faster
         game.sacRate = 0.48 + (game.exertion / 100) * 1.45
           + game.impairment * 0.75;
         const heartRate = Math.round(62 + (game.exertion / 100) * 92);
@@ -6352,7 +6207,6 @@
           return;
         }
 
-        // --- DIVE CLOCK, GAS CONSUMPTION & NDL ---
         const diveDt = dt * 3.0;
         game.realTimeSec += dt;
         game.diveTimeSec += diveDt;
@@ -6377,14 +6231,11 @@
         const ead = computeEAD(depth, game.selectedMix.fO2);
         const ndlAtDepth = getNDLForEAD(ead);
 
-        // --- NITROGEN NARCOSIS (Equivalent Narcosis Depth ~ EAD; onset noticeable ~100 ft on air) ---
         const narcosis = Math.max(0, Math.min(1, (ead - 70) / 55));
         game.narcosis = narcosis;
         if (depth > 22) {
           game.nitrogenLoad += (diveDt / 60.0) / ndlAtDepth;
         } else {
-          // On pure O2 there is no inspired nitrogen: off-gassing runs ~3.5x faster,
-          // which also shortens the recommended surface interval for the next dive
           game.nitrogenLoad = Math.max(0, game.nitrogenLoad - (diveDt / 60.0) * 0.04 * (game.breathingO2 ? 3.5 : 1));
         }
         const remainingNdl = depth <= 22 ? 99 : Math.max(0, Math.round((1.0 - game.nitrogenLoad) * ndlAtDepth));
@@ -6402,11 +6253,6 @@
           return;
         }
 
-        // --- DECOMPRESSION SICKNESS: rolled once when the diver first
-        // arrives shallow after a deep dive. Blown stops, missed safety
-        // stop, fast ascents and repetitive-dive residual nitrogen all
-        // raise the odds; a completed safety stop lowers them. Bubbles come
-        // out of solution on ascent — that's when symptoms hit, near the surface.
         if (!game.dcsRolled && game.maxDepth > 25 && depth < 25) {
           game.dcsRolled = true;
           let bendRisk = 0;
@@ -6421,15 +6267,10 @@
             audio.playPerdixAlert(true);
           }
         }
-        // A bent diver's neuro symptoms creep in while shallow: the vignette
-        // closes in near the surface
         if (game.dcsHit) {
           game.dcsSeverity = Math.min(1, game.dcsSeverity + dt * (depth < 30 ? 0.022 : 0.004));
         }
 
-        // --- TUNNEL VISION: CNS O2 toxicity prodrome + DCS hit. The dive
-        // keeps running until the circle has fully closed; the only warnings
-        // are the computer's flashing cells and the piezo beep ---
         game.impairment = Math.max(cnsImpairment(game.o2Toxicity), game.dcsSeverity);
         if (game.impairment >= 1.0) {
           hudEls.blackout.style.background = 'radial-gradient(circle at center, #000 100%)';
@@ -6450,7 +6291,6 @@
           hudEls.blackout.style.opacity = Math.min(0.95, game.co2Blackout).toFixed(2);
         }
 
-        // Perdix 7.5s rolling pressure-sensor ascent rate
         game.depthHistory.push({ t: game.diveTimeSec, d: depth });
         while (game.depthHistory.length > 2 && game.diveTimeSec - game.depthHistory[0].t > 7.5) {
           game.depthHistory.shift();
@@ -6464,10 +6304,8 @@
         const fastAscent = game.ascentRateFpm > 40 && depth > 12;
         if (fastAscent) game.fastAscentViolations += dt;
 
-        // Safety stop
         if (game.safetyStopArmed && !game.safetyStopDone) {
           if (depth >= 10.5 && depth <= 21.5) {
-            // Breathing pure O2 at the 10 ft rig credits the safety stop 2.5x faster
             const onO2 = game.breathingO2;
             game.safetyStopActive = true;
             game.safetyStopRemaining = Math.max(0, game.safetyStopRemaining - dt * 7.2 * (onO2 ? 2.5 : 1));
@@ -6482,9 +6320,6 @@
           }
         }
 
-        // --- CAMERA POSITION & LOCKED HORIZON ---
-        // Fin-kick bob only while actually moving, with smooth ease in/out —
-        // no more constant idle sway/vibration while holding position
         const bobMoving = (isMoving || dpvMode === 1 || game.holdingLine) ? 1 : 0;
         player.bobAmt += (bobMoving - player.bobAmt) * Math.min(1, dt * 3.5);
         const swayAmp = (0.03 + (game.exertion / 100) * 0.07) * player.bobAmt;
@@ -6500,23 +6335,18 @@
         camera.rotation.x = player.pitch + Math.sin(game.realTimeSec * 1.3) * 0.02 * narcosis;
         camera.rotation.z = Math.sin(game.realTimeSec * 0.9) * 0.045 * narcosis;
 
-        // Cinematic FOV kick while DPV cruising
         const targetFov = 72 + (dpvMode === 1 ? 7 : 0);
         if (Math.abs(camera.fov - targetFov) > 0.03) {
           camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3.0);
           camera.updateProjectionMatrix();
         }
 
-        // --- DEPTH-LAYERED VARIABLE VISIBILITY ---
         const depthFraction = Math.max(0, Math.min(1, depth / Math.max(40, game.bottomDepth)));
         const currentVisFt = game.visProfile.topVisFt + (game.visProfile.bottomVisFt - game.visProfile.topVisFt) * depthFraction;
         tmpColorTop.setHex(game.visProfile.topTint);
         tmpColorBot.setHex(game.visProfile.bottomTint);
         liveFogColor.lerpColors(tmpColorTop, tmpColorBot, depthFraction);
 
-        // --- VISIBILITY WINDOWS: bad-vis dives pulse open now and then ---
-        // On dives with poor bottom vis (< 30 ft), the surge slackens and the silt
-        // settles in cycles: murky stretch → water lifts → clear window → closes again.
         let effectiveVisFt = currentVisFt;
         const win = game.visWin;
         if (game.visProfile.bottomVisFt < 30) {
@@ -6538,20 +6368,17 @@
           else if (win.phase === 'close') win.boost = Math.max(0, 1 - win.t / win.dur);
           else win.boost = 0;
           effectiveVisFt = currentVisFt + (win.peakFt - currentVisFt) * win.boost;
-          // Water brightens toward the top-water tint as the silt drops out
           liveFogColor.lerp(tmpColorTop, win.boost * 0.6);
         }
 
         scene.background.copy(liveFogColor);
         scene.fog.color.copy(liveFogColor);
         scene.fog.density = Math.min(0.42, 2.35 / Math.max(4.5, effectiveVisFt));
-        // Push-button green blink after each [F] mode change (~7 Hz for ~0.85 s)
         canBtnBlinkT = Math.max(0, canBtnBlinkT - dt);
         canBtnMat.emissiveIntensity = canBtnBlinkT > 0
           ? (Math.sin(game.realTimeSec * 44) > 0 ? 2.6 : 0.12)
           : 0.06;
 
-        // Strobe mode: sharp bright flashes at ~5 Hz; other modes burn steady at their set intensity
         if (game.lightMode === 3) {
           const flashOn = (game.realTimeSec * 10) % 2 < 1;
           diveLight.visible = flashOn;
@@ -6568,13 +6395,10 @@
         sunLight.intensity = Math.max(0.08, (effectiveVisFt / 75) * (1.25 - depthFraction * 0.85));
         hemiLight.intensity = Math.max(0.16, (effectiveVisFt / 75) * (0.95 - depthFraction * 0.6));
 
-        // --- ANIMATE MARINE LIFE, KELP, SNOW, BUBBLES & SILT ---
         if (marineSnow && marineSnow.geometry && marineSnow.geometry.attributes && marineSnow.geometry.attributes.position) {
           const arr = marineSnow.geometry.attributes.position.array;
           const vx = game.currentVec.x * (effectiveCurrentKnots * 2.6 + 0.3) * dt;
           const vz = game.currentVec.z * (effectiveCurrentKnots * 2.6 + 0.3) * dt;
-          // Particulates are world-anchored: subtract the diver's own frame displacement
-          // so snow visibly streams past while ascending/descending the line (or cruising).
           const dpx = snowPrevPos ? player.pos.x - snowPrevPos.x : 0;
           const dpy = snowPrevPos ? player.pos.y - snowPrevPos.y : 0;
           const dpz = snowPrevPos ? player.pos.z - snowPrevPos.z : 0;
@@ -6591,7 +6415,6 @@
           marineSnow.geometry.attributes.position.needsUpdate = true;
         }
 
-        // Animate god rays: sway like surface chop, shimmer individually, fade into the gloom at depth
         godRays.forEach((ray) => {
           ray.rotation.y += ray.userData.spin * dt;
           const ph = ray.userData.phase;
@@ -6602,11 +6425,9 @@
           ray.material.opacity = (0.014 + rayVis * 0.05) * shimmer;
         });
 
-        // Gentle enamel glint pulse on nearby uncollected teeth (aids spotting in murky water)
         const lightFactor = game.lightMode === 4 ? 0.0 : LIGHT_MODES[game.lightMode].intensity / 4.6;
         teethObjects.forEach((t) => {
           if (t.userData.collected || !t.userData.bladeMat) return;
-          // Disguised shard-teeth don't glint while their decoy is still standing in
           if (t.userData.decoyShard && t.userData.decoyShard.visible) return;
           const d = t.position.distanceTo(player.pos);
           const glint = d < 32
@@ -6636,8 +6457,6 @@
           sh.position.set(nx, ny, nz);
           resolveWildlifeCollision(sh, 1.2);
           sh.lookAt(lx, ly, lz);
-          // Whole-body swimming undulation: body sways with the tail beat (phase-lagged),
-          // the tail sweeps wide, and the shark banks into its turn. Glide, don't dash.
           const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
           sh.rotateY(Math.sin(beatT) * -0.045);
           sh.rotateZ(Math.sin(sh.userData.angle * 2) * 0.07);
@@ -6676,7 +6495,6 @@
           if (lob.userData.antL) lob.userData.antL.rotation.z = 0.28 + wave;
           if (lob.userData.antR) lob.userData.antR.rotation.z = -0.28 - wave;
 
-          // Subtle walking-leg twitch & idle tail-fan flick
           if (lob.userData.legs) {
             lob.userData.legs.forEach((lg, li) => {
               lg.rotation.y = Math.sin(game.realTimeSec * 5.5 + li * 0.9) * 0.05;
@@ -6686,11 +6504,9 @@
             lob.userData.tailPivot.rotation.x = Math.sin(game.realTimeSec * 2.1 + idx) * 0.05;
           }
 
-          // Tail-flip escape: spiny lobsters jet backwards when a diver gets too close
           if (lob.userData.startleT === undefined) lob.userData.startleT = 0;
           const d = lob.position.distanceTo(player.pos);
           if (lob.userData.onWreck) {
-            // Wreck residents duck deeper into the hull instead of bursting across the deck
             if (lob.userData.tailPivot && d < 4.6) {
               lob.userData.tailPivot.rotation.x = -0.4 + Math.sin(game.realTimeSec * 15) * 0.2;
             }
@@ -6703,7 +6519,6 @@
             lob.userData.startleT -= dt;
             lob.position.addScaledVector(lob.userData.fleeVec, dt * 4.0);
             lob.position.y = getRenderedFloorY(lob.position.x, lob.position.z) + 0.14;
-            // Tail-flips slide around boulders — or tuck partway under a ledge to hide
             if (!lob.userData.onWreck) resolveWildlifeCollision(lob, 0.32, true);
             if (lob.userData.tailPivot) {
               lob.userData.tailPivot.rotation.x = -0.5 + Math.sin(game.realTimeSec * 17) * 0.28;
@@ -6750,7 +6565,6 @@
           wPos.needsUpdate = true;
         });
 
-        // Flounders: idle fin flutter on the sand; burst-glide low over the bottom when startled
         flounders.forEach((fl, fi) => {
           const d = fl.position.distanceTo(player.pos);
           if (fl.userData.fleeT <= 0 && d < 3.4) {
@@ -6768,7 +6582,6 @@
           } else {
             if (fl.userData.pect) fl.userData.pect.rotation.y = Math.sin(game.realTimeSec * 3 + fi) * 0.12;
             if (fl.userData.tailFin) fl.userData.tailFin.rotation.y = 0;
-            // Dorsal/anal fin frills ripple along the body while the fish holds still
             if (fl.userData.finSegs) {
               fl.userData.finSegs.forEach((s, si) => {
                 const side = s.position.x > 0 ? 1 : -1;
@@ -6780,7 +6593,6 @@
           }
         });
 
-        // Shared swim-flex clock: one uniform tick animates every GLB fish tail
         for (let swIdx = 0; swIdx < swimShaderRefs.length; swIdx++) {
           swimShaderRefs[swIdx].uniforms.uSwimT.value = game.realTimeSec;
         }
@@ -6790,7 +6602,6 @@
           const sx = sc.center.x + Math.cos(sc.angle) * sc.radius;
           const sz = sc.center.z + Math.sin(sc.angle) * sc.radius;
           let sy = sc.center.y + Math.sin(sc.angle * 3) * 1.5;
-          // Never let the school ball dip into the seabed
           const floorY = getRenderedFloorY(sx, sz);
           if (sy < floorY + 2.6) sy = floorY + 2.6;
           const lookAhead = sc.angle + Math.sign(sc.speed || 1) * 0.08;
@@ -6811,7 +6622,6 @@
           const bx = bs.center.x + Math.cos(bs.angle) * bs.radius;
           const bz = bs.center.z + Math.sin(bs.angle) * bs.radius;
           let by = bs.center.y + Math.sin(bs.angle * 2.5) * 2.2;
-          // Bait balls stay clear of the sand too
           const floorY = getRenderedFloorY(bx, bz);
           if (by < floorY + 5.2) by = floorY + 5.2;
           const lookAhead = bs.angle + Math.sign(bs.speed || 1) * 0.08;
@@ -6827,8 +6637,6 @@
           });
         });
 
-        // Detached visitors: swim in, hover facing the silt cloud watching for food,
-        // then turn and swim away before rejoining their school
         for (let vi = blowVisitors.length - 1; vi >= 0; vi--) {
           const v = blowVisitors[vi];
           const t = game.realTimeSec;
@@ -6843,12 +6651,9 @@
             } else {
               dir.normalize();
               v.m.position.addScaledVector(dir, Math.min(dist, dt * 2.4));
-              // Nose (+Z) toward the hover point while swimming in
               v.m.lookAt(v.hover.x, v.hover.y, v.hover.z);
             }
           } else if (v.phase === 'hover') {
-            // Station-holding: face the plume and fin in place — little surges
-            // toward the cloud and back, gentle bob, never locked motionless
             const toPlume = v.plume.clone().sub(v.hover).setY(0).normalize();
             const surge = Math.sin(t * 2.4 + v.bobPhase) * 0.22;             // fin forward, drift back
             const sway = Math.sin(t * 1.3 + v.bobPhase * 2.0) * 0.07;        // lateral fin correction
@@ -6860,18 +6665,14 @@
               v.hover.z + toPlume.z * surge + side.z * sway
             );
             v.m.lookAt(v.plume.x, v.plume.y + 0.3, v.plume.z);
-            // The silt cloud only lasts while the diver keeps blowing: as soon as
-            // it dissipates (~2.5s after the last blow), the fish swim off
             const cloudGone = t - (game.lastBlowT || 0) > 2.5;
             if (cloudGone || t > v.giveUpAt) {
               v.phase = 'leave';
-              // Turn away from the plume and swim off
               const awayAng = Math.atan2(v.m.position.x - v.plume.x, v.m.position.z - v.plume.z) + (Math.random() - 0.5) * 1.2;
               v.leaveDir = new THREE.Vector3(Math.sin(awayAng), 0, Math.cos(awayAng));
               v.leaveUntil = t + 2.6 + Math.random() * 1.4;
             }
           } else {
-            // Swim away, nose toward the exit path
             v.m.position.addScaledVector(v.leaveDir, dt * 2.6);
             v.m.lookAt(
               v.m.position.x + v.leaveDir.x,
@@ -6881,14 +6682,12 @@
             if (t > v.leaveUntil) done = true;
           }
 
-          // Terrain safety in every phase: never dip into sand or clip a boulder
           const fy = getRenderedFloorY(v.m.position.x, v.m.position.z);
           if (v.m.position.y < fy + 0.55) v.m.position.y = fy + 0.55;
           resolveWildlifeCollision(v.m, 0.45);
           if (v.m.userData.tail) v.m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + v.bobPhase) * (v.phase === 'hover' ? 0.3 : 0.4);
 
           if (done || !v.school.group.parent) {
-            // Re-attach to the school wherever it now is, and adopt that spot as the new offset
             v.school.group.attach(v.m);
             v.m.userData.offset = v.m.position.clone();
             v.school.members.push(v.m);
@@ -6938,14 +6737,12 @@
 
         if (safetyBuoyMesh) safetyBuoyMesh.rotation.y += dt * 1.1;
 
-        // --- RAYCAST FOR MEGALODON TOOTH TARGETING ---
         raycaster.setFromCamera({ x: 0, y: 0 }, camera);
         let foundTooth = null;
         let bestDist = 11.5;
 
         for (const t of teethObjects) {
           if (t.userData.collected) continue;
-          // Disguised shard-teeth give no crosshair hint while the decoy shard stands in
           if (t.userData.decoyShard && t.userData.decoyShard.visible) continue;
           const d = player.pos.distanceTo(t.position);
           if (d < bestDist) {
@@ -6958,7 +6755,6 @@
         }
         game.targetedTooth = foundTooth;
 
-        // Lobster grab targeting: shorter reach than tooth pickup, must be nearly in front
         let foundLobster = null;
         let bestLobDist = 4.4;
         for (const lob of lobsters) {
@@ -6999,11 +6795,10 @@
           if (tbtnCollect) tbtnCollect.classList.remove('tooth-ready');
         }
 
-        // Impaired diver gasps: breathing audio speeds up and gets louder, and the
-        // exhale-bubble spawner fires on each gasping breath
+        updateTouchActionButton();
+
         audio.update(dt, Math.min(100, game.exertion + game.impairment * 60), effectiveCurrentKnots, depth, dpvMode, spawnExhaleBubbles);
 
-        // --- UPDATE COMPACT PERDIX OLED & BCD DISPLAYS ---
         hudEls.depth.textContent = depth.toFixed(1);
         hudEls.maxDepth.textContent = Math.round(game.maxDepth);
         hudEls.temp.textContent = `${waterTempF}°F · ${game.suit.mil}mm`;
@@ -7061,7 +6856,6 @@
         if (game.hasDpv) {
           hudEls.dpvLabel.textContent = `${Math.round(game.dpvBattery)}%`;
           hudEls.dpvBar.style.width = `${game.dpvBattery}%`;
-          // On-hull LCD: redraw only when the integer percent or blink phase changes
           const lcdPct = Math.round(game.dpvBattery);
           const lcdBlink = game.dpvBattery <= 20 ? Math.floor(performance.now() / 400) % 2 : 0;
           if (lcdPct !== game.dpvLcdLastPct || lcdBlink !== game.dpvLcdLastBlink) {
@@ -7071,12 +6865,10 @@
           }
         }
 
-        // BCD side-profile bladder: thickness scales with inflation (thin at 0%, fat at 100%)
         const bcdPct = Math.min(100, Math.round((game.bcdGasVol / 1.4) * 100));
         const bladderT = 3 + 21 * (bcdPct / 100);
         hudEls.bcdBladder.setAttribute('d',
           `M 8 30 C 20 ${30 - bladderT}, 64 ${30 - bladderT}, 76 30 C 64 ${30 - bladderT * 0.45}, 20 ${30 - bladderT * 0.45}, 8 30 Z`);
-        // Desc/Asc scale: marker slides up while ascending, down while descending
         const rateNorm = Math.max(-1, Math.min(1, game.ascentRateFpm / 60));
         hudEls.bcdMarker.style.bottom = `${50 + rateNorm * 45}%`;
         hudEls.bcdMarker.textContent = rateNorm > 0.08 ? '▲' : (rateNorm < -0.08 ? '▼' : '●');
@@ -7113,11 +6905,9 @@
           hudEls.exertionLabel.className = 'font-bold text-emerald-300 whitespace-nowrap';
         }
 
-        // Subtle Grab Indicator Dot & Top-Right Anchor Status
         const o2DepthNow = -player.pos.y;
         const nearO2Rig = o2StationPos && o2DepthNow >= 7 && o2DepthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
-        // Drifting away from the rig while on O2 auto-reverts to the primary regulator
         if (game.breathingO2 && !nearO2Rig) {
           game.breathingO2 = false;
           showToast('O2 REG OUT OF REACH — BACK ON PRIMARY REGULATOR', 'amber');
@@ -7139,7 +6929,7 @@
         } else if (game.holdingLine) {
           hudEls.anchorState.textContent = '⚓ HOLDING LINE';
           hudEls.anchorState.className = 'text-[11px] font-mono-tech font-bold text-emerald-300';
-          hudEls.anchorHint.textContent = `SPC/C Climb • ${G_KEY} Release`;
+          hudEls.anchorHint.textContent = IS_TOUCH_DEVICE ? `BCD infl/vent climbs • ${G_KEY} Release` : `SPC/C Climb • ${G_KEY} Release`;
           grabHaloMesh.visible = false;
         } else if (game.holdingRock) {
           hudEls.anchorState.textContent = '🪨 HOLDING ROCK';
@@ -7194,7 +6984,6 @@
           hudEls.safetyBox.classList.add('hidden');
         }
 
-        // Perdix Piezo Alerts
         let alarmMsg = null;
         let isCrit = false;
         if (activeGas <= 0) {
@@ -7226,10 +7015,6 @@
           hudEls.alarmBanner.classList.add('hidden');
         }
 
-        // Narcosis / O2-toxicity impairment is NEVER announced on screen: no
-        // banner text, no red frame. The warning is the Perdix piezo beep plus
-        // the TUNNEL / CNS cells flashing on the computer — and the black
-        // circle closing in IS the alarm.
         if (game.impairment > 0.03 && !alarmMsg) {
           audio.playPerdixAlert(game.impairment > 0.4);
         }
@@ -7240,7 +7025,6 @@
       }
 
       // =========================================================================
-      // 13. MAIN ANIMATION LOOP & RESIZE
       // =========================================================================
       let lastTime = performance.now();
 
@@ -7250,7 +7034,6 @@
         lastTime = now;
 
         if (waterSurfaceMesh) {
-          // Gently undulating ocean surface seen from below
           const t = now * 0.0011;
           const wp = waterSurfaceMesh.geometry.attributes.position;
           for (let i = 0; i < wp.count; i++) {
@@ -7261,7 +7044,6 @@
           waterSurfaceMesh.position.y = Math.sin(now * 0.0018) * 0.14;
         }
 
-        // Caustic shimmer: brightness breathing only — pattern stays locked to the seabed
         if (causticsMesh) {
           causticsMesh.material.opacity = causticsMesh.userData.baseOpacity * (0.78 + 0.22 * Math.sin(now * 0.0016));
         }
@@ -7269,7 +7051,6 @@
         if (game.phase === 'playing') {
           updateSimulation(dt);
         } else if (game.phase === 'splash') {
-          // Dramatic slow orbit around the giant floating 3D Megalodon tooth
           const t = now * 0.00035;
           splashToothGroup.visible = true;
           splashToothGroup.rotation.y = t * 1.4;
@@ -7283,7 +7064,6 @@
           camera.lookAt(0, -45, 0);
           camera.rotation.z = 0;
         } else if (game.phase === 'debrief') {
-          // Aerial circling camera over the sunlit dive boat on ocean waves
           const t = now * 0.00028;
           camera.position.set(Math.cos(t) * 34, 24, 4 + Math.sin(t) * 34);
           camera.lookAt(0, 1.5, 4);
@@ -7296,6 +7076,10 @@
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+
+        if (IS_TOUCH_DEVICE && window.innerHeight > window.innerWidth && game.phase === 'playing') {
+          pauseDive();
+        }
       });
 
       window.onload = function () {
