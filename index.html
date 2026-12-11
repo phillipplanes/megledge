@@ -5406,11 +5406,11 @@
           dy = (dy / dist) * maxR;
         }
         stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        /* Expo curve + lower scale: gentle fine control near center,
-           moderate top speed — stops the jittery full-blast deflection */
+        /* Expo curve, directional scale: forward 20% slower than before,
+           reverse + left/right at half for close-quarters ledge work */
         const rawX = dx / maxR, rawY = dy / maxR;
-        stickVec.x = 0.45 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.6);
-        stickVec.y = 0.45 * Math.sign(rawY) * Math.pow(Math.abs(rawY), 1.6);
+        stickVec.x = 0.225 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.6);
+        stickVec.y = (rawY < 0 ? 0.36 : 0.225) * Math.sign(rawY) * Math.pow(Math.abs(rawY), 1.6);
       }
 
       const touchMenuPanel = document.getElementById('touch-utility-panel');
@@ -5559,17 +5559,29 @@
       document.getElementById('btn-reroll').addEventListener('click', rollDiveSite);
       document.getElementById('btn-splash-in').addEventListener('click', () => { tryMobileFullscreen(); startDive(false); });
 
-      /* iOS Safari: the AudioContext gets suspended when the tab backgrounds,
-         the phone locks, or the fullscreen/rotation gate fires — and it never
-         wakes on its own. Resume it on every user interaction while playing. */
+      /* iOS Safari suspends AudioContexts on background/lock and never wakes
+         them; also needs an in-gesture silent buffer to fully unlock. */
+      let audioUnlockedOnce = false;
       const keepAudioAwake = () => {
-        if (audio.ctx && audio.ctx.state === 'suspended' && game.soundOn) {
+        if (!game.soundOn) return;
+        if (audio.ctx && audio.ctx.state !== 'running') {
           const p = audio.ctx.resume();
           if (p && p.catch) p.catch(() => {});
         }
+        if (audio.ctx && audio.ctx.state === 'running' && !audioUnlockedOnce) {
+          audioUnlockedOnce = true;
+          try {
+            /* iOS full unlock: one silent buffer started inside the gesture */
+            const ub = audio.ctx.createBuffer(1, 1, audio.ctx.sampleRate);
+            const us = audio.ctx.createBufferSource();
+            us.buffer = ub;
+            us.connect(audio.ctx.destination);
+            us.start(0);
+          } catch (err) {}
+        }
       };
-      document.addEventListener('touchstart', keepAudioAwake, { passive: true });
       document.addEventListener('touchend', keepAudioAwake, { passive: true });
+      document.addEventListener('touchstart', keepAudioAwake, { passive: true });
       document.addEventListener('click', keepAudioAwake);
 
       const aboutModal = document.getElementById('about-modal');
@@ -6286,9 +6298,7 @@
           const drag = 2.25;
           player.vel.x += (currentVel.x - player.vel.x) * Math.min(1, drag * dt);
           player.vel.z += (currentVel.z - player.vel.z) * Math.min(1, drag * dt);
-          /* Softer vertical damping: an empty BCD now sinks at a realistic
-             ~120 ft/min and a stuffed one rockets up at ~230 ft/min,
-             instead of both floating mushy at half that. */
+          /* Softer vertical damping: empty BCD sinks ~120 ft/min, full ~230 ft/min up */
           player.vel.y += (0 - player.vel.y) * Math.min(1, drag * 0.6 * dt);
 
           player.pos.addScaledVector(player.vel, dt);
@@ -6649,9 +6659,7 @@
           resolveWildlifeCollision(sh, 1.2);
           smoothFaceTowards(sh, lx, ly, lz, dt);
           const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
-          /* Scale the sway by the slerp factor so the slerp's per-frame
-             correction cancels it exactly: bank stays a constant ~4°
-             regardless of frame rate (120Hz phones were twisting the shark). */
+          /* Sway scaled by the slerp factor keeps the bank ~4° at any frame rate */
           const swayK = Math.min(1, dt * 4);
           sh.rotateY(Math.sin(beatT) * -0.045 * swayK);
           sh.rotateZ(Math.sin(sh.userData.angle * 2) * 0.07 * swayK);
