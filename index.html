@@ -269,10 +269,11 @@
         font-size: 1.35rem; font-weight: 900; line-height: 1.05; margin: 0;
         text-shadow: 0 0 6px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,0.9);
       }
-      /* Slim touch controls */
-      body.is-touch .touch-btn { transform: scale(0.85); transform-origin: center; }
-      body.is-touch #touch-stick-zone { width: 6.25rem; height: 6.25rem; opacity: 0.7; }
-      body.is-touch #touch-stick-knob { width: 2.5rem; height: 2.5rem; }
+      /* Slim, vertically centered side columns: button width matches stick */
+      body.is-touch #touch-left-col, body.is-touch #touch-right-col { width: 6.25rem; gap: 0.4rem; }
+      body.is-touch #touch-left-col .touch-btn, body.is-touch #touch-right-col .touch-btn { height: 2.2rem; }
+      body.is-touch #touch-stick-zone, body.is-touch #touch-look-zone { width: 6.25rem; height: 6.25rem; opacity: 0.7; }
+      body.is-touch #touch-stick-knob, body.is-touch #touch-look-knob { width: 2.5rem; height: 2.5rem; }
       /* Center notices: lean but readable (appear only when active) */
       body.is-touch #safety-stop-box { padding: 0.3rem 0.8rem; max-width: 11rem; }
       body.is-touch #safety-stop-timer { font-size: 1rem; }
@@ -683,39 +684,25 @@
       </div>
     </div>
 
-    <!-- Left thumb: BCD inflate/vent sits above the swim stick -->
-    <div style="bottom: calc(8.75rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed flex gap-2">
-      <button data-hold="KeyQ" class="touch-btn w-[4.2rem] h-11 rounded-2xl font-mono-tech text-[11px] font-bold text-emerald-300 flex flex-col items-center justify-center">
-        <span>BCD +</span><span>INFL</span>
-      </button>
-      <button data-hold="KeyZ" class="touch-btn w-[4.2rem] h-11 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex flex-col items-center justify-center">
-        <span>BCD −</span><span>VENT</span>
-      </button>
-    </div>
-
-    <!-- Left stick: swim -->
-    <div id="touch-stick-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/25 border-2 border-cyan-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl">
+    <!-- Left thumb column, vertically centered: INFLATE above swim stick, DEFLATE below -->
+    <div id="touch-left-col" style="top: 50%; left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed w-32 -translate-y-1/2 flex flex-col items-center gap-2">
+      <button data-hold="KeyQ" class="touch-btn w-full h-10 rounded-2xl font-mono-tech text-[11px] font-bold text-emerald-300 flex items-center justify-center">INFLATE</button>
+      <div id="touch-stick-zone" class="w-32 h-32 rounded-full bg-slate-950/25 border-2 border-cyan-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl">
       <div class="text-[9px] font-mono-tech text-cyan-300/60 uppercase tracking-widest pointer-events-none">SWIM</div>
       <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/30 border-2 border-cyan-200/50 shadow-lg pointer-events-none"></div>
-    </div>
-
-    <!-- Right thumb: context ACTION + DPV/BLOW above the look stick -->
-    <div style="bottom: calc(8.75rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed flex flex-col gap-2 items-end">
-      <button id="tbtn-action" class="touch-btn w-[7.6rem] h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-slate-300 flex items-center justify-center">—</button>
-      <div class="flex gap-2">
-        <button data-hold="ShiftLeft" class="touch-btn w-[3.6rem] h-12 rounded-2xl font-mono-tech text-[10px] font-bold text-amber-300 flex flex-col items-center justify-center">
-          <span>⚡</span><span>DPV</span>
-        </button>
-        <button data-hold="KeyR" class="touch-btn w-[3.6rem] h-12 rounded-2xl font-mono-tech text-[10px] font-bold text-amber-200 flex flex-col items-center justify-center">
-          <span>💨</span><span>BLOW</span>
-        </button>
       </div>
+      <button data-hold="KeyZ" class="touch-btn w-full h-10 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex items-center justify-center">DEFLATE</button>
     </div>
 
-    <!-- Right stick: look -->
-    <div id="touch-look-zone" style="bottom: calc(1rem + env(safe-area-inset-bottom)); right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed w-32 h-32 rounded-full bg-slate-950/25 border-2 border-emerald-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl">
-      <div class="text-[9px] font-mono-tech text-emerald-300/60 uppercase tracking-widest pointer-events-none">LOOK</div>
-      <div id="touch-look-knob" class="w-12 h-12 rounded-full bg-emerald-400/30 border-2 border-emerald-200/50 shadow-lg pointer-events-none"></div>
+    <!-- Right thumb column, vertically centered: ACTION + DPV above look stick, BLOW below -->
+    <div id="touch-right-col" style="top: 50%; right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed w-32 -translate-y-1/2 flex flex-col items-center gap-2">
+      <button id="tbtn-action" class="touch-btn w-full h-12 rounded-2xl font-mono-tech text-sm font-extrabold text-slate-300 flex items-center justify-center">—</button>
+      <button data-hold="ShiftLeft" class="touch-btn w-full h-10 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex items-center justify-center">DPV</button>
+      <div id="touch-look-zone" class="w-32 h-32 rounded-full bg-slate-950/25 border-2 border-emerald-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl">
+        <div class="text-[9px] font-mono-tech text-emerald-300/60 uppercase tracking-widest pointer-events-none">LOOK</div>
+        <div id="touch-look-knob" class="w-12 h-12 rounded-full bg-emerald-400/30 border-2 border-emerald-200/50 shadow-lg pointer-events-none"></div>
+      </div>
+      <button data-hold="KeyR" class="touch-btn w-full h-10 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-200 flex items-center justify-center">BLOW</button>
     </div>
   </div>
 
@@ -5331,7 +5318,7 @@
             const dy = t.clientY - lastTouchY;
             lastTouchX = t.clientX;
             lastTouchY = t.clientY;
-            const lookS = 0.0045 * (game.touchSens || 1);
+            const lookS = 0.00315 * (game.touchSens || 1);
             player.yaw -= dx * lookS;
             player.pitch -= dy * lookS;
             player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch));
@@ -5408,8 +5395,9 @@
           dy = (dy / dist) * maxR;
         }
         stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-        stickVec.x = dx / maxR;
-        stickVec.y = dy / maxR;
+        /* 30% lower swim-stick sensitivity */
+        stickVec.x = 0.7 * dx / maxR;
+        stickVec.y = 0.7 * dy / maxR;
       }
 
       const lookZone = document.getElementById('touch-look-zone');
@@ -6022,7 +6010,7 @@
         if (depth >= 50) game.safetyStopArmed = true;
 
         if (lookStickVec.x !== 0 || lookStickVec.y !== 0) {
-          const lookRate = 2.4 * (game.touchSens || 1);
+          const lookRate = 1.68 * (game.touchSens || 1);
           player.yaw -= lookStickVec.x * lookRate * dt;
           player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - lookStickVec.y * lookRate * dt));
         }
