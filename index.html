@@ -254,7 +254,7 @@
           <polygon points="0,0 24,0 60,32 60,44 36,44 0,12" fill="#FFFFFF" />
         </svg>
         <span class="px-3.5 py-1 rounded-full bg-cyan-950/85 border border-cyan-400/40 font-mono-tech text-[10px] sm:text-xs tracking-[0.26em] text-cyan-300 uppercase">
-          Frying Pan Shoals, NC • 28–40 Miles Offshore • Fossil Dive Simulator
+          Frying Pan Shoals, NC • Fossil Dive Simulator
         </span>
         <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-white/20 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
           <rect x="0" y="0" width="60" height="44" fill="#C81E2B" />
@@ -267,7 +267,7 @@
         <!-- Left Column: Apex Oceanic Logo & Announcement -->
         <div class="md:col-span-7 flex flex-col items-center md:items-start text-center md:text-left gap-4">
           <!-- Apex Oceanic Logo (no card background, dark-splash tuned) -->
-          <div class="w-full max-w-[220px] sm:max-w-[260px]">
+          <div class="w-full max-w-[150px] sm:max-w-[175px]">
             <!-- Exact Vector Match of Apex Oceanic Logo -->
             <svg viewBox="0 0 1000 592" class="w-full h-auto block" role="img" aria-label="Apex Oceanic Logo">
               <defs>
@@ -351,11 +351,11 @@
 
           <!-- Required Tagline -->
           <div>
-            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-tight">
               The NC Meg Ledge is brought to you by <span class="text-cyan-400">Apex Oceanic!</span>
             </h1>
-            <p class="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed max-w-lg">
-              Ride a Wrightsville Beach charter 28–40 miles offshore to the Frying Pan Shoals and drop 75–125 feet onto fossil-rubble hardpan ledges — one of the densest <strong class="text-amber-300">Carcharocles megalodon</strong> tooth beds on Earth. Fight Gulf Stream currents, hand-fan or blow sand off buried monster teeth, manage your Shearwater Perdix &amp; Nitrox gas, and board safely at the stern ladder.
+            <p class="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-md">
+              Hunt <strong class="text-amber-300">megalodon</strong> teeth on the fossil ledges of Frying Pan Shoals — 28–40 miles off Wrightsville Beach, NC.
             </p>
           </div>
 
@@ -368,16 +368,17 @@
               Press [ENTER] or Click
             </span>
           </div>
+          <div class="font-mono-tech text-[9px] text-slate-500 tracking-wider w-full sm:w-auto">© 2026 PHILLIP PLANES · NC MEG LEDGE DIVE SIMULATOR</div>
         </div>
 
         <!-- Right Column: Giant Fossilized Megalodon Tooth Centerpiece -->
         <div class="md:col-span-5 flex flex-col items-center justify-center relative py-2">
           <!-- Glowing Underwater Halo behind the Giant Tooth -->
-          <div class="absolute w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none"></div>
-          <div class="absolute w-40 h-40 rounded-full bg-amber-400/15 blur-2xl pointer-events-none translate-y-6"></div>
+          <div class="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none"></div>
+          <div class="absolute w-28 h-28 rounded-full bg-amber-400/15 blur-2xl pointer-events-none translate-y-6"></div>
 
           <!-- Giant Museum-Grade Illustrated Megalodon Tooth SVG -->
-          <svg viewBox="0 0 320 380" class="w-48 sm:w-56 md:w-64 h-auto meg-tooth-float drop-shadow-[0_24px_34px_rgba(0,0,0,0.85)] relative z-10" role="img" aria-label="Giant Fossilized Megalodon Tooth">
+          <svg viewBox="0 0 320 380" class="w-28 sm:w-32 md:w-36 h-auto meg-tooth-float drop-shadow-[0_24px_34px_rgba(0,0,0,0.85)] relative z-10" role="img" aria-label="Giant Fossilized Megalodon Tooth">
             <defs>
               <!-- Porous fossil root gradient -->
               <linearGradient id="megRootGrad" x1="15%" y1="0%" x2="85%" y2="100%">
@@ -448,8 +449,8 @@
           </svg>
 
           <!-- Trophy Measurement Callout Pill -->
-          <div class="mt-2 px-3.5 py-1 rounded-full bg-slate-950/85 border border-amber-400/50 font-mono-tech text-[11px] text-amber-300 font-bold tracking-wider shadow-lg">
-            6.5" NC MEG LEDGE MONSTER
+          <div class="mt-2 px-3 py-0.5 rounded-full bg-slate-950/85 border border-amber-400/50 font-mono-tech text-[10px] text-amber-300 font-bold tracking-wider shadow-lg">
+            6.5" MEG
           </div>
         </div>
       </div>
@@ -881,17 +882,51 @@
 
       <!-- Gear Selection Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
-        <!-- Tank Selection -->
+        <!-- Tank Selection: snap slider + live tank graphic -->
         <div>
-          <h2 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 mb-2">1. Primary Scuba Cylinder</h2>
-          <div id="tank-options" class="grid grid-cols-1 gap-2"></div>
+          <h2 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 mb-2">1. Primary Cylinder</h2>
+          <div class="gear-card rounded-xl p-2.5 border border-slate-700/80 bg-slate-900/70 flex items-center gap-3">
+            <svg id="tank-graphic" viewBox="0 0 40 120" class="w-7 h-[4.5rem] shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" role="img" aria-label="Scuba cylinder">
+              <!-- valve knob & stem -->
+              <rect x="16" y="0" width="8" height="5" rx="1.5" fill="#3f82a6" />
+              <rect x="18" y="5" width="4" height="5" fill="#7c8b96" />
+              <!-- shoulder -->
+              <path id="tank-shoulder" d="M 6,22 Q 6,10 20,10 Q 34,10 34,22 L 34,26 L 6,26 Z" fill="#8e9aa5" />
+              <!-- body (height set by JS per tank size) -->
+              <rect id="tank-body" x="6" y="26" width="28" height="60" rx="2" fill="#8e9aa5" />
+              <rect id="tank-sheen" x="10" y="26" width="4" height="60" fill="#e7edf2" opacity="0.35" />
+              <!-- boot (follows body height) -->
+              <rect id="tank-boot" x="5" y="86" width="30" height="7" rx="3" fill="#1e293b" />
+            </svg>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <span id="tank-snap-label" class="font-mono-tech text-sm font-extrabold text-white">HP Steel 100</span>
+                <span id="tank-snap-spec" class="font-mono-tech text-[10px] text-cyan-300 font-bold">100 cu ft @ 3442 PSI</span>
+              </div>
+              <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
+              <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
+                <span>AL 80</span><span>HP 100</span><span>HP 120</span>
+              </div>
+              <div id="tank-blurb" class="text-[10px] text-slate-400 mt-0.5">Ideal ledge tank — stays negative when empty (less lead).</div>
+            </div>
+          </div>
         </div>
 
         <!-- Gas Mix + Optional Gear -->
         <div class="flex flex-col justify-between gap-3">
           <div>
-            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 mb-2">2. Breathing Gas Mixture</h2>
-            <div id="mix-options" class="grid grid-cols-2 gap-2"></div>
+            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 mb-2">2. Breathing Gas</h2>
+            <div class="gear-card rounded-xl p-2.5 border border-slate-700/80 bg-slate-900/70">
+              <div class="flex items-center justify-between">
+                <span id="mix-snap-label" class="font-mono-tech text-sm font-extrabold text-white">Nitrox EAN32</span>
+                <span id="mix-snap-mod" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">MOD 111 ft</span>
+              </div>
+              <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
+              <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
+                <span>AIR</span><span>EAN28</span><span>EAN32</span><span>EAN36</span>
+              </div>
+              <div id="mix-blurb" class="text-[10px] text-slate-400 mt-0.5">Popular ledge mix — long bottom time inside its MOD.</div>
+            </div>
           </div>
 
           <div>
@@ -902,7 +937,7 @@
                   <strong class="text-xs text-white">🛟 Pony 20 Tank</strong>
                   <span id="opt-pony-badge" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>
                 </div>
-                <div class="text-[10px] text-slate-400 mt-1">20 cu ft redundant bailout air [P]</div>
+                <div class="text-[10px] text-slate-400 mt-1">Bailout air [P]</div>
               </div>
 
               <div id="opt-dpv-card" class="gear-card rounded-xl p-2.5 border border-slate-700/80 bg-slate-900/70">
@@ -910,7 +945,7 @@
                   <strong class="text-xs text-white">🚀 DPV Scooter</strong>
                   <span id="opt-dpv-badge" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>
                 </div>
-                <div class="text-[10px] text-slate-400 mt-1">Cruise [SHIFT] • Reverse blow sand [R]</div>
+                <div class="text-[10px] text-slate-400 mt-1">Cruise [SHIFT] · blow [R]</div>
               </div>
             </div>
           </div>
@@ -950,8 +985,8 @@
 
       <!-- Launch Footer: sticky so SPLASH IN is always visible, no scrolling needed -->
       <div class="sticky bottom-0 z-10 -mx-3.5 sm:-mx-5 px-3.5 sm:px-5 py-2.5 -mb-3.5 sm:-mb-5 border-t border-cyan-500/25 bg-slate-950/95 backdrop-blur-sm rounded-b-3xl flex flex-col sm:flex-row items-center justify-between gap-2.5">
-        <div class="text-xs text-slate-300 leading-relaxed max-w-xl">
-          <strong class="text-cyan-300">Dive Plan:</strong> Meg teeth concentrate in the fossil rubble &amp; gravel along the base of the ledge and in storm-scour pockets. Hand-fan sand away <strong class="text-amber-300">[R]</strong> or use <strong class="text-amber-300">DPV reverse [R]</strong> to blow sand off buried teeth, manage <strong class="text-cyan-300">BCD [Q/Z]</strong>, hold <strong class="text-emerald-300">15' Safety Stop</strong> (grab the <strong class="text-emerald-300">pure O2 rig at 10' with a click/tap</strong> to credit it 2.5× faster), and board at the <strong class="text-cyan-300">stern ladder</strong> for a bonus.
+        <div class="text-[11px] text-slate-400 leading-relaxed max-w-xl">
+          <strong class="text-cyan-300">Dive Plan:</strong> Teeth sit in the rubble along the ledge base — blow sand off buried finds <strong class="text-amber-300">[R]</strong>, hold your <strong class="text-emerald-300">safety stop</strong> at the O₂ rig, board the <strong class="text-cyan-300">stern ladder</strong> for a bonus.
         </div>
         <button id="btn-about" class="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider cursor-pointer transition" title="About this simulator">
           ABOUT
@@ -959,7 +994,6 @@
         <button id="btn-splash-in" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-mono-tech font-extrabold text-sm tracking-wider shadow-[0_0_25px_rgba(56,189,248,0.45)] transition transform hover:scale-[1.02] cursor-pointer whitespace-nowrap">
           SPLASH IN ▼
         </button>
-        <div class="w-full sm:w-auto text-center font-mono-tech text-[10px] text-slate-500 tracking-wider">© 2026 PHILLIP PLANES · NC MEG LEDGE DIVE SIMULATOR</div>
       </div>
     </div>
   </div>
@@ -4178,8 +4212,6 @@
       const elBriefLead = document.getElementById('brief-lead');
       const elBriefLeadRec = document.getElementById('brief-lead-rec');
       const elBriefLeadDesc = document.getElementById('brief-lead-desc');
-      const elTankOptions = document.getElementById('tank-options');
-      const elMixOptions = document.getElementById('mix-options');
 
       const inputBriefDepth = document.getElementById('input-brief-depth');
       const inputBriefCurrent = document.getElementById('input-brief-current');
@@ -4289,45 +4321,28 @@
       });
 
       function renderGearSelectors() {
-        elTankOptions.innerHTML = '';
-        TANKS.forEach((tank) => {
-          const div = document.createElement('div');
-          div.className = `gear-card rounded-xl p-2.5 border border-slate-700/80 bg-slate-900/70 ${game.selectedTank.id === tank.id ? 'selected' : ''}`;
-          div.innerHTML = `
-            <div class="flex items-center justify-between">
-              <strong class="text-xs sm:text-sm text-white">${tank.name}</strong>
-              <span class="font-mono-tech text-xs text-cyan-300 font-bold">${tank.cuft} cu ft @ ${tank.maxPsi} PSI</span>
-            </div>
-            <div class="text-[11px] text-slate-400 mt-0.5">${tank.desc}</div>
-          `;
-          div.addEventListener('click', () => {
-            game.selectedTank = tank;
-            game.leadWeightLbs = recommendedLeadLbs();   // re-trim default lead for the new tank's buoyancy
-            renderGearSelectors();
-            updateBriefingUI();
-          });
-          elTankOptions.appendChild(div);
-        });
+        const tank = game.selectedTank;
+        inputBriefTank.value = TANKS.findIndex(t => t.id === tank.id);
+        document.getElementById('tank-snap-label').textContent = tank.id === 'AL80' ? 'Aluminum 80' : `HP Steel ${Math.round(tank.cuft)}`;
+        document.getElementById('tank-snap-spec').textContent = `${Math.round(tank.cuft)} cu ft @ ${tank.maxPsi} psi`;
+        document.getElementById('tank-blurb').textContent = TANK_BLURBS[tank.id] || '';
+        const bodyH = 30 + tank.cuft * 0.42;
+        const fill = tank.id !== 'AL80' ? '#5a6f81' : '#a3aeb8';
+        const bodyEl = document.getElementById('tank-body');
+        bodyEl.setAttribute('height', bodyH);
+        bodyEl.setAttribute('fill', fill);
+        document.getElementById('tank-shoulder').setAttribute('fill', fill);
+        document.getElementById('tank-sheen').setAttribute('height', bodyH);
+        document.getElementById('tank-boot').setAttribute('y', 26 + bodyH);
 
-        elMixOptions.innerHTML = '';
-        GAS_MIXES.forEach((mix) => {
-          const exceedsMod = game.bottomDepth > mix.mod;
-          const div = document.createElement('div');
-          div.className = `gear-card rounded-xl p-2.5 border ${exceedsMod ? 'border-red-500/50' : 'border-slate-700/80'} bg-slate-900/70 ${game.selectedMix.id === mix.id ? 'selected' : ''}`;
-          div.innerHTML = `
-            <div class="flex items-center justify-between gap-1">
-              <strong class="text-xs text-white">${mix.name}</strong>
-              <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${exceedsMod ? 'bg-red-950 text-red-300 border border-red-500/60' : 'bg-slate-800 text-cyan-300'}">MOD ${mix.mod}'</span>
-            </div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${mix.desc}</div>
-          `;
-          div.addEventListener('click', () => {
-            game.selectedMix = mix;
-            renderGearSelectors();
-            updateBriefingUI();
-          });
-          elMixOptions.appendChild(div);
-        });
+        const mix = game.selectedMix;
+        inputBriefMix.value = GAS_MIXES.findIndex(m => m.id === mix.id);
+        const exceedsMod = game.bottomDepth > mix.mod;
+        document.getElementById('mix-snap-label').textContent = mix.name;
+        const modEl = document.getElementById('mix-snap-mod');
+        modEl.textContent = `MOD ${mix.mod} ft`;
+        modEl.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded font-bold ${exceedsMod ? 'bg-red-950 text-red-300 border border-red-500/60' : 'bg-slate-800 text-cyan-300'}`;
+        document.getElementById('mix-blurb').textContent = mix.desc;
 
         const ponyCard = document.getElementById('opt-pony-card');
         const ponyBadge = document.getElementById('opt-pony-badge');
@@ -4341,6 +4356,22 @@
         dpvBadge.textContent = game.hasDpv ? 'EQUIPPED' : 'OFF';
         dpvBadge.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${game.hasDpv ? 'bg-amber-950 text-amber-300 border border-amber-400/50' : 'bg-slate-800 text-slate-400'}`;
       }
+
+      inputBriefTank.addEventListener('input', () => {
+        const idx = Math.min(TANKS.length - 1, Math.max(0, parseInt(inputBriefTank.value, 10) || 0));
+        game.selectedTank = TANKS[idx];
+        game.leadWeightLbs = recommendedLeadLbs();
+        renderGearSelectors();
+        updateBriefingUI();
+      });
+
+      inputBriefMix.addEventListener('input', () => {
+        const idx = Math.min(GAS_MIXES.length - 1, Math.max(0, parseInt(inputBriefMix.value, 10) || 0));
+        game.selectedMix = GAS_MIXES[idx];
+        renderGearSelectors();
+        updateBriefingUI();
+      });
+
 
       function updateBriefingUI() {
         elBriefDepth.textContent = game.bottomDepth;
