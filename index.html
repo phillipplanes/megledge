@@ -224,43 +224,56 @@
     body.is-touch #briefing-screen .dive-panel { max-height: 100dvh; }
     body.is-touch #brief-controls-card { display: none; }
     /* ================================================================
-       PHONE HUD COMPACT MODE — touch devices on narrow screens only.
-       Very small, very transparent instruments: maximize water view.
+       PHONE HUD SUPER-CONDENSED — touch devices on narrow screens only.
+       Target: ~80% clear water. Only bold critical numbers remain:
+       DEPTH / NDL / PSI + micro teeth counter & anchor state.
+       Desktop/iPad-wide HUD is untouched.
        ================================================================ */
     @media (pointer: coarse) and (max-width: 860px) {
-      body.is-touch #hud-root { padding: 0.2rem; }
-      body.is-touch .dive-panel {
-        background: rgba(4, 12, 22, 0.32);
-        border: 1px solid rgba(56, 189, 248, 0.2);
-        box-shadow: none;
+      body.is-touch #hud-root { padding: 0.25rem; }
+      body.is-touch #hud-root .dive-panel {
+        background: rgba(2, 8, 16, 0.20);
+        border: 1px solid rgba(56, 189, 248, 0.15);
+        box-shadow: none; border-radius: 7px; padding: 0.1rem 0.5rem;
       }
-      /* Top bar: keep teeth count only — hide Largest/Light/HUD/PAD (covered by touch buttons) */
+      /* TOP BAR: teeth pill only — Largest/Light/HUD/PAD & dividers gone
+         (all redundant: light, HUD setup & utilities live in the PAD menu) */
       body.is-touch #hud-root div:has(> #hud-largest-tooth),
       body.is-touch #hud-root div:has(> #hud-light-status),
       body.is-touch #btn-hud-scale,
       body.is-touch #btn-toggle-touch,
-      body.is-touch #hud-root .h-6 { display: none; }
-      body.is-touch #hud-root .dive-panel { padding: 0.15rem 0.55rem; border-radius: 8px; }
-      body.is-touch #hud-root .dive-panel.text-right { min-width: 0; }
-      body.is-touch #hud-anchor-hint { font-size: 8px; }
-      body.is-touch #hud-anchor-state { font-size: 10px; }
-      /* Perdix console: slim housing, 3-cell grid, hide stats */
-      body.is-touch .perdix-housing { padding: 2px; border-width: 1px; box-shadow: none; }
-      body.is-touch .perdix-screen { padding: 3px 5px; border-width: 1px; }
-      body.is-touch #perdix-status-row { font-size: 8px; padding-bottom: 2px; margin-bottom: 2px; }
-      body.is-touch #perdix-compass-ribbon { height: 13px; margin-bottom: 2px; }
-      body.is-touch #perdix-stats-cell { display: none; }
-      body.is-touch #perdix-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.2rem; }
-      body.is-touch #perdix-grid .text-\[8px\] { font-size: 7px; }
-      body.is-touch #hud-depth, body.is-touch #hud-ndl { font-size: 1.05rem; }
-      body.is-touch #hud-psi { font-size: 0.9rem; }
-      /* BCD/biometrics bar: tiny, drop HR/SpO2 and BC profile art */
-      body.is-touch #bcd-bio-row { padding: 0.15rem 0.4rem; font-size: 8px; gap: 0.4rem; flex-wrap: nowrap; }
-      body.is-touch #bcd-bio-row svg, body.is-touch #bcd-bio-row .h-9 { height: 14px; }
-      body.is-touch #bcd-bio-row div:has(> #hud-bpm) { display: none; }
-      body.is-touch #bcd-bio-row > div:first-child { min-width: 0; }
-      body.is-touch #bcd-bio-row > div:nth-child(3) { min-width: 0; }
-      /* Center notices stay readable but lean */
+      body.is-touch #hud-root .h-6,
+      body.is-touch #hud-anchor-hint { display: none; }
+      body.is-touch .dive-panel.text-right { min-width: 0; }
+      body.is-touch #hud-anchor-state { font-size: 9px; line-height: 1.1; }
+      body.is-touch #hud-teeth-count { font-size: 0.9rem; }
+      body.is-touch #hud-root .text-\[9px\] { font-size: 6px; letter-spacing: 0.05em; }
+      /* BOTTOM: bare 3-number strip — DEPTH / NDL / PSI, no console chrome */
+      body.is-touch .perdix-housing { padding: 0; background: transparent; border: none; border-radius: 0; box-shadow: none; }
+      body.is-touch .perdix-screen { padding: 0.15rem 0.35rem; background: transparent; border: none; }
+      body.is-touch #perdix-status-row,
+      body.is-touch #perdix-compass-ribbon,
+      body.is-touch #perdix-stats-cell,
+      body.is-touch #perdix-depth-cell > div:last-child,
+      body.is-touch #perdix-ndl-cell > div:last-child,
+      body.is-touch #perdix-gas-cell > div:first-child,
+      body.is-touch #perdix-grid div:has(> #hud-psi-bar),
+      body.is-touch #bcd-bio-row { display: none; }
+      body.is-touch #perdix-grid { display: flex; justify-content: center; gap: 0.55rem; }
+      body.is-touch #perdix-grid > div {
+        background: rgba(2, 8, 16, 0.20); border: none; border-radius: 6px;
+        padding: 0.12rem 0.5rem;
+      }
+      body.is-touch #perdix-grid .text-\[8px\] { font-size: 6px; margin: 0; }
+      body.is-touch #hud-depth, body.is-touch #hud-ndl, body.is-touch #hud-psi {
+        font-size: 1.35rem; font-weight: 900; line-height: 1.05; margin: 0;
+        text-shadow: 0 0 6px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,0.9);
+      }
+      /* Slim touch controls */
+      body.is-touch .touch-btn { transform: scale(0.85); transform-origin: center; }
+      body.is-touch #touch-stick-zone { width: 6.25rem; height: 6.25rem; opacity: 0.7; }
+      body.is-touch #touch-stick-knob { width: 2.5rem; height: 2.5rem; }
+      /* Center notices: lean but readable (appear only when active) */
       body.is-touch #safety-stop-box { padding: 0.3rem 0.8rem; max-width: 11rem; }
       body.is-touch #safety-stop-timer { font-size: 1rem; }
       body.is-touch #hud-toast, body.is-touch #hud-alarm-banner { font-size: 10px; padding: 0.15rem 0.5rem; }
