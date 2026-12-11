@@ -101,13 +101,13 @@
       backdrop-filter: blur(8px);
     }
 
-    /* Bright glassy card for the opening splash — the animated ocean scene
-       stays visible through the translucent white */
+    /* Semi-transparent dark glass card for the opening splash — the animated
+       ocean scene stays visible through the panel */
     .splash-panel {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.93), rgba(240, 248, 253, 0.88));
-      border: 1px solid rgba(8, 145, 178, 0.38);
-      box-shadow: 0 12px 32px rgba(3, 42, 60, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(3px);
+      background: linear-gradient(160deg, rgba(9, 20, 34, 0.80), rgba(2, 8, 20, 0.74));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+      backdrop-filter: blur(7px);
     }
 
     .oled-cyan   { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.45); }
@@ -196,8 +196,8 @@
 
     /* Opening Splash Screen Animations */
     @keyframes megFloat {
-      0%, 100% { transform: translateY(0px) rotate(-3deg); }
-      50% { transform: translateY(-10px) rotate(2deg); }
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(1deg); }
     }
     .meg-tooth-float {
       animation: megFloat 4.6s ease-in-out infinite;
@@ -262,7 +262,7 @@
           <rect x="0" y="0" width="60" height="44" fill="#C81E2B" />
           <polygon points="0,0 24,0 60,32 60,44 36,44 0,12" fill="#FFFFFF" />
         </svg>
-        <span class="px-3.5 py-1 rounded-full bg-white/70 border border-cyan-500/50 font-mono-tech text-[10px] sm:text-xs tracking-[0.26em] text-cyan-800 uppercase">
+        <span class="px-3.5 py-1 rounded-full bg-slate-950/70 border border-cyan-400/40 font-mono-tech text-[10px] sm:text-xs tracking-[0.26em] text-cyan-300 uppercase">
           Frying Pan Shoals, NC • Fossil Dive Simulator
         </span>
         <svg viewBox="0 0 60 44" class="w-9 h-auto sm:w-10 rounded-[3px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-slate-400/60 shrink-0" role="img" aria-label="Diver Down Scuba Flag">
@@ -360,30 +360,35 @@
 
           <!-- Required Tagline -->
           <div>
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">
-              The NC Meg Ledge is brought to you by <span class="text-cyan-700">Apex Oceanic!</span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-100 leading-tight">
+              The NC Meg Ledge is brought to you by <span class="text-cyan-300">Apex Oceanic!</span>
             </h1>
-            <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed max-w-md">
-              Hunt <strong class="text-amber-600">megalodon</strong> teeth on the fossil ledges of Frying Pan Shoals — 28–40 miles off Wrightsville Beach, NC.
+            <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed max-w-md">
+              Hunt <strong class="text-amber-300">megalodon</strong> teeth on the fossil ledges of Frying Pan Shoals — 28–40 miles off Wrightsville Beach, NC.
             </p>
           </div>
 
           <!-- Launch CTA -->
           <div class="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-3 pt-1">
-            <button id="btn-enter-briefing" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-slate-950 font-mono-tech font-extrabold text-sm sm:text-base tracking-wider shadow-[0_0_30px_rgba(56,189,248,0.5)] transition transform hover:scale-[1.03] cursor-pointer">
-              PREPARE FOR DIVE →
+            <button id="btn-enter-briefing" class="relative w-full sm:w-auto px-9 py-4 rounded-xl ring-2 ring-slate-100/90 font-extrabold text-base sm:text-lg tracking-[0.14em] text-white transition transform hover:scale-[1.04] hover:brightness-110 active:scale-[0.99] cursor-pointer whitespace-nowrap select-none"
+                  style="background:
+                    linear-gradient(to top right, rgba(255,255,255,0) 40%, #ffffff 40%, #ffffff 60%, rgba(255,255,255,0) 60%),
+                    linear-gradient(160deg, #e82536 0%, #b31623 55%, #d91f2e 100%);
+                    box-shadow: 0 0 26px rgba(200, 30, 43, 0.5), 0 8px 18px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(255, 255, 255, 0.38), inset 0 -3px 7px rgba(0, 0, 0, 0.32);
+                    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.9);">
+              GO&nbsp;DIVE!
             </button>
-            <span class="text-[10px] font-mono-tech text-cyan-700/80 uppercase tracking-wider">
+            <span class="text-[10px] font-mono-tech text-cyan-300/70 uppercase tracking-wider">
               Press [ENTER] or Click
             </span>
           </div>
-          <div class="font-mono-tech text-[9px] text-slate-500 tracking-wider w-full sm:w-auto">© 2026 PHILLIP PLANES · NC MEG LEDGE DIVE SIMULATOR</div>
+          <div class="font-mono-tech text-[9px] text-slate-400/80 tracking-wider w-full sm:w-auto">© 2026 PHILLIP PLANES · NC MEG LEDGE DIVE SIMULATOR</div>
         </div>
       </div>
 
-      <!-- Fossil tooth accent tucked into the card corner -->
-      <div class="absolute right-2 bottom-1 pointer-events-none">
-          <svg viewBox="0 0 320 380" class="w-20 sm:w-24 h-auto meg-tooth-float drop-shadow-[0_14px_22px_rgba(0,0,0,0.75)] rotate-[9deg]" role="img" aria-label="Fossilized Megalodon Tooth">
+      <!-- Fossil tooth accent, in normal flow so nothing overlaps -->
+      <div class="my-1">
+          <svg viewBox="0 0 320 380" class="w-16 sm:w-20 h-auto meg-tooth-float drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)] rotate-[6deg]" role="img" aria-label="Fossilized Megalodon Tooth">
             <defs>
               <!-- Porous fossil root gradient -->
               <linearGradient id="megRootGrad" x1="15%" y1="0%" x2="85%" y2="100%">
