@@ -1971,6 +1971,9 @@
         narcosis: 0,
         impairment: 0,
         co2Blackout: 0,
+        dcsHit: false,
+        dcsSeverity: 0,
+        dcsRolled: false,
         turnPsi: 1500,
         turnBlown: false,
         bcdGasVol: 0.45,
@@ -4468,6 +4471,9 @@
         game.sacRate = 0.55;
         game.impairment = 0;
         game.co2Blackout = 0;
+        game.dcsHit = false;
+        game.dcsSeverity = 0;
+        game.dcsRolled = false;
         game.bloodO2 = 99;
         game.co2Buildup = 0;
         game.nitrogenLoad = game.residualNitrogenLoad;
@@ -4718,6 +4724,7 @@
         else {
           if (!stopOk) score -= 25;
           if (game.ndlViolated) score -= 25;
+          if (game.dcsHit) score -= 30;
           if (!ascentSafe) score -= 15;
           if (!reserveSafe) score -= 15;
           if (game.ppo2Violated) score -= 20;
@@ -4753,6 +4760,14 @@
           tagEl.textContent = 'INCIDENT — NARCOSIS BLACKOUT AT DEPTH';
           tagEl.className = 'text-xs font-mono-tech tracking-widest text-red-400 uppercase';
           titleEl.textContent = 'NARCOSIS UNCONSCIOUSNESS';
+        } else if (game.incidentCause === 'DCS_UNCONSCIOUS') {
+          tagEl.textContent = 'INCIDENT — DECOMPRESSION SICKNESS: UNCONSCIOUS';
+          tagEl.className = 'text-xs font-mono-tech tracking-widest text-red-400 uppercase';
+          titleEl.textContent = 'BENT ON ASCENT';
+        } else if (game.dcsHit) {
+          tagEl.textContent = 'INCIDENT — DECOMPRESSION SICKNESS: YOU GOT BENT';
+          tagEl.className = 'text-xs font-mono-tech tracking-widest text-amber-400 uppercase';
+          titleEl.textContent = `DIVE #${game.diveNumber} LOG & FOSSIL HAUL`;
         } else {
           tagEl.textContent = game.boardedAtLadder
             ? `DIVE #${game.diveNumber} COMPLETE — BOARDED AT STERN LADDER (+$${ladderBonus} BONUS!)`
@@ -4779,6 +4794,7 @@
         const checks = [
           { ok: stopOk, label: '15 ft Safety Stop', detail: stopOk ? 'PASS' : 'MISSED' },
           { ok: !game.ndlViolated, label: 'No-Decompression Limit', detail: !game.ndlViolated ? 'RESPECTED' : 'EXCEEDED' },
+          { ok: !game.dcsHit, label: 'Decompression Sickness', detail: !game.dcsHit ? 'NO BENDS' : 'BENT — SYMPTOMS' },
           { ok: ascentSafe, label: 'Controlled Ascent Rate', detail: ascentSafe ? 'SAFE' : 'FAST ASCENT' },
           { ok: reserveSafe, label: 'Minimum Reserve (≥ 500 PSI)', detail: `${Math.round(game.psi)} PSI` },
           { ok: !game.ppo2Violated, label: 'PPO2 Safe Window (≤ 1.60)', detail: !game.ppo2Violated ? 'SAFE' : 'TOXIC' },
@@ -5413,14 +5429,13 @@
         }
       }
 
-      // Impairment level (0..1): how close deep narcosis / CNS O2 toxicity are
-      // to closing the diver's vision in from the periphery. Narcosis starts
-      // squeezing the visual field past EAD ~95 ft (0.45); CNS clock past 70%.
-      function impairmentLevel(narc, cns) {
-        return Math.min(1, Math.max(
-          Math.max(0, (narc - 0.45) / 0.55),
-          Math.max(0, (cns - 70) / 30)
-        ));
+      // Visual impairment (0..1): tunnel vision is a real prodrome of CNS
+      // oxygen toxicity (with tinnitus, nausea, twitching) — the field closes
+      // as the CNS clock runs from 80% toward the seizure at 100%.
+      // Narcosis is deliberately NOT here: it clouds judgment and balance
+      // (see the camera sway), it does not tunnel your vision or knock you out.
+      function cnsImpairment(cns) {
+        return Math.min(1, Math.max(0, (cns - 80) / 20));
       }
 
       let toastTimeout = null;
@@ -6031,9 +6046,9 @@
         const exertRate = targetExertion > game.exertion ? 0.65 : 0.85;
         game.exertion += (targetExertion - game.exertion) * Math.min(1, dt * exertRate);
 
-        // Stress gasping: narcosis / O2 toxicity spike breathing, burning gas faster
+        // Stress gasping: O2 toxicity prodrome / DCS hit spike breathing, burning gas faster
         game.sacRate = 0.48 + (game.exertion / 100) * 1.45
-          + impairmentLevel(game.narcosis, game.o2Toxicity) * 0.75;
+          + game.impairment * 0.75;
         const heartRate = Math.round(62 + (game.exertion / 100) * 92);
 
         if (game.exertion > 84) {
@@ -6114,14 +6129,39 @@
           return;
         }
 
-        // --- IMPAIRMENT: the visual field collapses to a black circle that
-        // closes in from the periphery. The dive keeps running until the
-        // circle has fully closed; the Perdix alarm banner is the only warning ---
-        game.impairment = impairmentLevel(narcosis, game.o2Toxicity);
+        // --- DECOMPRESSION SICKNESS: rolled once when the diver first
+        // arrives shallow after a deep dive. Blown stops, missed safety
+        // stop, fast ascents and repetitive-dive residual nitrogen all
+        // raise the odds; a completed safety stop lowers them. Bubbles come
+        // out of solution on ascent — that's when symptoms hit, near the surface.
+        if (!game.dcsRolled && game.maxDepth > 25 && depth < 25) {
+          game.dcsRolled = true;
+          let bendRisk = 0;
+          if (game.ndlViolated) bendRisk += 0.35;
+          if (game.nitrogenLoad > 1.15) bendRisk += 0.20;
+          if (game.fastAscentViolations > 1.5) bendRisk += 0.20;
+          if (game.safetyStopArmed && !game.safetyStopDone) bendRisk += 0.15;
+          if (game.residualNitrogenLoad > 0.4) bendRisk += 0.10;
+          if (game.safetyStopDone) bendRisk -= 0.15;
+          if (bendRisk > 0 && Math.random() < bendRisk) {
+            game.dcsHit = true;
+            audio.playPerdixAlert(true);
+          }
+        }
+        // A bent diver's neuro symptoms creep in while shallow: the vignette
+        // closes in near the surface
+        if (game.dcsHit) {
+          game.dcsSeverity = Math.min(1, game.dcsSeverity + dt * (depth < 30 ? 0.022 : 0.004));
+        }
+
+        // --- TUNNEL VISION: CNS O2 toxicity prodrome + DCS hit. The dive
+        // keeps running until the circle has fully closed; the only warnings
+        // are the computer's flashing cells and the piezo beep ---
+        game.impairment = Math.max(cnsImpairment(game.o2Toxicity), game.dcsSeverity);
         if (game.impairment >= 1.0) {
           hudEls.blackout.style.background = 'radial-gradient(circle at center, #000 100%)';
           hudEls.blackout.style.opacity = '1';
-          endDive('NARCOSIS_BLACKOUT', false);
+          endDive(game.dcsSeverity >= 1 ? 'DCS_UNCONSCIOUS' : 'NARCOSIS_BLACKOUT', false);
           return;
         }
         if (game.impairment > 0.01) {
@@ -6709,10 +6749,7 @@
         hudEls.cns.className = game.o2Toxicity > 70 ? 'oled-red' : (game.o2Toxicity > 40 ? 'oled-amber' : 'oled-green');
 
         hudEls.end.textContent = Math.round(ead);
-        if (game.impairment > 0.03 && game.o2Toxicity < 70) {
-          hudEls.nar.textContent = 'TUNNEL';
-          hudEls.nar.className = 'oled-red blink-fast';
-        } else if (narcosis >= 0.45) {
+        if (narcosis >= 0.45) {
           hudEls.nar.textContent = 'HEAVY';
           hudEls.nar.className = 'oled-red blink-fast';
         } else if (narcosis >= 0.18) {
