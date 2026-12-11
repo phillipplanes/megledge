@@ -806,6 +806,39 @@
         </div>
       </div>
 
+      <!-- Water Temp, Exposure Suit & Lead Weighting -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+        <!-- Water temp + auto-selected wetsuit -->
+        <div class="bg-slate-950/80 rounded-2xl p-3 border border-cyan-500/30 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Water Temp &amp; Exposure Suit</span>
+            <span class="text-[9px] font-mono-tech text-slate-400">AUTO SUIT</span>
+          </div>
+          <div class="font-mono-tech text-2xl font-extrabold text-white mt-0.5">
+            <span id="brief-temp-bottom">62</span> <span class="text-sm text-cyan-400">°F bottom</span>
+            <span id="brief-temp-surface" class="ml-2 text-sm text-slate-400">72°F surface</span>
+          </div>
+          <div class="mt-1">
+            <span id="brief-suit-name" class="font-mono-tech text-xs font-extrabold text-emerald-300">5mm full</span>
+            <span class="text-[10px] text-slate-500"> — picked for the bottom temp</span>
+          </div>
+          <div id="brief-suit-desc" class="text-[10px] text-slate-400 mt-0.5 leading-snug">Mid-season suit — hood recommended below 70°F.</div>
+        </div>
+
+        <!-- Lead weight -->
+        <div class="bg-slate-950/80 rounded-2xl p-3 border border-cyan-500/30 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Dive Lead Weight</span>
+            <span id="brief-lead-rec" class="text-[9px] font-mono-tech text-slate-400">DEFAULT 12 lb</span>
+          </div>
+          <div class="font-mono-tech text-2xl font-extrabold text-white mt-0.5">
+            <span id="brief-lead">12</span> <span class="text-sm text-cyan-400">lb</span>
+          </div>
+          <input id="input-brief-lead" type="range" min="0" max="30" step="1" value="12" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
+          <div id="brief-lead-desc" class="text-[10px] text-slate-400 mt-0.5">Trimmed neutral at the surface with a full tank — add lead to dig through surge, shed it to float your fossils.</div>
+        </div>
+      </div>
+
       <!-- NDL & MOD Live Bar -->
       <div class="bg-slate-950/75 rounded-xl px-3.5 py-1.5 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-2 mb-3 font-mono-tech text-xs">
         <div>Est. Bottom NDL: <strong id="brief-ndl" class="text-emerald-300 text-sm">22</strong> <span class="text-emerald-400/80">min</span></div>
@@ -1122,9 +1155,9 @@
       // 1. DIVE GEAR, VISIBILITY PROFILES & PHYSIOLOGY TABLES
       // =========================================================================
       const TANKS = [
-        { id: 'AL80',  name: 'Aluminum 80 (AL80)', cuft: 77.4,  maxPsi: 3000, desc: 'Standard aluminum cylinder — lighter trim, shorter bottom reserve.' },
-        { id: 'HP100', name: 'Steel 100 (HP100)',  cuft: 100.0, maxPsi: 3442, desc: 'High-pressure steel — ideal balance for 80–120 ft fossil ledges.' },
-        { id: 'HP120', name: 'Steel 120 (HP120)',  cuft: 120.0, maxPsi: 3442, desc: 'Heavy expedition steel — maximum bottom gas in stiff current.' }
+        { id: 'AL80',  name: 'Aluminum 80 (AL80)', cuft: 77.4,  maxPsi: 3000, buoyEmpty: 4.4, desc: 'Standard aluminum cylinder — lighter trim, shorter bottom reserve. Swings ~6 lb buoyant as it empties.' },
+        { id: 'HP100', name: 'Steel 100 (HP100)',  cuft: 100.0, maxPsi: 3442, buoyEmpty: -1.0, desc: 'High-pressure steel — ideal balance for 80–120 ft fossil ledges. Stays negative empty: less lead needed.' },
+        { id: 'HP120', name: 'Steel 120 (HP120)',  cuft: 120.0, maxPsi: 3442, buoyEmpty: -2.0, desc: 'Heavy expedition steel — maximum bottom gas in stiff current. Sinks even when empty.' }
       ];
 
       const GAS_MIXES = [
@@ -1210,6 +1243,27 @@
           visIds: ['CLEAR_ALL', 'MURKY_TOP_CLEAR_BOT', 'MODERATE_LAYERED', 'MURKY_ALL', 'CLEAR_TOP_BLACKOUT_BOT', 'BLACKOUT_ALL']
         }
       };
+
+      // Exposure suits auto-selected off the coldest water the diver will see
+      // (bottom temp). liftLbs = approximate surface buoyancy of the full suit.
+      const SUITS = [
+        { mil: 2, name: '3mm shorty',  minTempF: 78, liftLbs: 6,  desc: 'Warm Gulf Stream bathwater — skin coverage only.' },
+        { mil: 3, name: '3mm full',    minTempF: 72, liftLbs: 9,  desc: 'Light fullsuit, fine above the thermocline.' },
+        { mil: 5, name: '5mm full',    minTempF: 64, liftLbs: 15, desc: 'Mid-season suit — hood recommended below 70°F.' },
+        { mil: 7, name: '7mm semi-dry',minTempF: 0,  liftLbs: 21, desc: 'Winter ledges — hood, gloves & sealed wrist seals.' }
+      ];
+      const AIR_LB_PER_CUFT = 0.0807;     // weight of 1 cu ft of air
+      const DIVER_FIXED_BUOY_LBS = 2.0;   // body + lungs + regs/fins/light, net slightly positive
+      const TOOTH_LB_PER_IN = 0.18;       // fossil weight per inch of tooth
+      const LOBSTER_LBS = 1.5;            // bagged spiny lobster
+
+      function recommendSuit(tempF) { return SUITS.find(s => tempF >= s.minTempF) || SUITS[SUITS.length - 1]; }
+      // Tank buoyancy when full (empty buoyancy minus the weight of the gas charge)
+      function tankBuoyFullLbs(tank) { return tank.buoyEmpty - tank.cuft * AIR_LB_PER_CUFT; }
+      // Lead that trims the diver neutral at the surface, full tank, empty BCD
+      function recommendedLeadLbs() {
+        return Math.max(2, Math.round(game.suit.liftLbs + tankBuoyFullLbs(game.selectedTank) + DIVER_FIXED_BUOY_LBS));
+      }
 
       // Real-world flavored NC "Meg Ledge" sites off Wrightsville Beach / Frying Pan Shoals
       const DIVE_SITES = [
@@ -2028,6 +2082,9 @@
       const game = {
         phase: 'splash',
         difficulty: (typeof localStorage !== 'undefined' && ['beginner','intermediate','advanced'].includes(localStorage.getItem('megledge-difficulty'))) ? localStorage.getItem('megledge-difficulty') : 'intermediate',
+        surfaceTempF: 72, bottomTempF: 62,
+        suit: SUITS[1],
+        leadWeightLbs: 12,
         bottomDepth: 98,
         currentKnots: 0.6,
         currentDirDeg: 45,
@@ -4279,6 +4336,13 @@
       const elBriefNdl = document.getElementById('brief-ndl');
       const elBriefModStatus = document.getElementById('brief-mod-status');
       const elBriefModWarning = document.getElementById('brief-mod-warning');
+      const elBriefTempBottom = document.getElementById('brief-temp-bottom');
+      const elBriefTempSurface = document.getElementById('brief-temp-surface');
+      const elBriefSuitName = document.getElementById('brief-suit-name');
+      const elBriefSuitDesc = document.getElementById('brief-suit-desc');
+      const elBriefLead = document.getElementById('brief-lead');
+      const elBriefLeadRec = document.getElementById('brief-lead-rec');
+      const elBriefLeadDesc = document.getElementById('brief-lead-desc');
       const elTankOptions = document.getElementById('tank-options');
       const elMixOptions = document.getElementById('mix-options');
 
@@ -4351,6 +4415,13 @@
         const visPool = VIS_PROFILES.filter(v => d.visIds.includes(v.id));
         game.visProfile = visPool[Math.floor(Math.random() * visPool.length)];
 
+        // Water column: seasonal Gulf Stream surface temp with a thermocline
+        // drop toward the bottom. The suit is then auto-picked off the bottom temp.
+        game.surfaceTempF = Math.round(66 + Math.random() * 14);          // 66–80°F surface
+        game.bottomTempF = Math.max(58, game.surfaceTempF - Math.round(6 + Math.random() * 9)); // 6–15°F drop
+        game.suit = recommendSuit(game.bottomTempF);
+        game.leadWeightLbs = recommendedLeadLbs();                          // default trim for this suit + tank
+
         inputBriefDepth.value = game.bottomDepth;
         inputBriefCurrent.value = game.currentKnots;
         selectBriefDir.value = String(game.currentDirDeg);
@@ -4380,6 +4451,12 @@
         updateBriefingUI();
       });
 
+      const inputBriefLead = document.getElementById('input-brief-lead');
+      inputBriefLead.addEventListener('input', () => {
+        game.leadWeightLbs = Math.round(parseFloat(inputBriefLead.value) || 0);
+        updateBriefingUI();
+      });
+
       function renderGearSelectors() {
         elTankOptions.innerHTML = '';
         TANKS.forEach((tank) => {
@@ -4394,6 +4471,7 @@
           `;
           div.addEventListener('click', () => {
             game.selectedTank = tank;
+            game.leadWeightLbs = recommendedLeadLbs();   // re-trim default lead for the new tank's buoyancy
             renderGearSelectors();
             updateBriefingUI();
           });
@@ -4445,6 +4523,19 @@
 
         elBriefVisRange.textContent = game.visProfile.rangeLabel;
         elBriefVisDesc.textContent = game.visProfile.desc;
+
+        // Water temp column, auto suit & lead weighting
+        elBriefTempBottom.textContent = game.bottomTempF;
+        elBriefTempSurface.textContent = `${game.surfaceTempF}°F surface`;
+        elBriefSuitName.textContent = game.suit.name;
+        elBriefSuitDesc.textContent = game.suit.desc;
+        elBriefLead.textContent = game.leadWeightLbs;
+        inputBriefLead.value = game.leadWeightLbs;
+        elBriefLeadRec.textContent = `DEFAULT ${recommendedLeadLbs()} lb`;
+        const leadDelta = game.leadWeightLbs - recommendedLeadLbs();
+        if (leadDelta <= -4) elBriefLeadDesc.textContent = 'Underweighted — expect a slow descent and a fight to stay down against the suit.';
+        else if (leadDelta >= 4) elBriefLeadDesc.textContent = 'Heavy rig — BCD must carry the extra lead; vent slow on ascent or you\'ll rocket.';
+        else elBriefLeadDesc.textContent = 'Trimmed neutral at the surface with a full tank — adjust if you like digging or floating.';
 
         const ead = computeEAD(game.bottomDepth, game.selectedMix.fO2);
         elBriefNdl.textContent = Math.round(getNDLForEAD(ead));
@@ -5848,7 +5939,10 @@
         if (depth > game.maxDepth) game.maxDepth = depth;
         if (depth >= 50) game.safetyStopArmed = true;
 
-        const waterTempF = Math.round(77 - Math.min(1.0, depth / 115) * 14);
+        // Thermocline: surface temp down to 30 ft, linear blend to the bottom temp at 85 ft
+        const waterTempF = depth <= 30 ? game.surfaceTempF
+          : depth >= 85 ? game.bottomTempF
+          : Math.round(game.surfaceTempF + (game.bottomTempF - game.surfaceTempF) * ((depth - 30) / 55));
         const anchorPt = getAnchorLinePointAtY(player.pos.y);
         const distToLine = Math.hypot(anchorPt.x - player.pos.x, anchorPt.z - player.pos.z);
         game.nearLine = distToLine <= 9.0;
@@ -5927,10 +6021,20 @@
         // Actual physical bladder volume at current ambient pressure (Boyle's Law: V = n / P)
         game.bcdGasVol = Math.max(0, Math.min(maxBladderVol, game.bcdSurfaceMoles / ata));
 
-        // Wetsuit neoprene compression + BCD displacement
-        const suitCompressionLbs = (1.0 - 1.0 / ata) * 5.2;
+        // Wetsuit neoprene compression (Boyle's law, scaled by suit thickness) + BCD displacement
+        const suitLiftLbs = game.suit.liftLbs / ata;
         const bcdLiftLbs = (game.bcdGasVol - 0.45) * 26.0;
-        game.netBuoyancyLbs = bcdLiftLbs - suitCompressionLbs;
+        // Tank buoyancy: every cu ft of air burned makes the rig that much lighter
+        // (AL80 swings ~+6 lb over the fill; steels stay negative)
+        const tank = game.selectedTank;
+        const tankBuoyLbs = tank.buoyEmpty + (1 - game.psi / tank.maxPsi) * tank.cuft * AIR_LB_PER_CUFT;
+        // Mounted pony bottle (20 cu ft AL): ~neutral full, floats as it drains
+        const ponyBuoyLbs = game.hasPony ? (1.5 - (game.ponyPsi / 3000) * 1.6) : 0;
+        // Bag fills with fossils & lobsters: dead weight that grows as you collect
+        const collectedLbs = game.collectedTeeth.reduce((s, th) => s + TOOTH_LB_PER_IN * (th.sizeInches || 4), 0)
+                           + game.lobsterBag.length * LOBSTER_LBS;
+        game.netBuoyancyLbs = bcdLiftLbs + suitLiftLbs + tankBuoyLbs + ponyBuoyLbs
+                            + DIVER_FIXED_BUOY_LBS + collectedLbs - game.leadWeightLbs;
 
         // --- SWIMMING, DPV FORWARD & DPV REVERSE SAND-BLOWING ---
         const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
@@ -6889,7 +6993,7 @@
         // --- UPDATE COMPACT PERDIX OLED & BCD DISPLAYS ---
         hudEls.depth.textContent = depth.toFixed(1);
         hudEls.maxDepth.textContent = Math.round(game.maxDepth);
-        hudEls.temp.textContent = `${waterTempF}°F`;
+        hudEls.temp.textContent = `${waterTempF}°F · ${game.suit.mil}mm`;
         hudEls.diveTime.textContent = formatTime(game.diveTimeSec);
 
         if (game.nitrogenLoad >= 1.0) {
