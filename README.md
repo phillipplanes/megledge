@@ -6,7 +6,7 @@ A single-file Three.js scuba & megalodon-tooth hunting simulator set on the Fryi
 
 ## Repo layout
 
-- `megledge.html` — **the current game build.** Committed here after every revision so sandbox wipes can't lose work again. (Pending: latest build ~v50 to be committed once re-uploaded.)
+- `index.html` — **the current game build.** Named `index.html` so a clone of this repo can be served directly by a web host / GitHub Pages. Committed after every revision so sandbox wipes can't lose work again.
 - `baseline-pre-glb.html` — archival snapshot of the last version before the embedded 3D models were added.
 - `assets/*.b64` — source GLB model uploads (shark, bait fish, yellowtail school fish, barracuda), base64-encoded.
 
