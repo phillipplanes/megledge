@@ -223,6 +223,46 @@
     body.is-touch #briefing-screen { padding: 0.375rem; }
     body.is-touch #briefing-screen .dive-panel { max-height: 100dvh; }
     body.is-touch #brief-controls-card { display: none; }
+    /* ================================================================
+       PHONE HUD COMPACT MODE — touch devices on narrow screens only.
+       Very small, very transparent instruments: maximize water view.
+       ================================================================ */
+    @media (pointer: coarse) and (max-width: 860px) {
+      body.is-touch #hud-root { padding: 0.2rem; }
+      body.is-touch .dive-panel {
+        background: rgba(4, 12, 22, 0.32);
+        border: 1px solid rgba(56, 189, 248, 0.2);
+        box-shadow: none;
+      }
+      /* Top bar: keep teeth count only */
+      body.is-touch .dive-panel div:has(> #hud-largest-tooth),
+      body.is-touch .dive-panel div:has(> #hud-largest-tooth) ~ .h-6,
+      body.is-touch .dive-panel .h-6:has(+ div:has(> #hud-largest-tooth)),
+      body.is-touch #btn-hud-scale { display: none; }
+      body.is-touch #hud-anchor-hint { font-size: 8px; }
+      body.is-touch #hud-anchor-state { font-size: 10px; }
+      /* Perdix console: slim housing, 3-cell grid, hide stats */
+      body.is-touch .perdix-housing { padding: 2px; border-width: 1px; box-shadow: none; }
+      body.is-touch .perdix-screen { padding: 3px 5px; border-width: 1px; }
+      body.is-touch #perdix-status-row { font-size: 8px; padding-bottom: 2px; margin-bottom: 2px; }
+      body.is-touch #perdix-compass-ribbon { height: 13px; margin-bottom: 2px; }
+      body.is-touch #perdix-stats-cell { display: none; }
+      body.is-touch #perdix-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.2rem; }
+      body.is-touch #perdix-grid .text-\[8px\] { font-size: 7px; }
+      body.is-touch #hud-depth, body.is-touch #hud-ndl { font-size: 1.05rem; }
+      body.is-touch #hud-psi { font-size: 0.9rem; }
+      /* BCD/biometrics bar: tiny, drop HR/SpO2 and BC profile art */
+      body.is-touch #bcd-bio-row { padding: 0.15rem 0.4rem; font-size: 8px; gap: 0.4rem; flex-wrap: nowrap; }
+      body.is-touch #bcd-bio-row svg, body.is-touch #bcd-bio-row .h-9 { height: 14px; }
+      body.is-touch #bcd-bio-row div:has(> #hud-bpm) { display: none; }
+      body.is-touch #bcd-bio-row > div:first-child { min-width: 0; }
+      body.is-touch #bcd-bio-row > div:nth-child(3) { min-width: 0; }
+      /* Center notices stay readable but lean */
+      body.is-touch #safety-stop-box { padding: 0.3rem 0.8rem; max-width: 11rem; }
+      body.is-touch #safety-stop-timer { font-size: 1rem; }
+      body.is-touch #hud-toast, body.is-touch #hud-alarm-banner { font-size: 10px; padding: 0.15rem 0.5rem; }
+      body.is-touch #gas-switch-popup { font-size: 10px; padding: 0.25rem 0.7rem; }
+    }
     /* Compact the briefing on short landscape phones: tighter panel, smaller text */
     @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
       body.is-touch #briefing-screen .dive-panel { padding: 0.6rem; font-size: 90%; }
