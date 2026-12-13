@@ -1,4 +1,0 @@
-# Block direct web access to the feedback log
-<FilesMatch "feedback-data\.jsonl$">
-  Require all denied
-</FilesMatch>
