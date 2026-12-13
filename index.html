@@ -1154,6 +1154,19 @@
           ⚠️ Short surface interval! Elevated residual nitrogen will significantly shorten your No-Decompression Limit on Dive #2.
         </div>
 
+        <!-- DIVER FEEDBACK PANEL -->
+        <div class="mb-3 px-3 py-2.5 rounded-xl bg-slate-950/70 border border-cyan-500/25">
+          <div class="flex items-center gap-2 mb-1.5">
+            <input id="fb-is-diver" type="checkbox" class="w-3.5 h-3.5 accent-cyan-400 cursor-pointer" />
+            <label for="fb-is-diver" class="font-mono-tech text-[11px] font-bold text-cyan-200 cursor-pointer select-none">I'M A CERTIFIED SCUBA DIVER</label>
+          </div>
+          <textarea id="fb-text" rows="2" placeholder="DIVE FEEDBACK — what felt realistic, what felt off, and what would make it more fun? Your notes shape the next dive." class="w-full rounded-lg bg-slate-900/90 border border-slate-700 text-slate-200 font-mono-tech text-[11px] p-2 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60 resize-none custom-scroll"></textarea>
+          <div class="flex items-center justify-between mt-1.5">
+            <span class="text-[9px] text-slate-500 font-mono-tech">Opens your email app — send straight from the boat.</span>
+            <button id="btn-send-feedback" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-500/50 text-cyan-200 font-mono-tech text-[10px] font-bold tracking-wider cursor-pointer">SEND FEEDBACK ✉</button>
+          </div>
+        </div>
+
         <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5">
           <button id="btn-next-dive" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-mono-tech text-xs font-bold tracking-wider cursor-pointer">
             END EXPEDITION (NEW SITE)
@@ -5602,6 +5615,20 @@
         briefingScreen.classList.remove('hidden');
       };
       document.getElementById('btn-next-dive').addEventListener('click', resetToNewBriefing);
+
+      /* Diver feedback panel: compose an email via mailto (no backend needed) */
+      document.getElementById('btn-send-feedback').addEventListener('click', () => {
+        const isDiver = document.getElementById('fb-is-diver').checked;
+        const fbText = (document.getElementById('fb-text').value || '').trim();
+        if (!isDiver && !fbText) {
+          showToast('CHECK THE DIVER BOX OR WRITE A NOTE FIRST', 'amber');
+          return;
+        }
+        const subject = `MEG LEDGE FEEDBACK${isDiver ? ' — CERTIFIED DIVER' : ''}`;
+        const body = `Diver: ${isDiver ? 'YES — certified' : 'not certified / student'}\n\nFeedback:\n${fbText || '(no notes)'}`;
+        window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        showToast('EMAIL APP OPENED — ADD RECIPIENT & SEND. THANKS!', 'cyan');
+      });
       document.getElementById('btn-incident-new-dive').addEventListener('click', resetToNewBriefing);
 
       document.getElementById('input-debrief-si').addEventListener('input', updateRepetitiveDivePreview);
