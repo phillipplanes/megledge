@@ -654,7 +654,7 @@
   <!-- IPAD / TABLET TOUCH CONTROLS OVERLAY                                  -->
   <!-- ===================================================================== -->
   <div id="touch-controls" class="hidden fixed inset-0 z-20 pointer-events-none">
-    <!-- Utility menu: one ⚙ button top-left, fans out the utility panel -->
+    <!-- Utility menu (centered popup) -->
     <button id="tbtn-menu" class="touch-btn pointer-events-auto fixed w-11 h-10 rounded-xl font-mono-tech text-[10px] font-bold text-cyan-200 flex flex-col items-center justify-center" style="top: calc(0.5rem + env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left));" title="Dive Utilities">
       <span>⚙</span><span>MENU</span>
     </button>
@@ -684,13 +684,13 @@
       </div>
     </div>
 
-    <!-- Left thumb, vertically centered: swim stick + BCD slider + separate INFLATE/DEFLATE stack -->
+    <!-- Left thumb column: stick + BCD slider + INFLATE/DEFLATE -->
     <div id="touch-left-col" style="top: 50%; left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed -translate-y-1/2 flex items-center gap-2">
       <div id="touch-stick-zone" class="w-32 h-32 rounded-full bg-slate-950/25 border-2 border-cyan-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl shrink-0">
       <div class="text-[9px] font-mono-tech text-cyan-300/60 uppercase tracking-widest pointer-events-none">SWIM</div>
       <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/30 border-2 border-cyan-200/50 shadow-lg pointer-events-none"></div>
       </div>
-      <!-- BCD inflation slider: full at top, empty at bottom, neutral tick -->
+      <!-- BCD inflation slider: full top, empty bottom, neutral tick -->
       <div id="bcd-slider" class="pointer-events-none relative w-2.5 h-32 rounded-full bg-slate-950/25 border border-cyan-400/30 overflow-hidden shrink-0">
         <div id="bcd-slider-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cyan-500 to-cyan-300 transition-all duration-150" style="height: 27%"></div>
         <div id="bcd-slider-neutral" class="absolute left-0 right-0 h-[2px] bg-emerald-300 shadow-[0_0_3px_rgba(52,211,153,0.9)]" style="bottom: 32%"></div>
@@ -701,7 +701,7 @@
       </div>
     </div>
 
-    <!-- Right thumb column, vertically centered: big easy buttons; swipe the screen to look -->
+    <!-- Right thumb column: ACTION/DPV/BLOW; swipe screen to look -->
     <div id="touch-right-col" style="top: 50%; right: max(0.75rem, env(safe-area-inset-right));" class="pointer-events-auto fixed w-32 -translate-y-1/2 flex flex-col items-center gap-3">
       <button id="tbtn-action" class="touch-btn w-full h-14 rounded-2xl font-mono-tech text-sm font-extrabold text-slate-300 flex items-center justify-center">—</button>
       <button data-hold="ShiftLeft" class="touch-btn w-full h-16 rounded-2xl font-mono-tech text-xs font-bold text-amber-300 flex items-center justify-center">DPV</button>
@@ -709,7 +709,6 @@
     </div>
   </div>
 
-  <!-- Landscape gate: mobile waits for landscape before anything runs -->
   <div id="rotate-gate" class="fixed inset-0 z-[70] hidden flex-col items-center justify-center gap-3 bg-slate-950/97 text-center p-6">
     <div class="text-6xl animate-bounce">📱</div>
     <div class="font-mono-tech text-lg font-extrabold text-cyan-300 tracking-widest">ROTATE TO LANDSCAPE</div>
@@ -2518,8 +2517,7 @@
         return ud.curY;
       }
 
-      // "Not a tooth" probe: clicking (or tapping) something that isn't a
-      // tooth gets a canned response.
+      // "Not a tooth" probe: canned responses for non-tooth taps.
       const notToothRaycaster = new THREE.Raycaster();
       notToothRaycaster.far = 45;
       const notToothVec = new THREE.Vector2();
@@ -6567,6 +6565,11 @@
           liveFogColor.lerp(tmpColorTop, win.boost * 0.6);
         }
 
+        /* Spectral absorption: seawater eats red by ~55 ft, green by ~130 ft */
+        const redF = Math.max(0, 1 - depth / 55);
+        const grnF = Math.max(0.12, 1 - depth / 130);
+        liveFogColor.r *= 0.18 + 0.82 * redF;
+        liveFogColor.g *= 0.55 + 0.45 * grnF;
         scene.background.copy(liveFogColor);
         scene.fog.color.copy(liveFogColor);
         scene.fog.density = Math.min(0.42, 2.35 / Math.max(4.5, effectiveVisFt));
@@ -6590,6 +6593,10 @@
         }
         sunLight.intensity = Math.max(0.08, (effectiveVisFt / 75) * (1.25 - depthFraction * 0.85));
         hemiLight.intensity = Math.max(0.16, (effectiveVisFt / 75) * (0.95 - depthFraction * 0.6));
+        /* Absorption-tinted light channels — the dive light alone restores
+           true color at depth, like a real canister light */
+        sunLight.color.setRGB(0.81 * (0.07 + 0.93 * redF), 0.98 * (0.32 + 0.68 * grnF), 0.99);
+        hemiLight.color.setRGB(0.49 * (0.07 + 0.93 * redF), 0.83 * (0.32 + 0.68 * grnF), 0.99);
 
         if (marineSnow && marineSnow.geometry && marineSnow.geometry.attributes && marineSnow.geometry.attributes.position) {
           const arr = marineSnow.geometry.attributes.position.array;
