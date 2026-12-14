@@ -3867,6 +3867,29 @@
           return geo;
         }
 
+        // Irregular flat slab: a low-poly disc whose rim vertices are hashed into a
+        // lumpy organic outline — no right angles, no straight edges, no perfect box.
+        function makeIrregularSlabGeo(w, d, h, seed) {
+          const sides = 6 + Math.floor(Math.random() * 3);
+          const geo = new THREE.CylinderGeometry(1, 0.86, h, sides, 1);
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), z = pos.getZ(i);
+            if (Math.hypot(x, z) < 0.001) continue;   // cap centers stay put
+            const ang = Math.atan2(z, x);
+            const key = Math.round(ang * 997);        // shared seam verts hash the same
+            const h1 = Math.sin(key * 12.9898 + seed) * 43758.5453;
+            const h2 = Math.sin(key * 93.989 + seed * 1.7) * 24634.6345;
+            const rr = 0.78 + (h1 - Math.floor(h1)) * 0.45;                        // rim radius 0.78-1.23
+            const aOff = ((h2 - Math.floor(h2)) - 0.5) * (Math.PI * 2 / sides) * 0.42;  // rim angle wobble
+            const na = ang + aOff;
+            pos.setXYZ(i, Math.cos(na) * rr, pos.getY(i), Math.sin(na) * rr);
+          }
+          geo.scale(w, 1, d);
+          geo.computeVertexNormals();
+          return geo;
+        }
+
         // Tilted limestone slab: one edge buried, one propped on a boulder —
         // leaves an undercut you can look (and duck) under, like a hardbottom ledge lip.
         function createLedgeSlab(rx, ry, rz, radius, mat) {
@@ -3876,7 +3899,7 @@
           const slabH = 0.5 + Math.random() * 0.55;
           const slabD = radius * (1.2 + Math.random() * 0.6);
           const tilt = 0.16 + Math.random() * 0.16;
-          const slabGeo = jitterRockGeo(new THREE.BoxGeometry(slabW, slabH, slabD, 2, 1, 2), radius * 0.09, rx * 0.37 + rz * 0.11);
+          const slabGeo = makeIrregularSlabGeo(slabW / 2, slabD / 2, slabH, rx * 0.37 + rz * 0.11);
           const slab = new THREE.Mesh(slabGeo, mat);
           const lift = 1.15 + Math.random() * 1.25;   // undercut gap in ft
           slab.position.set(0, lift + slabH * 0.5, 0);
@@ -3955,7 +3978,7 @@
           const sw = 2.2 + Math.random() * 3.4;
           const sd = 1.6 + Math.random() * 2.4;
           const sh = 0.35 + Math.random() * 0.5;                  // exposed pavement lip
-          const geo = jitterRockGeo(new THREE.BoxGeometry(sw, sh, sd, 2, 1, 2), 0.09, seed);
+          const geo = makeIrregularSlabGeo(sw / 2, sd / 2, sh, seed);
           const step = new THREE.Mesh(geo, rockMatFlat);
           step.position.set(px, py + sh * 0.4, pz);
           step.rotation.set(Math.random() * 0.1, Math.random() * Math.PI, Math.random() * 0.08);
