@@ -2587,6 +2587,8 @@
       const FLOOR_SEGS = 144;
       let floorHeights = null;
       let marineSnow = null;
+      let toothBeacons = [];        // hidden debug reveal: bright markers over every remaining find
+      let toothBeaconsOn = false;
       let snowPrevPos = null; // last frame player pos, to give particulates true relative motion
       let godRays = [];
       let sparkleParticles = [];
@@ -5463,6 +5465,7 @@
         game.targetedTooth = null;
         game.targetedLobster = null;
         game.incidentCause = null;
+        clearToothBeacons();
 
         diveLight.visible = true;
         dpvGroup.visible = game.hasDpv;
@@ -5929,8 +5932,48 @@
         showToast(`ASCENT SPEED: ${p.name} (~${p.fpm} FT/MIN)`, 'cyan');
       }
 
+      // ---- Hidden tooth-reveal beacon: press ! (Shift+1) to toggle. ----
+      function clearToothBeacons() {
+        toothBeacons.forEach((b) => { if (b.root.parent) b.root.parent.remove(b.root); });
+        toothBeacons = [];
+        toothBeaconsOn = false;
+      }
+
+      function toggleToothBeacons() {
+        if (toothBeaconsOn) {
+          clearToothBeacons();
+          showToast('TOOTH BEACONS OFF', 'slate');
+          return;
+        }
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95 });
+        const pillarMat = new THREE.MeshBasicMaterial({
+          color: 0xffe066, transparent: true, opacity: 0.16,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        for (const t of teethObjects) {
+          if (t.userData.collected) continue;
+          const root = new THREE.Group();
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), glowMat);
+          root.add(orb);
+          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 9, 6, 1, true), pillarMat);
+          pillar.position.y = 4.5;
+          root.add(pillar);
+          root.position.copy(t.position).add(new THREE.Vector3(0, 0.9, 0));
+          worldGroup.add(root);
+          toothBeacons.push({ root, tooth: t, phase: Math.random() * Math.PI * 2 });
+        }
+        toothBeaconsOn = toothBeacons.length > 0;
+        showToast(toothBeaconsOn
+          ? `TOOTH BEACONS ON — ${toothBeacons.length} FINDS MARKED`
+          : 'TOOTH BEACONS — NOTHING LEFT TO MARK', 'slate');
+      }
+
       window.addEventListener('keydown', (e) => {
         const code = e.code;
+        if (e.key === '!' && game.phase === 'playing') {
+          toggleToothBeacons();
+          return;
+        }
         player.keys[code] = true;
         if (game.phase === 'splash') {
           if (code === 'Enter' || code === 'Space') {
@@ -7880,6 +7923,21 @@
         }
 
         if (safetyBuoyMesh) safetyBuoyMesh.rotation.y += dt * 1.1;
+
+        if (toothBeaconsOn) {
+          // Beacons bob and pulse; collected finds drop their marker immediately.
+          for (let bi = toothBeacons.length - 1; bi >= 0; bi--) {
+            const b = toothBeacons[bi];
+            if (b.tooth.userData.collected) {
+              if (b.root.parent) b.root.parent.remove(b.root);
+              toothBeacons.splice(bi, 1);
+              continue;
+            }
+            b.root.position.copy(b.tooth.position).add(new THREE.Vector3(0, 0.9 + Math.sin(game.realTimeSec * 2 + b.phase) * 0.18, 0));
+            const pulse = 0.85 + Math.sin(game.realTimeSec * 4 + b.phase) * 0.15;
+            b.root.scale.setScalar(pulse);
+          }
+        }
 
         raycaster.setFromCamera({ x: 0, y: 0 }, camera);
         let foundTooth = null;
