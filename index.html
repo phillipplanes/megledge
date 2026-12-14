@@ -2869,9 +2869,14 @@
         const sandMound = new THREE.Mesh(moundGeo, moundMat);
         sandMound.position.y = -0.12;
         rootGroup.add(sandMound);
+        // Buried teeth show a faint triangular outline through the sand —
+        // the classic "tooth shadow" divers fan toward.
+        const triMark = makeToothShadowMark(scale);
+        sandMound.add(triMark);
         rootGroup.userData.toothModel = toothModel;
         rootGroup.userData.bladeMat = bladeMat;
         rootGroup.userData.sandMound = sandMound;
+        rootGroup.userData.triMark = triMark;
 
         return rootGroup;
       }
@@ -2891,6 +2896,27 @@
         return FOSSIL_VARIANTS[0];
       }
 
+      // Flat dark triangle laid on top of the sand mound, hinting at the shape
+      // of the find underneath. Rides the mound: scales down as the mound is
+      // blown away and hides with it. Slight hover to avoid z-fighting.
+      function makeToothShadowMark(scale) {
+        const ts = 2.4 * scale;
+        const triGeo = new THREE.BufferGeometry();
+        triGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+          0, 0, -0.62 * ts,        // tip
+          0.45 * ts, 0, 0.5 * ts,  // right base corner
+          -0.45 * ts, 0, 0.5 * ts // left base corner
+        ], 3));
+        triGeo.computeVertexNormals();
+        const mark = new THREE.Mesh(triGeo, new THREE.MeshBasicMaterial({
+          color: 0x1f1810, transparent: true, opacity: 0.38,
+          depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+        }));
+        mark.rotation.x = -Math.PI / 2;
+        mark.position.y = 0.34 * scale + 0.02;
+        return mark;
+      }
+
       function attachSandMound(rootGroup, scale) {
         const moundGeo = new THREE.SphereGeometry(0.95 * scale, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
         moundGeo.scale(1.42, 0.34, 1.42);
@@ -2901,7 +2927,10 @@
         const sandMound = new THREE.Mesh(moundGeo, moundMat);
         sandMound.position.y = -0.12;
         rootGroup.add(sandMound);
+        const triMark = makeToothShadowMark(scale);
+        sandMound.add(triMark);
         rootGroup.userData.sandMound = sandMound;
+        rootGroup.userData.triMark = triMark;
         return rootGroup;
       }
 
@@ -4664,7 +4693,20 @@
             tx = anchorPos.x + Math.cos(angle) * dist;
             tz = anchorPos.z + Math.sin(angle) * dist;
           }
-          const txz = toothSpotClearOfSolids(tx, tz, 0.9);
+          // ~30% of finds lie in plain sight — but beside an outcrop/rock,
+          // where current and feeding fish sweep the sand clear.
+          const plainSight = Math.random() < 0.30;
+          if (plainSight) {
+            const solidRocks = rockColliders.filter((rc) => !rc.isCoral);
+            if (solidRocks.length) {
+              const rc = solidRocks[Math.floor(Math.random() * solidRocks.length)];
+              const sa = Math.random() * Math.PI * 2;
+              const sd = rc.radius + 0.45 + Math.random() * 1.7;
+              tx = rc.x + Math.cos(sa) * sd;
+              tz = rc.z + Math.sin(sa) * sd;
+            }
+          }
+          const txz = toothSpotClearOfSolids(tx, tz, plainSight ? 0.35 : 0.9);
           tx = txz.x; tz = txz.z;
           const ty = getRenderedFloorY(tx, tz);
           const floorNorm = getRenderedFloorNormal(tx, tz);
@@ -4681,7 +4723,7 @@
           sizeInches = Math.round(sizeInches * 10) / 10;
 
           const isBroken = fossilSp ? (fossilSp.kind === 'tooth' && Math.random() < 0.30) : (Math.random() < 0.30);
-          const buriedPct = 0.62 + Math.random() * 0.38;   // every find starts under the sand
+          const buriedPct = plainSight ? 0.0 : 0.62 + Math.random() * 0.38;   // 30% exposed, rest under sand
 
           const cr = Math.random();
           let toothColorHex, toothColorName;
@@ -4707,7 +4749,7 @@
             toothMesh.userData.sandMound.visible = buriedPct > 0.12;
             toothMesh.userData.sandMound.scale.setScalar(0.55 + buriedPct * 0.75);
           }
-          toothMesh.visible = false;   // hidden until the diver blows enough sand off
+          toothMesh.visible = plainSight;   // buried finds stay hidden until blown free
 
           toothMesh.userData.id = i;
           toothMesh.userData.sizeInches = sizeInches;
@@ -6885,6 +6927,11 @@
                   if (t.userData.sandMound) {
                     t.userData.sandMound.scale.setScalar(Math.max(0.01, 0.55 + t.userData.buriedPct * 0.75));
                     t.userData.sandMound.visible = t.userData.buriedPct > 0.08;
+                  }
+                  if (t.userData.triMark) {
+                    const bp = t.userData.buriedPct;
+                    t.userData.triMark.visible = bp > 0.25;
+                    if (t.userData.triMark.material) t.userData.triMark.material.opacity = Math.min(0.38, bp * 0.5);
                   }
                 }
               }
