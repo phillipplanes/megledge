@@ -3785,8 +3785,69 @@
         worldGroup.add(anchorGroup);
 
         const rockMat = new THREE.MeshStandardMaterial({ map: textures.rockTex, roughness: 0.88, metalness: 0.06 });
+        /* NC hardbottom geology: Oligocene moldic sandy limestone — karstic scarps,
+           solution holes, storm-broken angular boulders, tilted slab ledges.
+           Rock archetypes below mirror that: boulder / spire / ledge / hole. */
+        const rockMatFlat = rockMat.clone();
+        rockMatFlat.flatShading = true;
         const coralTypes = ['brain', 'staghorn', 'pillar', 'shelf'];
         const upVec = new THREE.Vector3(0, 1, 0);
+
+        // Deterministic per-vertex jitter: displaces along the normal by a position hash
+        function jitterRockGeo(geo, mag, seed) {
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            const h1 = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed) * 43758.5453;
+            const h2 = Math.sin(x * 93.989 + y * 67.345 + z * 11.135 + seed * 1.7) * 24634.6345;
+            const d1 = ((h1 - Math.floor(h1)) * 2 - 1) * mag;
+            const d2 = ((h2 - Math.floor(h2)) * 2 - 1) * mag * 0.7;
+            const len = Math.hypot(x, y, z) || 1;
+            pos.setXYZ(i, x + (x / len) * d1, y + (y / len) * d2, z + (z / len) * d1);
+          }
+          geo.computeVertexNormals();
+          return geo;
+        }
+
+        // Tilted limestone slab: one edge buried, one propped on a boulder —
+        // leaves an undercut you can look (and duck) under, like a hardbottom ledge lip.
+        function createLedgeSlab(rx, ry, rz, radius, mat) {
+          const grp = new THREE.Group();
+          const yaw = Math.random() * Math.PI * 2;
+          const slabW = radius * (1.7 + Math.random() * 0.8);
+          const slabH = 0.5 + Math.random() * 0.55;
+          const slabD = radius * (1.2 + Math.random() * 0.6);
+          const tilt = 0.16 + Math.random() * 0.16;
+          const slabGeo = jitterRockGeo(new THREE.BoxGeometry(slabW, slabH, slabD, 2, 1, 2), radius * 0.09, rx * 0.37 + rz * 0.11);
+          const slab = new THREE.Mesh(slabGeo, mat);
+          const lift = 1.15 + Math.random() * 1.25;   // undercut gap in ft
+          slab.position.set(0, lift + slabH * 0.5, 0);
+          slab.rotation.set(tilt, 0, tilt * 0.6);
+          grp.add(slab);
+          // Prop boulder under the high edge
+          const propGeo = jitterRockGeo(new THREE.IcosahedronGeometry(radius * 0.45, 1), radius * 0.09, rx * 0.77 + rz * 0.53);
+          const prop = new THREE.Mesh(propGeo, mat);
+          const px = Math.cos(yaw) * slabW * 0.34, pz = Math.sin(yaw) * slabW * 0.34;
+          prop.position.set(px, lift * 0.42, pz);
+          prop.scale.set(1.15, (lift + 0.3) / (radius * 0.9), 1.0);
+          grp.add(prop);
+          grp.position.set(rx, ry - 0.1, rz);
+          grp.rotation.y = yaw;
+          return { group: grp, propOffset: { x: px, z: pz }, lift };
+        }
+
+        // Solution-hole rock: karst-hollowed limestone ring you can see through
+        function createSolutionHoleRock(radius, mat, seed) {
+          const ringGeo = jitterRockGeo(
+            new THREE.TorusGeometry(radius * 0.82, radius * 0.44, 6, 9),
+            radius * 0.13, seed
+          );
+          const ring = new THREE.Mesh(ringGeo, mat);
+          ring.scale.set(1.0, 0.55 + Math.random() * 0.2, 0.8 + Math.random() * 0.3);
+          ring.rotation.x = Math.PI / 2 - (0.25 + Math.random() * 0.5);
+          ring.rotation.z = Math.random() * Math.PI * 2;
+          return ring;
+        }
 
         for (let i = 0; i < 62; i++) {
           const angle = Math.random() * Math.PI * 2;
@@ -3816,12 +3877,44 @@
               lobsters.push(lob);
             }
           } else {
-            const rockGeo = new THREE.DodecahedronGeometry(radius, 1);
-            rockGeo.scale(1.15, height / radius, 1.05);
-            const rock = new THREE.Mesh(rockGeo, rockMat);
-            rock.position.set(rx, ry + height * 0.08, rz);
-            rock.rotation.set(Math.random() * 0.25, Math.random() * Math.PI, Math.random() * 0.25);
-            worldGroup.add(rock);
+            // Geology-weighted archetypes: ~45% angular boulder, 20% karst spire,
+            // 20% undercut ledge slab, 15% solution-hole ring
+            const roll = Math.random();
+            const seed = rx * 0.31 + rz * 0.17 + i * 3.7;
+            if (roll < 0.20) {
+              // Karst spire: narrow weathered limestone pinnacle off a scarp
+              const spireGeo = jitterRockGeo(new THREE.IcosahedronGeometry(radius * 0.8, 1), radius * 0.24, seed);
+              spireGeo.scale(0.75, height * 1.5 / radius, 0.7 + Math.random() * 0.3);
+              const spire = new THREE.Mesh(spireGeo, rockMatFlat);
+              spire.position.set(rx, ry + height * 0.55, rz);
+              spire.rotation.y = Math.random() * Math.PI * 2;
+              worldGroup.add(spire);
+              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.6, height: height * 1.6 });
+            } else if (roll < 0.40) {
+              // Undercut ledge slab — prop is the only collider, so you can look/duck under
+              const slab = createLedgeSlab(rx, ry, rz, radius, rockMatFlat);
+              worldGroup.add(slab.group);
+              rockColliders.push({
+                x: rx + slab.propOffset.x, y: ry, z: rz + slab.propOffset.z,
+                radius: radius * 0.55, height: slab.lift + 0.6
+              });
+            } else if (roll < 0.55) {
+              // Solution-hole ring: hollowed limestone with a see-through void
+              const holeRock = createSolutionHoleRock(radius, rockMatFlat, seed);
+              holeRock.position.set(rx, ry + radius * 0.18, rz);
+              worldGroup.add(holeRock);
+              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.78, height: radius * 0.8 });
+            } else {
+              // Angular storm-broken boulder (the classic NC hardbottom block)
+              const rockGeo = jitterRockGeo(new THREE.IcosahedronGeometry(radius, 1), radius * 0.2, seed);
+              rockGeo.scale(0.95 + Math.random() * 0.35, height / radius, 0.85 + Math.random() * 0.3);
+              const rock = new THREE.Mesh(rockGeo, rockMatFlat);
+              rock.position.set(rx, ry + height * 0.06, rz);
+              rock.rotation.set(Math.random() * 0.3, Math.random() * Math.PI, Math.random() * 0.3);
+              worldGroup.add(rock);
+              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.92, height: height * 1.05 });
+            }
+            continue;
           }
 
           rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.92, height: height * 1.05 });
