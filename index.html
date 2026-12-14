@@ -4424,6 +4424,9 @@
         // diver can actually blow and grab them.
         function toothSpotClearOfSolids(x, z, pad) {
           if (!rockColliders) return { x, z };
+          // Multiple passes: a push out of one solid can land the spot inside a
+          // neighboring one, so iterate until the location settles clear.
+          for (let pass = 0; pass < 4; pass++) {
           for (let i = 0; i < rockColliders.length; i++) {
             const rc = rockColliders[i];
             if (rc.isCoral) continue;                    // soft sponges: teeth can rest at the base
@@ -4459,6 +4462,7 @@
                 z = oc.z + plx * sa2 + plz * ca2;
               }
             }
+          }
           }
           return { x, z };
         }
@@ -4666,8 +4670,11 @@
         baitSchools.push(createBaitFishSchool(65, new THREE.Vector3(anchorPos.x + 8, -game.bottomDepth * 0.55, anchorPos.z - 12), 28));
         baitSchools.push(createBaitFishSchool(65, new THREE.Vector3(anchorPos.x - 18, -game.bottomDepth + 18, anchorPos.z + 18), 32));
 
-        game.teethTotal = 12 + hiddenShardTeeth;
-        for (let i = 0; i < game.teethTotal; i++) {
+        // 12 outcrop finds + the hidden shard-disguised finds above = real total.
+        // (Was spawning 12 + shard finds AGAIN on top of them — 24 actual vs 18 shown.)
+        const mainTeeth = 12;
+        game.teethTotal = mainTeeth + hiddenShardTeeth;
+        for (let i = 0; i < mainTeeth; i++) {
           let tx, tz;
           // Teeth get caught along the edges of hardbottom outcrops as storms
           // work them across the shelf — most finds hug the rubble blocks.
@@ -4684,7 +4691,7 @@
             const zc = 12 + Math.sin(tx * 0.038 + terrainSeed) * 18 / 0.85;
             tz = zc + la / 0.85;
           } else {
-            const angle = (i / game.teethTotal) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+            const angle = (i / mainTeeth) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
             const dist = 12 + Math.random() * 68;
             tx = anchorPos.x + Math.cos(angle) * dist;
             tz = anchorPos.z + Math.sin(angle) * dist;
