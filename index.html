@@ -3917,108 +3917,150 @@
           return ring;
         }
 
-        for (let i = 0; i < 62; i++) {
+        /* Onslow Bay hardbottom is LOW-RELIEF: flat limestone pavement with thin
+           patchy sand, karstic scarps a few feet high, and fields of small rubble
+           blocks clustered around the scarp edges (UNCW 23-Mile sidescan study;
+           USACE Onslow Bay geologic framework; Riggs et al. hardbottom papers).
+           No scattered giant monoliths — the seafloor reads as broken pavement
+           outcrops, so rocks spawn as small clustered blocks with the occasional
+           modest feature (slab / solution hole / low spire) per outcrop. */
+        function addRubbleBlock(bx, bz, seed) {
+          const by = getRenderedFloorY(bx, bz);
+          const br = 0.5 + Math.random() * 1.1;                  // rubble: 0.5-1.6 ft
+          const bh = br * (0.5 + Math.random() * 0.6);           // low relief: ≤ ~1.3 ft
+          const geo = jitterRockGeo(new THREE.IcosahedronGeometry(br, 1), br * 0.26, seed);
+          geo.scale(0.9 + Math.random() * 0.4, bh / br, 0.8 + Math.random() * 0.4);
+          const blk = new THREE.Mesh(geo, rockMatFlat);
+          blk.position.set(bx, by + bh * 0.08, bz);
+          blk.rotation.set(Math.random() * 0.35, Math.random() * Math.PI, Math.random()  * 0.35);
+          worldGroup.add(blk);
+          // Only meaningful obstacles get colliders; ankle-height rubble is brushed over
+          if (br >= 0.85 && bh >= 0.55) {
+            rockColliders.push({ x: bx, y: by, z: bz, radius: br * 0.9, height: bh });
+          }
+        }
+
+        function addPavementStep(px, pz, seed) {
+          const py = getRenderedFloorY(px, pz);
+          const sw = 2.2 + Math.random() * 3.4;
+          const sd = 1.6 + Math.random() * 2.4;
+          const sh = 0.35 + Math.random() * 0.5;                  // exposed pavement lip
+          const geo = jitterRockGeo(new THREE.BoxGeometry(sw, sh, sd, 2, 1, 2), 0.09, seed);
+          const step = new THREE.Mesh(geo, rockMatFlat);
+          step.position.set(px, py + sh * 0.4, pz);
+          step.rotation.set(Math.random() * 0.1, Math.random() * Math.PI, Math.random() * 0.08);
+          worldGroup.add(step);
+          rockColliders.push({ x: px, y: py, z: pz, radius: Math.max(sw, sd) * 0.4, height: sh * 1.3 });
+        }
+
+        for (let c = 0; c < 24; c++) {
           const angle = Math.random() * Math.PI * 2;
           const dist = 10 + Math.random() * 145;
-          const rx = anchorPos.x + Math.cos(angle) * dist;
-          const rz = anchorPos.z + Math.sin(angle) * dist;
-          const ry = getRenderedFloorY(rx, rz);
-          const radius = 2.0 + Math.random() * 4.4;
-          const height = radius * (0.55 + Math.random() * 0.45);
+          const cx = anchorPos.x + Math.cos(angle) * dist;
+          const cz = anchorPos.z + Math.sin(angle) * dist;
+          const spread = 4 + Math.random() * 7;                  // outcrop footprint
 
-          const isCoral = i % 3 === 0;
-          if (isCoral) {
-            const cType = coralTypes[i % coralTypes.length];
-            const coral = createCoralFormation(cType, radius * 0.72);
-            coral.position.set(rx, ry - 0.35, rz);
-            worldGroup.add(coral);
-            // Solid sponge mounds block the diver; flexible whips/rods/algae don't
-            if (cType === 'sponge') {
-              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.4, height: radius * 0.6, isCoral: true });
+          // The rubble band around the outcrop heart
+          const nBlocks = 4 + Math.floor(Math.random() * 6);
+          for (let b = 0; b < nBlocks; b++) {
+            const ba = Math.random() * Math.PI * 2;
+            const bd = Math.pow(Math.random(), 0.7) * spread;
+            addRubbleBlock(cx + Math.cos(ba) * bd, cz + Math.sin(ba) * bd, cx * 0.31 + cz * 0.17 + b * 3.7);
+          }
+          // A broken pavement step at roughly half the outcrops
+          if (Math.random() < 0.5) addPavementStep(cx + (Math.random() - 0.5) * spread, cz + (Math.random() - 0.5) * spread, cx * 0.77 + cz * 0.53);
+
+          // Live-bottom life rides on the outcrop, not as giant separate stands
+          const nFlora = 1 + (Math.random() < 0.6 ? 1 : 0);
+          for (let f = 0; f < nFlora; f++) {
+            const fa = Math.random() * Math.PI * 2;
+            const fd = Math.random() * spread * 0.8;
+            const fx = cx + Math.cos(fa) * fd;
+            const fz = cz + Math.sin(fa) * fd;
+            const fy = getRenderedFloorY(fx, fz);
+            const fType = coralTypes[Math.floor(Math.random() * coralTypes.length)];
+            const flora = createCoralFormation(fType, 0.7 + Math.random() * 0.9);
+            flora.position.set(fx, fy - 0.3, fz);
+            worldGroup.add(flora);
+            if (fType === 'sponge') {
+              rockColliders.push({ x: fx, y: fy, z: fz, radius: 0.55, height: 0.8, isCoral: true });
             }
-
-            if (Math.random() < 0.26) {
+            if (Math.random() < 0.18) {
               const lob = createSpinyLobster();
-              const outAngle = Math.random() * Math.PI * 2;
-              const lx = rx + Math.cos(outAngle) * (radius * 0.65);
-              const lz = rz + Math.sin(outAngle) * (radius * 0.65);
-              const ly = getRenderedFloorY(lx, lz);
-              lob.position.set(lx, ly + 0.14, lz);
-              lob.rotation.y = outAngle;
+              lob.position.set(fx + (Math.random() - 0.5) * 1.6, fy + 0.14, fz + (Math.random() - 0.5) * 1.6);
+              lob.rotation.y = Math.random() * Math.PI * 2;
               worldGroup.add(lob);
               lobsters.push(lob);
             }
-          } else {
-            // Geology-weighted archetypes: ~45% angular boulder, 20% karst spire,
-            // 20% undercut ledge slab, 15% solution-hole ring
-            const roll = Math.random();
-            const seed = rx * 0.31 + rz * 0.17 + i * 3.7;
-            if (roll < 0.20) {
-              // Karst spire: narrow weathered limestone pinnacle off a scarp
-              const spireGeo = jitterRockGeo(new THREE.IcosahedronGeometry(radius * 0.8, 1), radius * 0.24, seed);
-              spireGeo.scale(0.75, height * 1.5 / radius, 0.7 + Math.random() * 0.3);
-              const spire = new THREE.Mesh(spireGeo, rockMatFlat);
-              spire.position.set(rx, ry + height * 0.55, rz);
-              spire.rotation.y = Math.random() * Math.PI * 2;
-              worldGroup.add(spire);
-              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.6, height: height * 1.6 });
-            } else if (roll < 0.40) {
-              // Undercut ledge slab — prop is the only collider, so you can look/duck under
-              const slab = createLedgeSlab(rx, ry, rz, radius, rockMatFlat);
+          }
+
+          // One modest feature at ~1 in 4 outcrops — capped small, no monoliths
+          if (Math.random() < 0.26) {
+            const fr = 1.7 + Math.random() * 0.9;                 // ≤ ~2.6 ft
+            const fx = cx + (Math.random() - 0.5) * spread * 1.2;
+            const fz = cz + (Math.random() - 0.5) * spread * 1.2;
+            const fy = getRenderedFloorY(fx, fz);
+            const seed = fx * 0.31 + fz * 0.17 + c * 3.7;
+            const featRoll = Math.random();
+            if (featRoll < 0.34) {
+              // Undercut ledge slab (the scarp lip) — residents only if the gap fits
+              const slab = createLedgeSlab(fx, fy, fz, fr, rockMatFlat);
               worldGroup.add(slab.group);
-              overheadColliders.push({ x: rx, z: rz, yaw: slab.yaw, halfW: slab.halfW, halfD: slab.halfD, ceilY: slab.ceilY });
-              // Undercut residents: only if the physical gap fits them.
-              // Lobster carapace needs ~1.6 ft; a small toadfish needs ~1.5 ft.
-              // No legible gap, no resident.
+              overheadColliders.push({ x: fx, z: fz, yaw: slab.yaw, halfW: slab.halfW, halfD: slab.halfD, ceilY: slab.ceilY });
               const hideRoll = Math.random();
               if (hideRoll < 0.32) {
                 if (slab.lift >= 1.6) {
                   const lob = createSpinyLobster();
-                  lob.position.set(rx + (Math.random() - 0.5) * radius * 0.6, ry + 0.14, rz + (Math.random() - 0.5) * radius * 0.6);
+                  lob.position.set(fx + (Math.random() - 0.5) * fr * 0.6, fy + 0.14, fz + (Math.random() - 0.5) * fr * 0.6);
                   lob.rotation.y = Math.random() * Math.PI * 2;
                   worldGroup.add(lob);
                   lobsters.push(lob);
                 }
               } else if (hideRoll < 0.70) {
                 if (slab.lift >= 1.5) {
-                  const nFish = 1 + (Math.random() < 0.45 ? 1 : 0);
-                  for (let h = 0; h < nFish; h++) {
-                    spawnHidingFish(new THREE.Vector3(
-                      rx + (Math.random() - 0.5) * radius * 0.9,
-                      ry + Math.min(slab.lift * 0.42, slab.lift - 0.35) + 0.1,
-                      rz + (Math.random() - 0.5) * radius * 0.7
-                    ), 0.5 + Math.random() * 0.15);
-                  }
+                  spawnHidingFish(new THREE.Vector3(
+                    fx + (Math.random() - 0.5) * fr * 0.9,
+                    fy + Math.min(slab.lift * 0.42, slab.lift - 0.35) + 0.1,
+                    fz + (Math.random() - 0.5) * fr * 0.7
+                  ), 0.5 + Math.random() * 0.15);
                 }
               }
               rockColliders.push({
-                x: rx + slab.propOffset.x, y: ry, z: rz + slab.propOffset.z,
-                radius: radius * 0.55, height: slab.lift + 0.6
+                x: fx + slab.propOffset.x, y: fy, z: fz + slab.propOffset.z,
+                radius: fr * 0.55, height: slab.lift + 0.6
               });
-            } else if (roll < 0.55) {
-              // Solution-hole ring: hollowed limestone with a see-through void
-              const holeRock = createSolutionHoleRock(radius, rockMatFlat, seed);
-              holeRock.position.set(rx, ry + radius * 0.18, rz);
+            } else if (featRoll < 0.6) {
+              // Solution-hole ring
+              const holeRock = createSolutionHoleRock(fr, rockMatFlat, seed);
+              holeRock.position.set(fx, fy + fr * 0.18, fz);
               worldGroup.add(holeRock);
-              if (Math.random() < 0.30 && radius >= 3.0) {   // void is only ~0.38R wide: big rings only
-                spawnHidingFish(new THREE.Vector3(rx, ry + radius * 0.18, rz), 0.45);
+              if (Math.random() < 0.30 && fr >= 2.2) {
+                spawnHidingFish(new THREE.Vector3(fx, fy + fr * 0.18, fz), 0.45);
               }
-              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.78, height: radius * 0.8 });
+              rockColliders.push({ x: fx, y: fy, z: fz, radius: fr * 0.78, height: fr * 0.8 });
+            } else if (featRoll < 0.8) {
+              // Low weathered scarp block
+              const fbH = fr * (0.8 + Math.random() * 0.5);
+              const geo = jitterRockGeo(new THREE.IcosahedronGeometry(fr, 1), fr * 0.22, seed);
+              geo.scale(0.9 + Math.random() * 0.3, fbH / fr, 0.85 + Math.random() * 0.25);
+              const blk = new THREE.Mesh(geo, rockMatFlat);
+              blk.position.set(fx, fy + fbH * 0.08, fz);
+              blk.rotation.set(Math.random() * 0.25, Math.random() * Math.PI, Math.random() * 0.25);
+              worldGroup.add(blk);
+              rockColliders.push({ x: fx, y: fy, z: fz, radius: fr * 0.92, height: fbH * 1.05 });
             } else {
-              // Angular storm-broken boulder (the classic NC hardbottom block)
-              const rockGeo = jitterRockGeo(new THREE.IcosahedronGeometry(radius, 1), radius * 0.2, seed);
-              rockGeo.scale(0.95 + Math.random() * 0.35, height / radius, 0.85 + Math.random() * 0.3);
-              const rock = new THREE.Mesh(rockGeo, rockMatFlat);
-              rock.position.set(rx, ry + height * 0.06, rz);
-              rock.rotation.set(Math.random() * 0.3, Math.random() * Math.PI, Math.random() * 0.3);
-              worldGroup.add(rock);
-              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.92, height: height * 1.05 });
+              // Squat karst knob (no tall spires on this low-relief shelf)
+              const geo = jitterRockGeo(new THREE.IcosahedronGeometry(fr * 0.85, 1), fr * 0.2, seed);
+              geo.scale(1.1, 0.6, 0.9);
+              const knob = new THREE.Mesh(geo, rockMatFlat);
+              knob.position.set(fx, fy + fr * 0.18, fz);
+              knob.rotation.y = Math.random() * Math.PI * 2;
+              worldGroup.add(knob);
+              rockColliders.push({ x: fx, y: fy, z: fz, radius: fr * 0.85, height: fr * 0.7 });
             }
-            continue;
           }
-
-          rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.92, height: height * 1.05 });
         }
+
 
         game.hasShipwreck = Math.random() < 0.45;
         let wreckCenter = null;
