@@ -2505,6 +2505,35 @@
       let rockColliders = [];
       let overheadColliders = [];   // ledge-slab undersides: ceilings you can't swim through
 
+      // Orbiting wildlife re-derive their position from a center + radius every
+      // frame, so a per-frame push gets overwritten. Instead, move the ring:
+      // keep every collider either fully inside the ring's hole or fully outside
+      // the ring's path, so nothing on the orbit ever clips solid geometry.
+      function keepOrbitOutsideColliders(orbit, bodyR) {
+        if (!rockColliders || !rockColliders.length) return;
+        for (let i = 0; i < rockColliders.length; i++) {
+          const rc = rockColliders[i];
+          const dx = orbit.centerX - rc.x;
+          const dz = orbit.centerZ - rc.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.001) continue;
+          const clear = rc.radius + bodyR;
+          const orbR = orbit.radius || 0;
+          if (Math.abs(d - orbR) >= clear) continue;      // ring already clears this collider
+          if (orbR - clear > 1) {
+            // Fit the collider inside the ring's hole: move center toward it
+            const target = Math.max(0.001, orbR - clear);
+            orbit.centerX = rc.x + (dx / d) * target;
+            orbit.centerZ = rc.z + (dz / d) * target;
+          } else {
+            // Ring too small to swallow it: shove the whole ring outward
+            const target = orbR + clear + 0.1;
+            orbit.centerX = rc.x + (dx / d) * target;
+            orbit.centerZ = rc.z + (dz / d) * target;
+          }
+        }
+      }
+
       function resolveWildlifeCollision(obj, radius, hideUnder, smoothK) {
         if (!rockColliders || !rockColliders.length) return;
         // smoothK: fraction of the push applied this frame (1 = snap).
@@ -2547,6 +2576,8 @@
       let waterSurfaceMesh = null;
       let boatGroup = null;
       let terrainSeed = 1.0;
+      let terrainMode = 'ridge';     // 'ridge' = sinuous riverbed ledge, 'patches' = large irregular hardbottom ledge patches
+      let ledgePatches = [];         // { x, z, rx, rz, rot, h, seed } for patch mode
 
       const splashToothGroup = createMegalodonTooth(18.0, false);
       if (splashToothGroup.userData.sandMound) splashToothGroup.userData.sandMound.visible = false;
@@ -2560,18 +2591,55 @@
         const dune2 = Math.sin((x + z) * 0.095 + terrainSeed * 2) * 1.05;
         const ripple = Math.sin(x * 0.28 + z * 0.18 + terrainSeed) * 0.22;
 
-        const ledgeAxis = (z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18;
-        const absLedge = Math.abs(ledgeAxis);
         let ledgeStep = 0;
-        if (absLedge < 22) {
-          const norm = 1 - absLedge / 22;
-          const terrace = norm * 3.0;
-          const smoothTerrace = terrace - (Math.sin(terrace * Math.PI * 2) / (Math.PI * 2)) * 0.55;
-          ledgeStep = smoothTerrace * 1.35 + norm * 1.1;
+        if (terrainMode === 'ridge') {
+          const ledgeAxis = (z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18;
+          const absLedge = Math.abs(ledgeAxis);
+          if (absLedge < 22) {
+            const norm = 1 - absLedge / 22;
+            const terrace = norm * 3.0;
+            const smoothTerrace = terrace - (Math.sin(terrace * Math.PI * 2) / (Math.PI * 2)) * 0.55;
+            ledgeStep = smoothTerrace * 1.35 + norm * 1.1;
+          }
+        } else {
+          // Large irregular raised patches of exposed hardbottom ledge — wobbled
+          // ellipse outlines so no two patch edges look machine-cut.
+          for (let p = 0; p < ledgePatches.length; p++) {
+            const pt = ledgePatches[p];
+            const dx = x - pt.x, dz = z - pt.z;
+            const ca = Math.cos(pt.rot), sa = Math.sin(pt.rot);
+            const ux = (dx * ca + dz * sa) / pt.rx;
+            const uz = (-dx * sa + dz * ca) / pt.rz;
+            const ang = Math.atan2(uz, ux);
+            const wob = 1 + 0.26 * Math.sin(ang * 3 + pt.seed) + 0.13 * Math.sin(ang * 5 + pt.seed * 2.3);
+            const d = Math.hypot(ux, uz) / wob;
+            if (d < 1.25) {
+              const norm = Math.max(0, 1 - d / 1.25);
+              const terrace = norm * 3.0;
+              const smoothTerrace = terrace - (Math.sin(terrace * Math.PI * 2) / (Math.PI * 2)) * 0.55;
+              ledgeStep = Math.max(ledgeStep, (smoothTerrace * 1.35 + norm * 1.1) * pt.h / 4.1);
+            }
+          }
         }
 
         const scour = Math.sin(x * 0.12 + z * 0.10) * Math.cos(z * 0.14 - terrainSeed) * 0.72;
         return base + dune1 + dune2 + ripple + ledgeStep + scour;
+      }
+
+      function riverbedMixAt(x, z) {
+        if (terrainMode === 'ridge') {
+          const laAbs = Math.abs((z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18);
+          return Math.max(0, 1 - laAbs / 22);
+        }
+        let m = 0;
+        for (let p = 0; p < ledgePatches.length; p++) {
+          const pt = ledgePatches[p];
+          const dx = x - pt.x, dz = z - pt.z;
+          const ca = Math.cos(pt.rot), sa = Math.sin(pt.rot);
+          const d = Math.hypot((dx * ca + dz * sa) / pt.rx, (-dx * sa + dz * ca) / pt.rz);
+          if (d < 1.45) m = Math.max(m, 1 - d / 1.45);
+        }
+        return m;
       }
 
       function getRenderedFloorY(x, z) {
@@ -2715,8 +2783,7 @@
         else if (h < -1.8) c = new THREE.Color(0x4a4337);  // scour dark
         else if (h > 0.6)  c = new THREE.Color(0xb4a482);  // sand crest
         else               c = new THREE.Color(0x88795d);  // sand trough
-        const laAbs = Math.abs((z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18);
-        const riverbedMix = Math.max(0, 1 - laAbs / 22);
+        const riverbedMix = riverbedMixAt(x, z);
         if (riverbedMix > 0) c.lerp(new THREE.Color(0x7c7156), riverbedMix * 0.7);
         mound.material.color.copy(c);
       }
@@ -3576,6 +3643,28 @@
         sparkleParticles = [];
         hiddenDebris = [];
         terrainSeed = Math.random() * 100;
+        // Not every NC hardbottom site is a sinuous riverbed ledge: many are flat
+        // pavement with a few large irregular raised ledge patches (patch reefs /
+        // erosional hardbottom). Roll per site.
+        if (Math.random() < 0.5) {
+          terrainMode = 'ridge';
+          ledgePatches = [];
+        } else {
+          terrainMode = 'patches';
+          ledgePatches = [];
+          const nP = 3 + Math.floor(Math.random() * 3);   // 3-5 big patches across the site
+          for (let p = 0; p < nP; p++) {
+            ledgePatches.push({
+              x: (Math.random() - 0.5) * 420,
+              z: (Math.random() - 0.5) * 420,
+              rx: 26 + Math.random() * 44,
+              rz: 16 + Math.random() * 30,
+              rot: Math.random() * Math.PI,
+              h: 2.2 + Math.random() * 1.5,
+              seed: Math.random() * 10
+            });
+          }
+        }
 
         const surfGeo = new THREE.PlaneGeometry(640, 640, 32, 32);
         surfGeo.rotateX(Math.PI / 2);
@@ -3679,8 +3768,7 @@
 
           const h = y - (-game.bottomDepth);
           const c = h > 3.0 ? ledgeStone : (h < -1.8 ? scourDark : (h > 0.6 ? sandCrest : sandTrough));
-          const laAbs = Math.abs((z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18);
-          const riverbedMix = Math.max(0, 1 - laAbs / 22);
+          const riverbedMix = riverbedMixAt(x, z);
           const gravelC = c.clone().lerp(riverbedGravel, riverbedMix * 0.7);
           const distFromCenter = Math.hypot(x - approxAnchorPos.x, z - approxAnchorPos.z);
           const edgeBlend = Math.max(0, Math.min(1, (distFromCenter - 170) / 135));
@@ -4151,7 +4239,7 @@
         }
 
 
-        game.hasShipwreck = Math.random() < 0.45;
+        game.hasShipwreck = Math.random() < 0.5;   // wreck on ~half the sites
         let wreckCenter = null;
         if (game.hasShipwreck) {
           const wAng = Math.random() * Math.PI * 2;
@@ -4166,24 +4254,67 @@
           wreckGroup.rotation.set(0.08, Math.random() * Math.PI * 2, 0.28); // Listing on its side
 
           const rustMat = new THREE.MeshStandardMaterial({ map: textures.rockTex, color: 0x5c3a28, roughness: 0.85, metalness: 0.35 });
-          const hullShell = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.2, 26), rustMat);
-          wreckGroup.add(hullShell);
-
-          const wheelhouse = new THREE.Mesh(new THREE.BoxGeometry(5.4, 4.2, 6.2), rustMat);
-          wheelhouse.position.set(0, 4.2, -4.5);
-          wreckGroup.add(wheelhouse);
-
-          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 13, 8), rustMat);
-          mast.position.set(0, 7.5, 3.5);
-          mast.rotation.x = 0.25;
-          wreckGroup.add(mast);
+          // Two looks: an intact listing hull, or a rusted-out broken wreck where
+          // decades of storms have torn the midship open and collapsed the deck.
+          const isPartial = Math.random() < 0.5;
+          const segOffsets = [];   // local Z offsets used for colliders + deck residents
+          if (!isPartial) {
+            const hullShell = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.2, 26), rustMat);
+            wreckGroup.add(hullShell);
+            const wheelhouse = new THREE.Mesh(new THREE.BoxGeometry(5.4, 4.2, 6.2), rustMat);
+            wheelhouse.position.set(0, 4.2, -4.5);
+            wreckGroup.add(wheelhouse);
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 13, 8), rustMat);
+            mast.position.set(0, 7.5, 3.5);
+            mast.rotation.x = 0.25;
+            wreckGroup.add(mast);
+            segOffsets.push(-8, 0, 8);
+          } else {
+            // Bow section, then a torn-open gap, then the canted stern section
+            const bow = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.0, 9), rustMat);
+            bow.position.set(0, 0.3, -8);
+            bow.rotation.x = 0.1;
+            wreckGroup.add(bow);
+            const stern = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4.2, 7.5), rustMat);
+            stern.position.set(0.6, -0.2, 9.5);
+            stern.rotation.set(-0.14, 0.1, 0.34);
+            wreckGroup.add(stern);
+            // Rusted ribs poking from the missing midship
+            for (let rr = -2; rr <= 2; rr++) {
+              const rib = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2 + Math.random() * 1.2, 0.4), rustMat);
+              rib.position.set((Math.random() - 0.5) * 3, -0.8, rr * 2.1 + 1);
+              rib.rotation.z = (Math.random() - 0.5) * 0.5;
+              wreckGroup.add(rib);
+            }
+            // Collapsed wheelhouse slab + fallen mast half-buried alongside
+            const deckSlab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.1, 6.4), rustMat);
+            deckSlab.position.set(-0.4, -1.3, -3.5);
+            deckSlab.rotation.set(0.2, 0.3, 0.12);
+            wreckGroup.add(deckSlab);
+            const fallenMast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 12, 8), rustMat);
+            fallenMast.position.set(6.5, -2.6, 2);
+            fallenMast.rotation.set(Math.PI / 2 - 0.12, 0.6, 0);
+            wreckGroup.add(fallenMast);
+            // Scattered hull plates sinking into the sand
+            for (let pl = 0; pl < 4; pl++) {
+              const plate = new THREE.Mesh(new THREE.BoxGeometry(3 + Math.random() * 3, 0.35, 2 + Math.random() * 2.5), rustMat);
+              const pa = Math.random() * Math.PI * 2;
+              const pd = 9 + Math.random() * 7;
+              plate.position.set(Math.cos(pa) * pd, -2.4 + Math.random() * 0.5, Math.sin(pa) * pd);
+              plate.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * Math.PI, (Math.random() - 0.5) * 0.6);
+              wreckGroup.add(plate);
+            }
+            segOffsets.push(-8, 9.5);
+          }
 
           worldGroup.add(wreckGroup);
 
-          for (const offset of [-8, 0, 8]) {
+          for (const offset of segOffsets) {
             const ox = wx + Math.sin(wreckGroup.rotation.y) * offset;
             const oz = wz + Math.cos(wreckGroup.rotation.y) * offset;
-            rockColliders.push({ x: ox, y: getRenderedFloorY(ox, oz), z: oz, radius: 5.2, height: 6.2 });
+            const segR = isPartial ? 4.8 : 5.2;
+            const segH = isPartial ? 5.4 : 6.2;
+            rockColliders.push({ x: ox, y: getRenderedFloorY(ox, oz), z: oz, radius: segR, height: segH });
           }
 
           fishSchools.push(createFishSchool(18, 0xfbbf24, wreckCenter, 12));
@@ -4211,8 +4342,8 @@
           for (let wl = 0; wl < 3; wl++) {
             const wlob = createSpinyLobster();
             const lw = (Math.random() - 0.5) * 5;
-            const lz = (Math.random() - 0.5) * 18;
-            wlob.position.set(wx + lw, wy + 3.78, wz + lz);
+            const segZ = segOffsets[wl % segOffsets.length] + (Math.random() - 0.5) * 4;
+            wlob.position.set(wx + lw, wy + 3.78, wz + segZ);
             wlob.userData.onWreck = true;
             wlob.rotation.y = Math.random() * Math.PI * 2;
             worldGroup.add(wlob);
@@ -7208,6 +7339,7 @@
           const lz = sh.userData.centerZ + Math.sin(lookAhead) * sh.userData.radius;
           const ly = Math.max(ny, sh.userData.y + Math.sin(lookAhead * 2) * 0.9);
           sh.position.set(nx, ny, nz);
+          keepOrbitOutsideColliders(sh.userData, 1.4);
           resolveWildlifeCollision(sh, 1.2, undefined, Math.min(1, dt * 6));
           smoothFaceTowards(sh, lx, ly, lz, dt);
           const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
@@ -7238,6 +7370,7 @@
           const lz = bc.userData.centerZ + Math.sin(lookAhead) * bc.userData.radius;
           const ly = Math.max(ny, bc.userData.y + Math.sin(lookAhead * 2) * 0.35);
           bc.position.set(nx, ny, nz);
+          keepOrbitOutsideColliders(bc.userData, 0.7);
           resolveWildlifeCollision(bc, 0.45, undefined, Math.min(1, dt * 6));
           smoothFaceTowards(bc, lx, ly, lz, dt);
           if (bc.userData.tailPivot) {
@@ -7406,6 +7539,9 @@
           const lz = sc.center.z + Math.sin(lookAhead) * sc.radius;
           const ly = Math.max(sy, sc.center.y + Math.sin(lookAhead * 2) * 1.2);
           sc.group.position.set(sx, sy, sz);
+          const scOrbit = { centerX: sc.center.x, centerZ: sc.center.z, radius: sc.radius };
+          keepOrbitOutsideColliders(scOrbit, 2.2);
+          sc.center.x = scOrbit.centerX; sc.center.z = scOrbit.centerZ;
           resolveWildlifeCollision(sc.group, 1.4, undefined, Math.min(1, dt * 6));
           smoothFaceTowards(sc.group, lx, ly, lz, dt);
           sc.members.forEach((m) => {
@@ -7434,6 +7570,9 @@
           const lz = bs.center.z + Math.sin(lookAhead) * bs.radius;
           const ly = Math.max(by, bs.center.y + Math.sin(lookAhead * 2) * 1.7);
           bs.group.position.set(bx, by, bz);
+          const bsOrbit = { centerX: bs.center.x, centerZ: bs.center.z, radius: bs.radius };
+          keepOrbitOutsideColliders(bsOrbit, 2.4);
+          bs.center.x = bsOrbit.centerX; bs.center.z = bsOrbit.centerZ;
           resolveWildlifeCollision(bs.group, 1.6, undefined, Math.min(1, dt * 6));
           smoothFaceTowards(bs.group, lx, ly, lz, dt);
           bs.members.forEach((m) => {
