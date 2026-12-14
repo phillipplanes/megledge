@@ -4417,10 +4417,33 @@
           dummy.updateMatrix();
           stones.setMatrixAt(i, dummy.matrix);
         }
+        // Nudge a tooth spawn spot out from under any solid (rock, ledge slab,
+        // sponge, wreck segment): buried finds sit ON the open sand, where a
+        // diver can actually blow and grab them.
+        function toothSpotClearOfSolids(x, z, pad) {
+          if (!rockColliders) return { x, z };
+          for (let i = 0; i < rockColliders.length; i++) {
+            const rc = rockColliders[i];
+            if (rc.isCoral) continue;                    // soft sponges: teeth can rest at the base
+            const dx = x - rc.x;
+            const dz = z - rc.z;
+            const d = Math.hypot(dx, dz);
+            const need = rc.radius + pad;
+            if (d < need) {
+              const dUse = d < 0.001 ? 1 : d;
+              x = rc.x + (dx / dUse) * need;
+              z = rc.z + (dz / dUse) * need;
+            }
+          }
+          return { x, z };
+        }
+
         let shardCount = 0;
         for (let i = 0; i < 55; i++) {
-          const sx = anchorPos.x + (Math.random() - 0.5) * 240;
-          const sz = anchorPos.z + (Math.random() - 0.5) * 240;
+          let sx = anchorPos.x + (Math.random() - 0.5) * 240;
+          let sz = anchorPos.z + (Math.random() - 0.5) * 240;
+          const sxz = toothSpotClearOfSolids(sx, sz, 0.8);
+          sx = sxz.x; sz = sxz.z;
           if (Math.random() < 0.15) {
             let sizeInches = Math.round(rollToothInches() * 10) / 10;
             const isBroken = Math.random() < 0.45; // disguised ones skew to partial teeth
@@ -4641,6 +4664,8 @@
             tx = anchorPos.x + Math.cos(angle) * dist;
             tz = anchorPos.z + Math.sin(angle) * dist;
           }
+          const txz = toothSpotClearOfSolids(tx, tz, 0.9);
+          tx = txz.x; tz = txz.z;
           const ty = getRenderedFloorY(tx, tz);
           const floorNorm = getRenderedFloorNormal(tx, tz);
 
@@ -4656,7 +4681,7 @@
           sizeInches = Math.round(sizeInches * 10) / 10;
 
           const isBroken = fossilSp ? (fossilSp.kind === 'tooth' && Math.random() < 0.30) : (Math.random() < 0.30);
-          const buriedPct = i < 9 ? (0.45 + Math.random() * 0.50) : 0.0;
+          const buriedPct = 0.62 + Math.random() * 0.38;   // every find starts under the sand
 
           const cr = Math.random();
           let toothColorHex, toothColorName;
@@ -4682,6 +4707,7 @@
             toothMesh.userData.sandMound.visible = buriedPct > 0.12;
             toothMesh.userData.sandMound.scale.setScalar(0.55 + buriedPct * 0.75);
           }
+          toothMesh.visible = false;   // hidden until the diver blows enough sand off
 
           toothMesh.userData.id = i;
           toothMesh.userData.sizeInches = sizeInches;
@@ -5963,7 +5989,7 @@
         for (const t of teethObjects) {
           if (t.userData.collected) continue;
           if (t.userData.decoyShard && t.userData.decoyShard.visible) continue;
-          if (player.pos.distanceTo(t.position) > 11.5) continue;
+          if (player.pos.distanceTo(t.position) > 3.2) continue;   // arm's reach only
           const p = tapProject(t.position);
           if (p.behind) continue;
           const d = Math.hypot(p.x - cx, p.y - cy);
@@ -6548,6 +6574,10 @@
         }
         if (!game.targetedTooth || game.targetedTooth.userData.collected) return;
         const t = game.targetedTooth;
+        if (player.pos.distanceTo(t.position) > 3.4) {
+          showToast('TOO FAR — SWIM TO ARM\u2019S REACH OF THE FIND', 'amber');
+          return;
+        }
         if (t.userData.buriedPct > 0.35) {
           showToast(`BURIED IN SAND — USE ${IS_TOUCH_DEVICE ? 'BLOW BUTTON' : 'DPV REVERSE [R]'} TO BLOW SAND!`, 'amber');
           return;
@@ -6848,6 +6878,9 @@
                   if (t.userData.decoyShard && t.visible === false && t.userData.buriedPct <= 0.5) {
                     t.userData.decoyShard.visible = false;
                     t.visible = true;
+                  }
+                  if (!t.userData.decoyShard && t.visible === false && t.userData.buriedPct <= 0.62) {
+                    t.visible = true;   // sand fanned away far enough to see the find
                   }
                   if (t.userData.sandMound) {
                     t.userData.sandMound.scale.setScalar(Math.max(0.01, 0.55 + t.userData.buriedPct * 0.75));
@@ -7798,7 +7831,7 @@
 
         raycaster.setFromCamera({ x: 0, y: 0 }, camera);
         let foundTooth = null;
-        let bestDist = 11.5;
+        let bestDist = 3.2;   // arm's reach — no recovering finds from 10 ft away
 
         for (const t of teethObjects) {
           if (t.userData.collected) continue;
