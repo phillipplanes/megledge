@@ -2871,14 +2871,9 @@
         const sandMound = new THREE.Mesh(moundGeo, moundMat);
         sandMound.position.y = -0.12;
         rootGroup.add(sandMound);
-        // Buried teeth show a faint triangular outline through the sand —
-        // the classic "tooth shadow" divers fan toward.
-        const triMark = makeToothShadowMark(scale);
-        sandMound.add(triMark);
         rootGroup.userData.toothModel = toothModel;
         rootGroup.userData.bladeMat = bladeMat;
         rootGroup.userData.sandMound = sandMound;
-        rootGroup.userData.triMark = triMark;
 
         return rootGroup;
       }
@@ -2898,27 +2893,6 @@
         return FOSSIL_VARIANTS[0];
       }
 
-      // Flat dark triangle laid on top of the sand mound, hinting at the shape
-      // of the find underneath. Rides the mound: scales down as the mound is
-      // blown away and hides with it. Slight hover to avoid z-fighting.
-      function makeToothShadowMark(scale) {
-        const ts = 2.4 * scale;
-        const triGeo = new THREE.BufferGeometry();
-        triGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-          0, 0, -0.62 * ts,        // tip
-          0.45 * ts, 0, 0.5 * ts,  // right base corner
-          -0.45 * ts, 0, 0.5 * ts // left base corner
-        ], 3));
-        triGeo.computeVertexNormals();
-        const mark = new THREE.Mesh(triGeo, new THREE.MeshBasicMaterial({
-          color: 0x1f1810, transparent: true, opacity: 0.38,
-          depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
-        }));
-        mark.rotation.x = -Math.PI / 2;
-        mark.position.y = 0.34 * scale + 0.02;
-        return mark;
-      }
-
       function attachSandMound(rootGroup, scale) {
         const moundGeo = new THREE.SphereGeometry(0.95 * scale, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
         moundGeo.scale(1.42, 0.34, 1.42);
@@ -2929,10 +2903,7 @@
         const sandMound = new THREE.Mesh(moundGeo, moundMat);
         sandMound.position.y = -0.12;
         rootGroup.add(sandMound);
-        const triMark = makeToothShadowMark(scale);
-        sandMound.add(triMark);
         rootGroup.userData.sandMound = sandMound;
-        rootGroup.userData.triMark = triMark;
         return rootGroup;
       }
 
@@ -4466,6 +4437,29 @@
               z = rc.z + (dz / dUse) * need;
             }
           }
+          // Ledge slabs are wider than their push collider: check the actual
+          // rotated footprint so no find ends up tucked under a stone.
+          if (overheadColliders) {
+            for (let i = 0; i < overheadColliders.length; i++) {
+              const oc = overheadColliders[i];
+              const ca = Math.cos(-oc.yaw), sa = Math.sin(-oc.yaw);
+              const dx = x - oc.x, dz = z - oc.z;
+              const lx = dx * ca - dz * sa;
+              const lz = dx * sa + dz * ca;
+              const nw = oc.halfW + pad, nd = oc.halfD + pad;
+              if (Math.abs(lx) < nw && Math.abs(lz) < nd) {
+                // Push out through the nearest side of the rotated box
+                const pushW = nw - Math.abs(lx);
+                const pushD = nd - Math.abs(lz);
+                let plx = lx, plz = lz;
+                if (pushW < pushD) plx = Math.sign(lx || 1) * nw;
+                else plz = Math.sign(lz || 1) * nd;
+                const ca2 = Math.cos(oc.yaw), sa2 = Math.sin(oc.yaw);
+                x = oc.x + plx * ca2 - plz * sa2;
+                z = oc.z + plx * sa2 + plz * ca2;
+              }
+            }
+          }
           return { x, z };
         }
 
@@ -4473,7 +4467,7 @@
         for (let i = 0; i < 55; i++) {
           let sx = anchorPos.x + (Math.random() - 0.5) * 240;
           let sz = anchorPos.z + (Math.random() - 0.5) * 240;
-          const sxz = toothSpotClearOfSolids(sx, sz, 0.8);
+          const sxz = toothSpotClearOfSolids(sx, sz, 1.1);
           sx = sxz.x; sz = sxz.z;
           if (Math.random() < 0.15) {
             let sizeInches = Math.round(rollToothInches() * 10) / 10;
@@ -4695,9 +4689,9 @@
             tx = anchorPos.x + Math.cos(angle) * dist;
             tz = anchorPos.z + Math.sin(angle) * dist;
           }
-          // ~30% of finds lie in plain sight — but beside an outcrop/rock,
+          // ~75% of finds lie in plain sight — but beside an outcrop/rock,
           // where current and feeding fish sweep the sand clear.
-          const plainSight = Math.random() < 0.30;
+          const plainSight = Math.random() < 0.75;
           if (plainSight) {
             const solidRocks = rockColliders.filter((rc) => !rc.isCoral);
             if (solidRocks.length) {
@@ -4708,7 +4702,7 @@
               tz = rc.z + Math.sin(sa) * sd;
             }
           }
-          const txz = toothSpotClearOfSolids(tx, tz, plainSight ? 0.35 : 0.9);
+          const txz = toothSpotClearOfSolids(tx, tz, 1.1);   // never tucked under a stone
           tx = txz.x; tz = txz.z;
           const ty = getRenderedFloorY(tx, tz);
           const floorNorm = getRenderedFloorNormal(tx, tz);
@@ -4725,7 +4719,7 @@
           sizeInches = Math.round(sizeInches * 10) / 10;
 
           const isBroken = fossilSp ? (fossilSp.kind === 'tooth' && Math.random() < 0.30) : (Math.random() < 0.30);
-          const buriedPct = plainSight ? 0.0 : 0.62 + Math.random() * 0.38;   // 30% exposed, rest under sand
+          const buriedPct = plainSight ? 0.0 : 0.62 + Math.random() * 0.38;   // 75% exposed, 25% buried
 
           const cr = Math.random();
           let toothColorHex, toothColorName;
@@ -6073,14 +6067,17 @@
           tryCollectTargetedTooth();
           return;
         }
-        let tBest = null, tBestD = 48;
+        // Click anywhere within ~16" of the tooth (world-space ray distance,
+        // not a fussy pixel-exact hit) while at arm's reach.
+        let tBest = null, tBestD = 1.34;   // 16 inches in ft
+        const pickNdc = new THREE.Vector3((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1, 0.5);
+        pickNdc.unproject(camera);
+        const pickRay = new THREE.Ray(camera.position.clone(), pickNdc.sub(camera.position).normalize());
         for (const t of teethObjects) {
           if (t.userData.collected) continue;
           if (t.userData.decoyShard && t.userData.decoyShard.visible) continue;
           if (player.pos.distanceTo(t.position) > 3.2) continue;   // arm's reach only
-          const p = tapProject(t.position);
-          if (p.behind) continue;
-          const d = Math.hypot(p.x - cx, p.y - cy);
+          const d = pickRay.distanceToPoint(t.position);
           if (d < tBestD) { tBest = t; tBestD = d; }
         }
         if (tBest) {
@@ -6973,11 +6970,6 @@
                   if (t.userData.sandMound) {
                     t.userData.sandMound.scale.setScalar(Math.max(0.01, 0.55 + t.userData.buriedPct * 0.75));
                     t.userData.sandMound.visible = t.userData.buriedPct > 0.08;
-                  }
-                  if (t.userData.triMark) {
-                    const bp = t.userData.buriedPct;
-                    t.userData.triMark.visible = bp > 0.25;
-                    if (t.userData.triMark.material) t.userData.triMark.material.opacity = Math.min(0.38, bp * 0.5);
                   }
                 }
               }
