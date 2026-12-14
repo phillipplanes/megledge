@@ -4700,24 +4700,79 @@
           teethObjects.push(toothMesh);
         }
 
-        const snowCount = IS_TOUCH_DEVICE ? 420 : 850;
+        /* Marine snow: one GPU point cloud — thousands of motes cost almost
+           nothing (points rasterize on the GPU; only the CPU drift loop scales
+           with count, a few thousand float ops/frame at 2500 particles).
+           Density up ~3x, with per-particle size, shape-kind, tint and alpha
+           so the water reads "full" instead of a uniform speck field. */
+        const snowCount = IS_TOUCH_DEVICE ? 900 : 2400;
         const snowPositions = new Float32Array(snowCount * 3);
         const snowSizes = new Float32Array(snowCount);
+        const snowAlphas = new Float32Array(snowCount);
+        const snowKinds = new Float32Array(snowCount);
+        const snowTints = new Float32Array(snowCount);
         for (let i = 0; i < snowCount; i++) {
           snowPositions[i * 3]     = (Math.random() - 0.5) * 85;
           snowPositions[i * 3 + 1] = (Math.random() - 0.5) * 65;
           snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 85;
-          snowSizes[i] = 0.09 + Math.random() * Math.random() * 0.55; // mostly specks, a few big flakes
+          const r = Math.random();
+          if (r < 0.62)      snowSizes[i] = 0.05 + Math.random() * 0.10;   // fine silt specks (majority)
+          else if (r < 0.90) snowSizes[i] = 0.14 + Math.random() * 0.22;   // ordinary organic motes
+          else if (r < 0.985) snowSizes[i] = 0.34 + Math.random() * 0.45;  // visible "snow" flocs
+          else                snowSizes[i] = 0.75 + Math.random() * 0.75;   // rare big drifting flecks
+          snowAlphas[i] = 0.08 + Math.random() * Math.random() * 0.55;     // mostly faint, a few clear
+          const k = Math.random();
+          snowKinds[i] = k < 0.38 ? 0.0 : k < 0.62 ? 1.0 : k < 0.85 ? 2.0 : 3.0; // speck / streak / floc clump / hollow ring
+          snowTints[i] = Math.random();                                     // warm detritus ↔ cool water tint
         }
         const snowGeo = new THREE.BufferGeometry();
         snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
         snowGeo.setAttribute('psize', new THREE.BufferAttribute(snowSizes, 1));
-        /* Varied-size rotated/squashed soft specks — no more square sprites */
+        snowGeo.setAttribute('palpha', new THREE.BufferAttribute(snowAlphas, 1));
+        snowGeo.setAttribute('pkind', new THREE.BufferAttribute(snowKinds, 1));
+        snowGeo.setAttribute('ptint', new THREE.BufferAttribute(snowTints, 1));
         marineSnow = new THREE.Points(snowGeo, new THREE.ShaderMaterial({
           transparent: true, depthWrite: false,
           uniforms: { pr: { value: window.devicePixelRatio || 1 } },
-          vertexShader: 'attribute float psize; uniform float pr; varying float vS; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = psize * pr * (280.0 / max(1.0, -mv.z)); vS = psize * 61.7; gl_Position = projectionMatrix * mv; }',
-          fragmentShader: 'varying float vS; void main(){ float a = fract(vS) * 6.2832; vec2 p = gl_PointCoord - 0.5; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p; p.x *= 0.6 + 0.8 * fract(vS * 9.7); float d = length(p) * 2.0; float al = smoothstep(0.85, 0.1, d) * (0.22 + 0.55 * fract(vS * 3.1)); if (al < 0.01) discard; gl_FragColor = vec4(0.81, 0.95, 1.0, al); }'
+          vertexShader: [
+            'attribute float psize; attribute float palpha; attribute float pkind; attribute float ptint;',
+            'uniform float pr;',
+            'varying float vS; varying float vA; varying float vK; varying float vT;',
+            'void main(){',
+            '  vec4 mv = modelViewMatrix * vec4(position,1.0);',
+            '  gl_PointSize = psize * pr * (280.0 / max(1.0, -mv.z));',
+            '  vS = psize * 61.7; vA = palpha; vK = pkind; vT = ptint;',
+            '  gl_Position = projectionMatrix * mv;',
+            '}'
+          ].join('\n'),
+          fragmentShader: [
+            'varying float vS; varying float vA; varying float vK; varying float vT;',
+            'void main(){',
+            '  float a = fract(vS) * 6.2832;',
+            '  vec2 p = gl_PointCoord - 0.5;',
+            '  p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;',
+            '  float al = 0.0;',
+            '  if (vK < 0.5) {',
+            '    float d = length(p) * 2.0;',
+            '    al = smoothstep(0.9, 0.15, d);',                       // round soft speck
+            '  } else if (vK < 1.5) {',
+            '    p.y *= 0.4;',
+            '    float d = length(p) * 2.0;',
+            '    al = smoothstep(0.85, 0.1, d);',                       // elongated drifting streak
+            '  } else if (vK < 2.5) {',
+            '    float d1 = length(p - vec2(0.16 * fract(vS * 7.3), 0.12 * fract(vS * 5.1))) * 2.0;',
+            '    float d2 = length(p + vec2(0.14 * fract(vS * 4.7), 0.17 * fract(vS * 8.9))) * 2.0;',
+            '    al = max(smoothstep(1.05, 0.25, d1), smoothstep(1.0, 0.3, d2)) * 0.9;',   // irregular clumped floc
+            '  } else {',
+            '    float d = length(p) * 2.0;',
+            '    al = smoothstep(0.4, 0.75, d) * smoothstep(1.05, 0.7, d) * 0.7;',         // faint hollow shell fragment
+            '  }',
+            '  al *= vA;',
+            '  if (al < 0.01) discard;',
+            '  vec3 col = mix(vec3(0.81, 0.92, 1.0), vec3(0.87, 0.82, 0.7), vT * 0.55);',
+            '  gl_FragColor = vec4(col, al);',
+            '}'
+          ].join('\n')
         }));
         worldGroup.add(marineSnow);
 
