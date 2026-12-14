@@ -2704,10 +2704,27 @@
         return 3.0 + Math.random() * 0.9;
       }
 
+      // Bury-mounds must look like the sea floor they sit on: reuse the exact
+      // height-band + riverbed-gravel palette the floor mesh is vertex-painted with.
+      function tintSandMoundToFloor(toothMesh, x, z) {
+        const mound = toothMesh.userData.sandMound;
+        if (!mound || !mound.material) return;
+        const h = getSeabedY(x, z) + game.bottomDepth;
+        let c;
+        if (h > 3.0)      c = new THREE.Color(0x525d6b);   // exposed ledge stone
+        else if (h < -1.8) c = new THREE.Color(0x4a4337);  // scour dark
+        else if (h > 0.6)  c = new THREE.Color(0xb4a482);  // sand crest
+        else               c = new THREE.Color(0x88795d);  // sand trough
+        const laAbs = Math.abs((z - 12) * 0.85 - Math.sin(x * 0.038 + terrainSeed) * 18);
+        const riverbedMix = Math.max(0, 1 - laAbs / 22);
+        if (riverbedMix > 0) c.lerp(new THREE.Color(0x7c7156), riverbedMix * 0.7);
+        mound.material.color.copy(c);
+      }
+
       function createMegalodonTooth(sizeInches, isBroken = false, colorHex = 0x39424e) {
         const rootGroup = new THREE.Group();
         const toothModel = new THREE.Group();
-        const scale = sizeInches * 0.24;
+        const scale = sizeInches * 0.052;   // ft per model unit: total tooth height ~= inches/12 ft
 
         const bladeHeight = isBroken ? 0.72 * scale : 1.15 * scale;
         const bladeGeo = new THREE.ConeGeometry(0.42 * scale, bladeHeight, 7);
@@ -2732,14 +2749,18 @@
         bourlette.position.y = -0.14 * scale;
         toothModel.add(bourlette);
 
-        const rootArc = isBroken ? Math.PI * 0.72 : Math.PI;
-        const root = new THREE.Mesh(
-          new THREE.TorusGeometry(0.32 * scale, 0.13 * scale, 6, 10, rootArc),
-          new THREE.MeshStandardMaterial({ color: 0x5c4d3e, roughness: 0.85 })
-        );
-        root.rotation.z = Math.PI;
-        root.position.y = -0.15 * scale;
+        // Real meg root: a SOLID, blocky, very dark grey mass with two corner
+        // lobes and a nutrient notch — never a thin handle-like arc.
+        const rootMat = new THREE.MeshStandardMaterial({ color: 0x1c1e21, roughness: 0.6, metalness: 0.04 });
+        const root = new THREE.Mesh(new THREE.CylinderGeometry(0.30 * scale, 0.34 * scale, 0.26 * scale, 7), rootMat);
+        root.scale.set(1.1, 1.0, 0.52);
+        root.position.y = -0.26 * scale;
         toothModel.add(root);
+        for (const lx of [-1, 1]) {
+          const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.13 * scale, 7, 6), rootMat);
+          lobe.position.set(lx * 0.27 * scale, -0.36 * scale, 0);
+          toothModel.add(lobe);
+        }
 
         toothModel.position.y = 0.08 * scale;
         rootGroup.add(toothModel);
@@ -2749,9 +2770,10 @@
         const moundMat = new THREE.MeshStandardMaterial({
           map: textures.sandTex,
           bumpMap: textures.sandBump,
-          bumpScale: 0.08,
-          color: 0xa89878,
-          roughness: 0.96
+          bumpScale: 0.14,
+          color: 0xffffff,          // tinted per-spot to match the adjacent floor band
+          roughness: 0.93,
+          metalness: 0.03
         });
         const sandMound = new THREE.Mesh(moundGeo, moundMat);
         sandMound.position.y = -0.12;
@@ -2782,8 +2804,8 @@
         const moundGeo = new THREE.SphereGeometry(0.95 * scale, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
         moundGeo.scale(1.42, 0.34, 1.42);
         const moundMat = new THREE.MeshStandardMaterial({
-          map: textures.sandTex, bumpMap: textures.sandBump, bumpScale: 0.08,
-          color: 0xa89878, roughness: 0.96
+          map: textures.sandTex, bumpMap: textures.sandBump, bumpScale: 0.14,
+          color: 0xffffff, roughness: 0.93, metalness: 0.03
         });
         const sandMound = new THREE.Mesh(moundGeo, moundMat);
         sandMound.position.y = -0.12;
@@ -2795,7 +2817,7 @@
       function createSharkToothFossil(sp, sizeInches, isBroken, colorHex) {
         const rootGroup = new THREE.Group();
         const toothModel = new THREE.Group();
-        const scale = sizeInches * 0.24;
+        const scale = sizeInches * 0.052;   // ft per model unit: total tooth height ~= inches/12 ft
 
         const bladeHeight = (isBroken ? 0.72 : 1.15) * scale * sp.slender;
         const bladeGeo = new THREE.ConeGeometry(0.42 * scale / Math.sqrt(sp.slender), bladeHeight, 6);
@@ -2842,13 +2864,16 @@
         bourlette.position.y = -0.13 * scale;
         toothModel.add(bourlette);
 
-        const root = new THREE.Mesh(
-          new THREE.TorusGeometry(0.3 * scale, 0.12 * scale, 6, 10, isBroken ? Math.PI * 0.72 : Math.PI),
-          new THREE.MeshStandardMaterial({ color: 0x5c4d3e, roughness: 0.85 })
-        );
-        root.rotation.z = Math.PI;
-        root.position.y = -0.14 * scale;
+        const rootMat = new THREE.MeshStandardMaterial({ color: 0x1c1e21, roughness: 0.6, metalness: 0.04 });
+        const root = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.32 * scale, 0.24 * scale, 7), rootMat);
+        root.scale.set(1.1, 1.0, 0.52);
+        root.position.y = -0.25 * scale;
         toothModel.add(root);
+        for (const lx of [-1, 1]) {
+          const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.12 * scale, 7, 6), rootMat);
+          lobe.position.set(lx * 0.25 * scale, -0.34 * scale, 0);
+          toothModel.add(lobe);
+        }
 
         toothModel.position.y = 0.08 * scale;
         rootGroup.add(toothModel);
@@ -2860,7 +2885,7 @@
       function createBoneFossil(sp, sizeInches) {
         const rootGroup = new THREE.Group();
         const boneModel = new THREE.Group();
-        const scale = sizeInches * 0.24;
+        const scale = sizeInches * 0.052;   // ft per model unit: total tooth height ~= inches/12 ft
         const boneMat = new THREE.MeshStandardMaterial({ color: 0xcfc4a6, roughness: 0.82, metalness: 0.06 });
 
         if (sp.id === 'whalerib') {
@@ -4253,6 +4278,7 @@
             const toothMesh = createMegalodonTooth(sizeInches, isBroken, toothColorHex);
             toothMesh.position.set(sx, hy + 0.02, sz);
             toothMesh.quaternion.setFromUnitVectors(upVec, getRenderedFloorNormal(sx, sz));
+            tintSandMoundToFloor(toothMesh, sx, sz);
             if (toothMesh.userData.toothModel) {
               toothMesh.userData.toothModel.rotation.set(
                 Math.PI * 0.42 + (Math.random() - 0.5) * 0.25,
@@ -4488,6 +4514,7 @@
             : createMegalodonTooth(sizeInches, isBroken, toothColorHex);
           toothMesh.position.set(tx, ty + 0.02, tz);
           toothMesh.quaternion.setFromUnitVectors(upVec, floorNorm);
+          tintSandMoundToFloor(toothMesh, tx, tz);
 
           if (toothMesh.userData.toothModel) {
             toothMesh.userData.toothModel.rotation.set(
