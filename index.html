@@ -2655,6 +2655,16 @@
         return best || fallback;
       }
 
+      // Realistic Aurora/NC meg tooth distribution: the overwhelming majority are
+      // 3-5", with >5.5" museum-grade teeth far under 1% of finds.
+      function rollToothInches() {
+        const r = Math.random();
+        if (r > 0.995) return 5.5 + Math.random() * 0.7;   // giant: ~0.5%
+        if (r > 0.935) return 5.0 + Math.random() * 0.4;   // nice 5+": ~6%
+        if (r > 0.45)  return 4.0 + Math.random() * 0.9;    // bulk of the haul
+        return 3.0 + Math.random() * 0.9;
+      }
+
       function createMegalodonTooth(sizeInches, isBroken = false, colorHex = 0x39424e) {
         const rootGroup = new THREE.Group();
         const toothModel = new THREE.Group();
@@ -4178,9 +4188,7 @@
           const sx = anchorPos.x + (Math.random() - 0.5) * 240;
           const sz = anchorPos.z + (Math.random() - 0.5) * 240;
           if (Math.random() < 0.15) {
-            const r = Math.random();
-            let sizeInches = r > 0.92 ? 5.0 + Math.random() * 0.9 : 3.0 + Math.random() * 1.9;
-            sizeInches = Math.round(sizeInches * 10) / 10;
+            let sizeInches = Math.round(rollToothInches() * 10) / 10;
             const isBroken = Math.random() < 0.45; // disguised ones skew to partial teeth
             const cr = Math.random();
             let toothColorHex, toothColorName;
@@ -4378,13 +4386,16 @@
         game.teethTotal = 12 + hiddenShardTeeth;
         for (let i = 0; i < game.teethTotal; i++) {
           let tx, tz;
-          if (i < 9 && rockColliders.length > 0) {
-            const rc = rockColliders[Math.floor(Math.random() * Math.min(rockColliders.length, 48))];
+          // Teeth get caught along the edges of hardbottom outcrops as storms
+          // work them across the shelf — most finds hug the rubble blocks.
+          const posRoll = Math.random();
+          if (rockColliders.length > 0 && (i < 9 || posRoll < 0.68)) {
+            const rc = rockColliders[Math.floor(Math.random() * rockColliders.length)];
             const scourAngle = Math.random() * Math.PI * 2;
-            const scourDist = rc.radius + 0.65 + Math.random() * 1.65;
+            const scourDist = rc.radius + 0.6 + Math.random() * 2.2;
             tx = rc.x + Math.cos(scourAngle) * scourDist;
             tz = rc.z + Math.sin(scourAngle) * scourDist;
-          } else if (Math.random() < 0.65) {
+          } else if (posRoll < 0.85) {
             tx = anchorPos.x + (Math.random() - 0.5) * 160;
             const la = (Math.random() - 0.5) * 40;
             const zc = 12 + Math.sin(tx * 0.038 + terrainSeed) * 18 / 0.85;
@@ -4405,11 +4416,7 @@
           if (fossilSp) {
             sizeInches = fossilSp.size[0] + Math.random() * (fossilSp.size[1] - fossilSp.size[0]);
           } else {
-            const r = Math.random();
-            if (r > 0.96) sizeInches = 6.0 + Math.random() * 0.5;
-            else if (r > 0.82) sizeInches = 5.0 + Math.random() * 0.9;
-            else if (r > 0.42) sizeInches = 4.0 + Math.random() * 0.95;
-            else sizeInches = 3.0 + Math.random() * 0.95;
+            sizeInches = rollToothInches();
           }
           sizeInches = Math.round(sizeInches * 10) / 10;
 
