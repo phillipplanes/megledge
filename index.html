@@ -4743,7 +4743,7 @@
           }
           if (toothMesh.userData.sandMound) {
             toothMesh.userData.sandMound.visible = buriedPct > 0.12;
-            toothMesh.userData.sandMound.scale.setScalar(0.9 + buriedPct * 1.1);   // readable bump
+            toothMesh.userData.sandMound.scale.setScalar(buriedPct * 1.7);   // readable bump, shrinks with blowing
             // Disturbed sand reads slightly darker than the surrounding floor
             toothMesh.userData.sandMound.material.color.multiplyScalar(0.82);
           }
@@ -6991,11 +6991,11 @@
                     t.userData.decoyShard.visible = false;
                     t.visible = true;
                   }
-                  if (!t.userData.decoyShard && t.userData.toothModel && !t.userData.toothModel.visible && t.userData.buriedPct <= 0.62) {
+                  if (!t.userData.decoyShard && t.userData.toothModel && !t.userData.toothModel.visible && t.userData.buriedPct <= 0.45) {
                     t.userData.toothModel.visible = true;   // sand fanned far enough to see the find
                   }
                   if (t.userData.sandMound) {
-                    t.userData.sandMound.scale.setScalar(Math.max(0.01, 0.9 + t.userData.buriedPct * 1.1));
+                    t.userData.sandMound.scale.setScalar(Math.max(0.01, t.userData.buriedPct * 1.7));
                     t.userData.sandMound.visible = t.userData.buriedPct > 0.08;
                   }
                   if (t.userData.exposedTip && t.userData.buriedPct <= 0.4) {
