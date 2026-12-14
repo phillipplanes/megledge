@@ -3960,7 +3960,7 @@
 
         // Small fish sheltering under a ledge slab / inside a solution hole.
         // They hover in the shade and dart away when the diver gets close.
-        function spawnHidingFish(homePos, scale) {
+        function spawnHidingFish(homePos, scale, ceilY) {
           const fish = baitTemplate
             ? baitTemplate.clone()
             : new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.52, 5), new THREE.MeshStandardMaterial({ color: 0xd9c9a3, metalness: 0.7, roughness: 0.25 }));
@@ -3972,7 +3972,8 @@
           hidingFish.push({
             m: fish, home: homePos.clone(),
             fleeT: 0, fleeVec: new THREE.Vector3(1, 0, 0),
-            phase: Math.random() * Math.PI * 2
+            phase: Math.random() * Math.PI * 2,
+            ceilY: ceilY   // slab underside (absolute Y) so hover never pokes through it
           });
         }
 
@@ -4079,23 +4080,14 @@
               const slab = createLedgeSlab(fx, fy, fz, fr, rockMatFlat);
               worldGroup.add(slab.group);
               overheadColliders.push({ x: fx, z: fz, yaw: slab.yaw, halfW: slab.halfW, halfD: slab.halfD, ceilY: slab.ceilY });
-              const hideRoll = Math.random();
-              if (hideRoll < 0.32) {
-                if (slab.lift >= 1.6) {
-                  const lob = createSpinyLobster();
-                  lob.position.set(fx + (Math.random() - 0.5) * fr * 0.6, fy + 0.14, fz + (Math.random() - 0.5) * fr * 0.6);
-                  lob.rotation.y = Math.random() * Math.PI * 2;
-                  worldGroup.add(lob);
-                  lobsters.push(lob);
-                }
-              } else if (hideRoll < 0.70) {
-                if (slab.lift >= 1.5) {
-                  spawnHidingFish(new THREE.Vector3(
-                    fx + (Math.random() - 0.5) * fr * 0.9,
-                    fy + Math.min(slab.lift * 0.42, slab.lift - 0.35) + 0.1,
-                    fz + (Math.random() - 0.5) * fr * 0.7
-                  ), 0.5 + Math.random() * 0.15);
-                }
+              // Under ledges: SMALL FISH ONLY (lobsters stay on open floor/wreck).
+              // Resident only if the physical gap actually fits the fish.
+              if (Math.random() < 0.55 && slab.lift >= 1.5) {
+                spawnHidingFish(new THREE.Vector3(
+                  fx + (Math.random() - 0.5) * fr * 0.9,
+                  fy + Math.min(slab.lift * 0.42, slab.lift - 0.35) + 0.1,
+                  fz + (Math.random() - 0.5) * fr * 0.7
+                ), 0.5 + Math.random() * 0.15, slab.ceilY);
               }
               rockColliders.push({
                 x: fx + slab.propOffset.x, y: fy, z: fz + slab.propOffset.z,
@@ -7226,6 +7218,16 @@
           }
         });
 
+        const clampHidingFishToSolids = (hf) => {
+          // Keep small ledge-dwellers out of the seabed and out of solid rock:
+          // horizontal push from rock colliders, then hard floor/ceiling clamps.
+          resolveWildlifeCollision(hf.m, 0.24, true);
+          const fyNow = getRenderedFloorY(hf.m.position.x, hf.m.position.z);
+          hf.m.position.y = Math.max(hf.m.position.y, fyNow + 0.28);
+          if (hf.ceilY !== undefined && hf.m.position.y > hf.ceilY - 0.3) {
+            hf.m.position.y = hf.ceilY - 0.3;
+          }
+        };
         hidingFish.forEach((hf) => {
           if (hf.fleeT > 0) {
             // Darted out: fast straight-line escape, tail flicking, then settles at a new spot
@@ -7233,9 +7235,11 @@
             hf.m.position.addScaledVector(hf.fleeVec, dt * 4.5);
             hf.m.rotation.y = Math.atan2(hf.fleeVec.x, hf.fleeVec.z);
             hf.m.rotation.z = Math.sin(game.realTimeSec * 18) * 0.22;
-            resolveWildlifeCollision(hf.m, 0.22);
+            resolveWildlifeCollision(hf.m, 0.24);
+            clampHidingFishToSolids(hf);
             if (hf.fleeT <= 0) {
               hf.home.copy(hf.m.position);
+              hf.ceilY = undefined;   // new spot is open water — no ceiling to respect
               hf.m.rotation.z = 0;
             }
           } else {
@@ -7244,6 +7248,7 @@
             hf.m.position.x = hf.home.x + Math.sin(t * 0.8 + hf.phase) * 0.16;
             hf.m.position.y = hf.home.y + Math.sin(t * 1.1 + hf.phase) * 0.10;
             hf.m.position.z = hf.home.z + Math.cos(t * 0.9 + hf.phase) * 0.16;
+            clampHidingFishToSolids(hf);
             hf.m.rotation.z = Math.sin(t * 8 + hf.phase) * 0.06;
             const d = hf.m.position.distanceTo(player.pos);
             if (d < 4.5) {
