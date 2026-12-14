@@ -2791,7 +2791,7 @@
       function createMegalodonTooth(sizeInches, isBroken = false, colorHex = 0x39424e) {
         const rootGroup = new THREE.Group();
         const toothModel = new THREE.Group();
-        const scale = sizeInches * 0.052;   // ft per model unit: total tooth height ~= inches/12 ft
+        const scale = sizeInches * 0.10;    // ~2x true scale: true size (in/12 ft) vanishes at diver distance, this keeps findable-but-not-monster proportions
 
         const bladeHeight = isBroken ? 0.72 * scale : 1.15 * scale;
         const bladeGeo = new THREE.ConeGeometry(0.42 * scale, bladeHeight, 7);
@@ -2884,7 +2884,7 @@
       function createSharkToothFossil(sp, sizeInches, isBroken, colorHex) {
         const rootGroup = new THREE.Group();
         const toothModel = new THREE.Group();
-        const scale = sizeInches * 0.052;   // ft per model unit: total tooth height ~= inches/12 ft
+        const scale = sizeInches * 0.10;    // ~2x true scale: true size (in/12 ft) vanishes at diver distance, this keeps findable-but-not-monster proportions
 
         const bladeHeight = (isBroken ? 0.72 : 1.15) * scale * sp.slender;
         const bladeGeo = new THREE.ConeGeometry(0.42 * scale / Math.sqrt(sp.slender), bladeHeight, 6);
@@ -2952,7 +2952,7 @@
       function createBoneFossil(sp, sizeInches) {
         const rootGroup = new THREE.Group();
         const boneModel = new THREE.Group();
-        const scale = sizeInches * 0.052;   // ft per model unit: total tooth height ~= inches/12 ft
+        const scale = sizeInches * 0.10;    // ~2x true scale: true size (in/12 ft) vanishes at diver distance, this keeps findable-but-not-monster proportions
         const boneMat = new THREE.MeshStandardMaterial({ color: 0xcfc4a6, roughness: 0.82, metalness: 0.06 });
 
         if (sp.id === 'whalerib') {
