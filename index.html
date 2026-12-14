@@ -238,6 +238,7 @@
     #bcd-bio-row { font-size: 11.5px; }
     #bcd-bio-row strong { font-size: 13px; }
     #bcd-bio-row .text-\[6px\] { font-size: 8px; }
+    #hud-buoyancy-label { font-size: 14px; font-weight: 800; }
     #hud-alarm-banner { font-size: 13px; padding: 0.3rem 1rem; }
 
     /* PHONE HUD SUPER-CONDENSED (touch, narrow screens): ~80% clear water,
@@ -606,8 +607,9 @@
 
       <!-- COMPACT BCD BUOYANCY & BIOMETRICS BAR -->
       <div id="bcd-bio-row" class="dive-panel rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tech">
-        <div class="flex items-center gap-1.5 flex-1 min-w-[185px]">
-          <span class="text-cyan-300 font-bold whitespace-nowrap">BCD [Q/Z]</span>
+        <div class="flex items-center gap-2 flex-1 min-w-[220px] px-2 py-1 -my-1 rounded-lg bg-cyan-950/40 border border-cyan-400/40">
+          <span class="whitespace-nowrap rounded-md bg-slate-950/70 border border-cyan-400/50 px-1.5 py-0.5 text-cyan-300 font-extrabold tracking-wider">BCD <strong id="hud-bcd-pct" class="text-cyan-100">27%</strong></span>
+          <span class="hidden sm:inline text-[9px] text-cyan-200/70 font-bold whitespace-nowrap">[Q/Z]</span>
           <div class="flex items-center gap-1 flex-1 min-w-0">
             <!-- Desc / Asc vertical scale -->
             <div class="relative h-9 w-4 shrink-0 flex flex-col items-center">
@@ -6151,7 +6153,7 @@
           const lineDist = toLine.length();
           if (lineDist > 0.5) game.aimingAtLine = lineFwd.dot(toLine.divideScalar(lineDist)) > 0.96;
         }
-        if (game.nearLine) showTip('grab', IS_TOUCH_DEVICE ? 'Tap the anchor rope to grab it — tap again to let go' : 'Click the anchor rope to grab it — click again to let go');
+        if (game.nearLine) showTip('grab', (IS_TOUCH_DEVICE ? 'Tap the anchor rope to grab it — tap again to let go' : 'Click the anchor rope to grab it — click again to let go') + '. On the line your climb is capped to your ASC preset — safe ascent speed for free.');
         if (game.targetedTooth) showTip('collect', IS_TOUCH_DEVICE ? 'Tap the tooth while the ⭕ marker is on it to collect' : 'Click the tooth while the ⭕ marker is on it to collect');
         if (game.holdingLine && distToLine > 12.5) {
           game.holdingLine = false;
@@ -6364,7 +6366,13 @@
           if (stickVec.y < -0.05) vertInput += forward.y * (forward.y > 0 ? ascPreset.climbMult : 1.0) * (-stickVec.y);
           if (stickVec.y > 0.05) vertInput -= forward.y * stickVec.y;
 
-          player.vel.set(0, vertInput * 3.8 + (game.netBuoyancyLbs / 175.0) * 9.5 * 0.55, 0);
+          // Hand-over-hand on the line: physically limited climbing speed.
+          // Ascent caps at the selected ASC preset (14/24/38 ft/min), descent at 75 ft/min.
+          const lineVy = vertInput * 3.8 + (game.netBuoyancyLbs / 175.0) * 9.5 * 0.55;
+          const maxUpFps = Math.max(12, ascPreset.fpm) / 60;
+          const maxDownFps = 75 / 60;
+          const cappedVy = Math.max(-maxDownFps, Math.min(maxUpFps, lineVy));
+          player.vel.set(0, cappedVy, 0);
           player.pos.y += player.vel.y * dt;
 
           handRig.visible = true;
@@ -7272,6 +7280,15 @@
         hudEls.bcdBladder.setAttribute('d',
           `M 8 30 C 20 ${30 - bladderT}, 64 ${30 - bladderT}, 76 30 C 64 ${30 - bladderT * 0.45}, 20 ${30 - bladderT * 0.45}, 8 30 Z`);
         const rateNorm = Math.max(-1, Math.min(1, game.ascentRateFpm / 60));
+        // One-time nudge toward BCD management when buoyancy is way out of trim
+        const bcdPctEl = document.getElementById('hud-bcd-pct');
+        if (bcdPctEl) {
+          bcdPctEl.textContent = `${bcdPct}%`;
+          bcdPctEl.className = bcdPct > 85 ? 'text-amber-300' : 'text-cyan-100';
+        }
+        if (Math.abs(game.netBuoyancyLbs) > 7 && depth > 8) {
+          showTip('bcd', IS_TOUCH_DEVICE ? 'Trim your BCD with INFLATE / DEFLATE — hold neutral like a real diver' : 'Trim your BCD with [Q] inflate / [Z] deflate — hold neutral like a real diver');
+        }
         hudEls.bcdMarker.style.bottom = `${50 + rateNorm * 45}%`;
         hudEls.bcdMarker.textContent = rateNorm > 0.08 ? '▲' : (rateNorm < -0.08 ? '▼' : '●');
         if (hudEls.bcdSliderFill) {
