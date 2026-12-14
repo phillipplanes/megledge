@@ -2534,6 +2534,30 @@
         }
       }
 
+      // Face along the ACTUAL frame-to-frame motion (post collision-push, post
+      // orbit-shift). Facing a precomputed look target lets pushed or
+      // reversed swimmers glide sideways or backwards for seconds at a time.
+      function faceAlongMotion(obj, prevX, prevY, prevZ, dt, rate = 6.0) {
+        const mx = obj.position.x - prevX;
+        const my = obj.position.y - prevY;
+        const mz = obj.position.z - prevZ;
+        if (mx * mx + mz * mz < 0.000004) return;
+        smoothFaceTowards(obj, obj.position.x + mx * 8, obj.position.y + my * 8, obj.position.z + mz * 8, dt, rate);
+      }
+
+      // Horizontal push vector that carries a point `clearR` ft away from the
+      // diver (ignored when far above/below him). Returned as {x, z} or null.
+      function diverRepel(px, pz, py, clearR) {
+        const dx = px - player.pos.x;
+        const dz = pz - player.pos.z;
+        if (Math.abs(py - player.pos.y) > 5.5) return null;   // different depth band, no crowding
+        const dSq = dx * dx + dz * dz;
+        if (dSq >= clearR * clearR || dSq < 0.000001) return null;
+        const d = Math.sqrt(dSq);
+        const push = clearR - d;
+        return { x: (dx / d) * push, z: (dz / d) * push };
+      }
+
       function resolveWildlifeCollision(obj, radius, hideUnder, smoothK) {
         if (!rockColliders || !rockColliders.length) return;
         // smoothK: fraction of the push applied this frame (1 = snap).
@@ -7340,10 +7364,16 @@
           const lx = sh.userData.centerX + Math.cos(lookAhead) * sh.userData.radius;
           const lz = sh.userData.centerZ + Math.sin(lookAhead) * sh.userData.radius;
           const ly = Math.max(ny, sh.userData.y + Math.sin(lookAhead * 2) * 0.9);
+          const shPrevX = sh.position.x, shPrevY = sh.position.y, shPrevZ = sh.position.z;
           sh.position.set(nx, ny, nz);
           keepOrbitOutsideColliders(sh.userData, 1.4);
           resolveWildlifeCollision(sh, 1.2, undefined, Math.min(1, dt * 6));
-          smoothFaceTowards(sh, lx, ly, lz, dt);
+          const shRepel = diverRepel(sh.position.x, sh.position.z, sh.position.y, 9);
+          if (shRepel) {
+            sh.position.x += shRepel.x; sh.position.z += shRepel.z;
+            sh.userData.centerX += shRepel.x; sh.userData.centerZ += shRepel.z;
+          }
+          faceAlongMotion(sh, shPrevX, shPrevY, shPrevZ, dt, 4.0);
           const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
           const swayK = Math.min(1, dt * 4);
           sh.rotateY(Math.sin(beatT) * -0.045 * swayK);
@@ -7371,10 +7401,16 @@
           const lx = bc.userData.centerX + Math.cos(lookAhead) * bc.userData.radius;
           const lz = bc.userData.centerZ + Math.sin(lookAhead) * bc.userData.radius;
           const ly = Math.max(ny, bc.userData.y + Math.sin(lookAhead * 2) * 0.35);
+          const bcPrevX = bc.position.x, bcPrevY = bc.position.y, bcPrevZ = bc.position.z;
           bc.position.set(nx, ny, nz);
           keepOrbitOutsideColliders(bc.userData, 0.7);
           resolveWildlifeCollision(bc, 0.45, undefined, Math.min(1, dt * 6));
-          smoothFaceTowards(bc, lx, ly, lz, dt);
+          const bcRepel = diverRepel(bc.position.x, bc.position.z, bc.position.y, 7);
+          if (bcRepel) {
+            bc.position.x += bcRepel.x; bc.position.z += bcRepel.z;
+            bc.userData.centerX += bcRepel.x; bc.userData.centerZ += bcRepel.z;
+          }
+          faceAlongMotion(bc, bcPrevX, bcPrevY, bcPrevZ, dt);
           if (bc.userData.tailPivot) {
             bc.userData.tailPivot.rotation.y = Math.sin(game.realTimeSec * 7.5 + bc.userData.angle) * 0.25;
           }
@@ -7467,9 +7503,10 @@
           const lx = st.userData.centerX + Math.cos(lookAhead) * st.userData.radius;
           const lz = st.userData.centerZ + Math.sin(lookAhead) * st.userData.radius;
           const ly = Math.max(ty, st.userData.y + Math.sin(lookAhead * 2) * 1.6);
+          const stPrevX = st.position.x, stPrevY = st.position.y, stPrevZ = st.position.z;
           st.position.set(tx, ty, tz);
           resolveWildlifeCollision(st, 0.9, undefined, Math.min(1, dt * 6));
-          smoothFaceTowards(st, lx, ly, lz, dt);
+          faceAlongMotion(st, stPrevX, stPrevY, stPrevZ, dt, 3.0);
           const flap = Math.sin(game.realTimeSec * 2.6) * 0.38;
           st.userData.flipL.rotation.z = flap;
           st.userData.flipR.rotation.z = -flap;
@@ -7485,9 +7522,15 @@
           const lx = er.userData.centerX + Math.cos(lookAhead) * er.userData.radius;
           const lz = er.userData.centerZ + Math.sin(lookAhead) * er.userData.radius;
           const ly = Math.max(ry, er.userData.y + Math.sin(lookAhead * 2.5) * 1.4);
+          const erPrevX = er.position.x, erPrevY = er.position.y, erPrevZ = er.position.z;
           er.position.set(rx, ry, rz);
           resolveWildlifeCollision(er, 1.3, undefined, Math.min(1, dt * 6));
-          smoothFaceTowards(er, lx, ly, lz, dt);
+          const erRepel = diverRepel(er.position.x, er.position.z, er.position.y, 8);
+          if (erRepel) {
+            er.position.x += erRepel.x; er.position.z += erRepel.z;
+            er.userData.centerX += erRepel.x; er.userData.centerZ += erRepel.z;
+          }
+          faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
           const wPos = er.userData.wingGeo.attributes.position;
           for (let i = 0; i < wPos.count; i++) {
             const wx = wPos.getX(i);
@@ -7540,12 +7583,16 @@
           const lx = sc.center.x + Math.cos(lookAhead) * sc.radius;
           const lz = sc.center.z + Math.sin(lookAhead) * sc.radius;
           const ly = Math.max(sy, sc.center.y + Math.sin(lookAhead * 2) * 1.2);
+          const scPrevX = sc.group.position.x, scPrevY = sc.group.position.y, scPrevZ = sc.group.position.z;
           sc.group.position.set(sx, sy, sz);
           const scOrbit = { centerX: sc.center.x, centerZ: sc.center.z, radius: sc.radius };
           keepOrbitOutsideColliders(scOrbit, 2.2);
+          const scRepel = diverRepel(scOrbit.centerX, scOrbit.centerZ, sy, 8);
+          if (scRepel) { scOrbit.centerX += scRepel.x; scOrbit.centerZ += scRepel.z; }
           sc.center.x = scOrbit.centerX; sc.center.z = scOrbit.centerZ;
+          if (scRepel) { sc.group.position.x += scRepel.x; sc.group.position.z += scRepel.z; }
           resolveWildlifeCollision(sc.group, 1.4, undefined, Math.min(1, dt * 6));
-          smoothFaceTowards(sc.group, lx, ly, lz, dt);
+          faceAlongMotion(sc.group, scPrevX, scPrevY, scPrevZ, dt);
           sc.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
@@ -7571,12 +7618,16 @@
           const lx = bs.center.x + Math.cos(lookAhead) * bs.radius;
           const lz = bs.center.z + Math.sin(lookAhead) * bs.radius;
           const ly = Math.max(by, bs.center.y + Math.sin(lookAhead * 2) * 1.7);
+          const bsPrevX = bs.group.position.x, bsPrevY = bs.group.position.y, bsPrevZ = bs.group.position.z;
           bs.group.position.set(bx, by, bz);
           const bsOrbit = { centerX: bs.center.x, centerZ: bs.center.z, radius: bs.radius };
           keepOrbitOutsideColliders(bsOrbit, 2.4);
+          const bsRepel = diverRepel(bsOrbit.centerX, bsOrbit.centerZ, by, 8);
+          if (bsRepel) { bsOrbit.centerX += bsRepel.x; bsOrbit.centerZ += bsRepel.z; }
           bs.center.x = bsOrbit.centerX; bs.center.z = bsOrbit.centerZ;
+          if (bsRepel) { bs.group.position.x += bsRepel.x; bs.group.position.z += bsRepel.z; }
           resolveWildlifeCollision(bs.group, 1.6, undefined, Math.min(1, dt * 6));
-          smoothFaceTowards(bs.group, lx, ly, lz, dt);
+          faceAlongMotion(bs.group, bsPrevX, bsPrevY, bsPrevZ, dt);
           bs.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
