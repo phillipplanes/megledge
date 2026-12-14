@@ -629,6 +629,7 @@
         <div class="flex items-center gap-2.5 text-slate-300">
           <span>HR <strong id="hud-bpm" class="text-rose-300">64</strong></span>
           <span>SpO2 <strong id="hud-spo2" class="text-emerald-300">99%</strong></span>
+          <span class="hidden sm:inline">TMP <strong id="hud-thermal" class="text-emerald-300">COMFY</strong></span>
           <span id="hud-asc-bar-wrap" class="hidden"></span>
         </div>
       </div>
@@ -737,13 +738,22 @@
 
       <!-- Difficulty Level -->
       <div class="mb-3">
-        <div class="text-[10px] font-mono-tech uppercase text-cyan-300/80 mb-1">Dive Conditions Level <span class="text-slate-400 normal-case tracking-normal">(pick a tab — the options shown adapt to the level)</span></div>
+        <div class="flex items-center gap-1.5 mb-1">
+          <span class="w-1 h-3.5 rounded bg-amber-400"></span>
+          <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-amber-300 font-bold">0 · Dive Conditions Level</span>
+          <span class="text-[9px] text-slate-500 normal-case tracking-normal">pick a tab — the options below adapt to the level</span>
+        </div>
         <div id="difficulty-row" class="flex items-center gap-1 p-1 bg-slate-950/80 border border-cyan-500/30 rounded-xl"></div>
         <div id="difficulty-desc" class="text-[10px] font-mono-tech text-slate-400 mt-1 leading-snug"></div>
       </div>
 
       <!-- Site Conditions & Custom Overrides -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+      <div class="flex items-center gap-1.5 mb-1.5">
+        <span class="w-1 h-3.5 rounded bg-cyan-400"></span>
+        <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-300 font-bold">1 · Site Conditions</span>
+        <span class="text-[9px] text-slate-500 normal-case tracking-normal">depth • current • visibility • weather</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
         <!-- Target Ledge Depth (Random or Custom Slider) -->
         <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
           <div class="flex items-center justify-between">
@@ -791,29 +801,53 @@
           <select id="select-brief-vis" class="mt-1.5 w-full bg-slate-900 border border-cyan-500/45 rounded-lg px-2 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer focus:outline-none"></select>
           <div id="brief-vis-desc" class="text-[10px] text-slate-400 mt-1.5 leading-snug">Variable layered water column</div>
         </div>
+
+        <!-- Surface Weather: sun, swells, air temp, water temps -->
+        <div class="bg-slate-950/80 rounded-xl p-2 border border-amber-500/40 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono-tech uppercase text-amber-300/90">Surface Weather</span>
+            <span id="brief-wx-icon" class="text-xl leading-none" title="Sky conditions">☀️</span>
+          </div>
+          <div class="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 items-baseline font-mono-tech text-[11px] mt-1">
+            <span class="text-slate-500">AIR</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-air" class="text-amber-200 font-bold">78°F</span>
+            <span class="text-slate-500">SWELL</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-swell" class="text-amber-200 font-bold">2 ft @ 6s</span>
+            <span class="text-slate-500">TOP H₂O</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-top" class="text-cyan-300 font-bold">76°F</span>
+            <span class="text-slate-500">BOTTOM</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-bot" class="text-cyan-300 font-bold">62°F</span>
+          </div>
+          <div id="brief-wx-desc" class="text-[10px] text-slate-400 mt-1 leading-snug">Calm seas — easy giant stride &amp; ladder exit.</div>
+        </div>
       </div>
 
       <!-- Water Temp, Exposure Suit & Lead Weighting -->
+      <div class="flex items-center gap-1.5 mb-1.5">
+        <span class="w-1 h-3.5 rounded bg-emerald-400"></span>
+        <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-emerald-300 font-bold">2 · Thermal Exposure</span>
+        <span class="text-[9px] text-slate-500 normal-case tracking-normal">suit choice changes your gas burn &amp; comfort in the water</span>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-        <!-- Water temp + auto-selected wetsuit -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
+        <!-- Water temp + wetsuit thickness selector -->
+        <div class="bg-slate-950/80 rounded-xl p-2 border border-emerald-500/40 flex flex-col justify-between">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Water Temp &amp; Exposure Suit</span>
-            <span class="text-[9px] font-mono-tech text-slate-400">AUTO SUIT</span>
+            <span class="text-[10px] font-mono-tech uppercase text-emerald-300/80">Water Temp &amp; Exposure Suit</span>
+            <span class="text-[9px] font-mono-tech text-slate-400"><span id="brief-temp-bottom">62</span>°F bottom · <span id="brief-temp-surface">72</span>°F top</span>
           </div>
-          <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
-            <span id="brief-temp-bottom">62</span> <span class="text-sm text-cyan-400">°F bottom</span>
-            <span id="brief-temp-surface" class="ml-2 text-sm text-slate-400">72°F surface</span>
+          <!-- Suit thickness selector: NONE → 7MM (+ AUTO recommendation) -->
+          <div id="suit-select-row" class="flex gap-1 mt-1.5">
+            <button id="suit-btn-auto" class="flex-1 px-1 py-1.5 rounded-lg border border-slate-600 bg-slate-900/80 text-slate-300 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-slate-400 transition" title="Auto-pick for the bottom temp">AUTO</button>
+            <button data-suit="0" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="Bare skin">NONE</button>
+            <button data-suit="3" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="3mm fullsuit">3MM</button>
+            <button data-suit="5" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="5mm fullsuit">5MM</button>
+            <button data-suit="7" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="7mm semi-dry with hood &amp; seals">7MM</button>
           </div>
           <div class="mt-1">
             <span id="brief-suit-name" class="font-mono-tech text-xs font-extrabold text-emerald-300">5mm full</span>
-            <span class="text-[10px] text-slate-500"> — picked for the bottom temp</span>
+            <span id="brief-suit-verdict" class="font-mono-tech text-[10px] font-bold text-emerald-300 ml-1">— RIGHT FOR THIS WATER</span>
           </div>
           <div id="brief-suit-desc" class="text-[10px] text-slate-400 mt-0.5 leading-snug">Mid-season suit — hood recommended below 70°F.</div>
         </div>
 
         <!-- Lead weight -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
+        <div class="bg-slate-950/80 rounded-xl p-2 border border-emerald-500/40 flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Dive Lead Weight</span>
             <span id="brief-lead-rec" class="text-[9px] font-mono-tech text-slate-400">DEFAULT 12 lb</span>
@@ -834,10 +868,15 @@
       </div>
 
       <!-- Gear Selection Grid -->
+      <div class="flex items-center gap-1.5 mb-1.5 mt-1">
+        <span class="w-1 h-3.5 rounded bg-slate-400"></span>
+        <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-slate-300 font-bold">3 · Gear Loadout</span>
+        <span class="text-[9px] text-slate-500 normal-case tracking-normal">cylinder • breathing gas • optional expedition gear</span>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <!-- Tank Selection: snap slider + live tank graphic -->
         <div>
-          <h2 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 mb-2">1. Primary Cylinder</h2>
+          <h2 class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Primary Cylinder</h2>
           <div class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70 flex items-center gap-2">
             <svg id="tank-graphic" viewBox="0 0 40 120" class="w-5 h-14 shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" role="img" aria-label="Scuba cylinder">
               <!-- valve knob & stem -->
@@ -868,7 +907,7 @@
         <!-- Gas Mix + Optional Gear -->
         <div class="flex flex-col justify-between gap-3">
           <div>
-            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 mb-2">2. Breathing Gas</h2>
+            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Breathing Gas</h2>
             <div class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
               <div class="flex items-center justify-between">
                 <span id="mix-snap-label" class="font-mono-tech text-sm font-extrabold text-white">Nitrox EAN32</span>
@@ -883,7 +922,7 @@
           </div>
 
           <div id="brief-optgear-block">
-            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-amber-300 mb-2">3. Optional Expedition Gear</h2>
+            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-amber-300 mb-2">Optional Expedition Gear</h2>
             <div class="grid grid-cols-3 gap-2">
               <div id="opt-o2-card" class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
                 <div class="flex items-center justify-between">
@@ -1283,11 +1322,12 @@
       };
 
       const SUITS = [
-        { mil: 2, name: '3mm shorty',  minTempF: 78, liftLbs: 6,  desc: 'Warm Gulf Stream bathwater — skin coverage only.' },
-        { mil: 3, name: '3mm full',    minTempF: 72, liftLbs: 9,  desc: 'Light fullsuit, fine above the thermocline.' },
-        { mil: 5, name: '5mm full',    minTempF: 64, liftLbs: 15, desc: 'Mid-season suit — hood recommended below 70°F.' },
-        { mil: 7, name: '7mm semi-dry',minTempF: 0,  liftLbs: 21, desc: 'Winter ledges — hood, gloves & sealed wrist seals.' }
+        { mil: 0, name: 'none',         minTempF: 82, liftLbs: 2,  comfortF: 84, desc: 'Bare skin — tropical bathwater only. The thermocline will bite.' },
+        { mil: 3, name: '3mm full',      minTempF: 72, liftLbs: 9,  comfortF: 74, desc: 'Light fullsuit — fine above the thermocline.' },
+        { mil: 5, name: '5mm full',      minTempF: 64, liftLbs: 15, comfortF: 66, desc: 'Mid-season suit — hood recommended below 70°F.' },
+        { mil: 7, name: '7mm semi-dry', minTempF: 0,  liftLbs: 21, comfortF: 58, desc: 'Winter ledges — hood, gloves & sealed wrist seals. Cooks you in warm surface water.' }
       ];
+      function suitByMil(mil) { return SUITS.find(s => s.mil === mil) || SUITS[2]; }
       const AIR_LB_PER_CUFT = 0.0807;     // weight of 1 cu ft of air
       const DIVER_FIXED_BUOY_LBS = 2.0;   // body + lungs + regs/fins/light, net slightly positive
       const TOOTH_LB_PER_IN = 0.18;       // fossil weight per inch of tooth
@@ -2071,7 +2111,11 @@
         phase: 'splash',
         difficulty: (typeof localStorage !== 'undefined' && ['beginner','intermediate','advanced'].includes(localStorage.getItem('megledge-difficulty'))) ? localStorage.getItem('megledge-difficulty') : 'intermediate',
         surfaceTempF: 72, bottomTempF: 62,
-        suit: SUITS[1],
+        suit: SUITS[2],
+        suitManual: false,
+        wx: { icon: '☀️', sun: 'SUNNY', swellFt: 2, swellSec: 6, airTempF: 78, desc: 'Calm seas — easy giant stride & ladder exit.' },
+        thermal: 0,
+        thermalWarned: 0,
         leadWeightLbs: 12,
         bottomDepth: 98,
         currentKnots: 0.6,
@@ -4387,6 +4431,19 @@
 
         game.surfaceTempF = Math.round(66 + Math.random() * 14);          // 66–80°F surface
         game.bottomTempF = Math.max(58, game.surfaceTempF - Math.round(6 + Math.random() * 9)); // 6–15°F drop
+        // Surface weather: sky, swells & air temp (swell tracks the current)
+        const sunRoll = Math.random();
+        const wxSun = sunRoll < 0.55 ? { icon: '☀️', sun: 'SUNNY' } : sunRoll < 0.85 ? { icon: '⛅', sun: 'PARTLY CLOUDY' } : { icon: '☁️', sun: 'OVERCAST' };
+        const swellFt = Math.round((1 + Math.random() * 2.5 + game.currentKnots * 1.3) * 2) / 2;   // 1–6.5 ft
+        const swellSec = 4 + Math.floor(Math.random() * 6);                                        // 4–9 s period
+        const airTempF = Math.round(game.surfaceTempF + (Math.random() * 10 - 4));                  // water ±4..+6
+        game.wx = {
+          ...wxSun, swellFt, swellSec, airTempF,
+          desc: swellFt < 2.5 ? 'Calm seas — easy giant stride & ladder exit.'
+            : swellFt < 4.5 ? 'Moderate chop — time your entry off the swells.'
+            : 'Rough seas — heavy surge near the surface; mind the ladder.'
+        };
+        game.suitManual = false;
         game.suit = recommendSuit(game.bottomTempF);
         game.leadWeightLbs = recommendedLeadLbs();                          // default trim for this suit + tank
 
@@ -4423,8 +4480,26 @@
 
       const inputBriefLead = document.getElementById('input-brief-lead');
       inputBriefLead.addEventListener('input', () => {
+        game.leadManual = true;
         game.leadWeightLbs = Math.round(parseFloat(inputBriefLead.value) || 0);
         updateBriefingUI();
+      });
+
+      // Wetsuit thickness selector: AUTO or explicit mil thickness.
+      // Choice changes suit lift (lead needed), buoyancy and in-dive thermal comfort.
+      document.getElementById('suit-btn-auto').addEventListener('click', () => {
+        game.suitManual = false;
+        game.suit = recommendSuit(game.bottomTempF);
+        if (!game.leadManual) game.leadWeightLbs = recommendedLeadLbs();
+        updateBriefingUI();
+      });
+      document.querySelectorAll('.suit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          game.suitManual = true;
+          game.suit = suitByMil(Number(btn.dataset.suit));
+          if (!game.leadManual) game.leadWeightLbs = recommendedLeadLbs();
+          updateBriefingUI();
+        });
       });
 
       const inputBriefTank = document.getElementById('input-brief-tank');
@@ -4509,10 +4584,53 @@
         elBriefVisRange.textContent = game.visProfile.rangeLabel;
         elBriefVisDesc.textContent = game.visProfile.desc;
 
+        // Surface weather block
+        const elWxIcon = document.getElementById('brief-wx-icon');
+        const elWxAir = document.getElementById('brief-wx-air');
+        const elWxSwell = document.getElementById('brief-wx-swell');
+        const elWxTop = document.getElementById('brief-wx-top');
+        const elWxBot = document.getElementById('brief-wx-bot');
+        const elWxDesc = document.getElementById('brief-wx-desc');
+        if (elWxIcon) {
+          elWxIcon.textContent = game.wx.icon;
+          elWxIcon.title = game.wx.sun;
+          elWxAir.textContent = `${game.wx.airTempF}°F`;
+          elWxSwell.textContent = `${game.wx.swellFt} ft @ ${game.wx.swellSec}s`;
+          elWxTop.textContent = `${game.surfaceTempF}°F`;
+          elWxBot.textContent = `${game.bottomTempF}°F`;
+          elWxDesc.textContent = `${game.wx.sun} · ${game.wx.desc}`;
+        }
+
+        // Suit selector state + comfort verdict against the bottom temp
         elBriefTempBottom.textContent = game.bottomTempF;
-        elBriefTempSurface.textContent = `${game.surfaceTempF}°F surface`;
+        elBriefTempSurface.textContent = game.surfaceTempF;
         elBriefSuitName.textContent = game.suit.name;
         elBriefSuitDesc.textContent = game.suit.desc;
+        const verdictEl = document.getElementById('brief-suit-verdict');
+        const autoBtn = document.getElementById('suit-btn-auto');
+        const recommended = recommendSuit(game.bottomTempF);
+        const deltaF = game.bottomTempF - game.suit.comfortF;
+        if (verdictEl) {
+          let verdict, cls;
+          if (deltaF >= 18) { verdict = 'TOO WARM — you will cook shallow'; cls = 'text-amber-300'; }
+          else if (deltaF >= 0) { verdict = '— RIGHT FOR THIS WATER'; cls = 'text-emerald-300'; }
+          else if (deltaF >= -8) { verdict = '— SLIGHT CHILL, work keeps you warm'; cls = 'text-amber-300'; }
+          else if (deltaF >= -16) { verdict = '— COLD: higher gas burn & shivering'; cls = 'text-orange-400'; }
+          else { verdict = '— HYPOTHERMIA RISK — pick more rubber'; cls = 'text-red-400'; }
+          verdictEl.textContent = verdict;
+          verdictEl.className = `font-mono-tech text-[10px] font-bold ml-1 ${cls}`;
+        }
+        if (autoBtn) {
+          autoBtn.classList.toggle('ring-2', !game.suitManual);
+          autoBtn.classList.toggle('ring-amber-400', !game.suitManual);
+          autoBtn.title = game.suitManual ? 'Auto-pick for the bottom temp' : `Auto: ${recommended.name} for ${game.bottomTempF}°F`;
+        }
+        document.querySelectorAll('.suit-btn').forEach(b => {
+          const active = game.suit.mil === Number(b.dataset.suit);
+          b.classList.toggle('ring-2', active);
+          b.classList.toggle('ring-emerald-300', active);
+          b.style.opacity = active ? '1' : '0.55';
+        });
         elBriefLead.textContent = game.leadWeightLbs;
         inputBriefLead.value = game.leadWeightLbs;
         elBriefLeadRec.textContent = `DEFAULT ${recommendedLeadLbs()} lb`;
@@ -4687,6 +4805,9 @@
         game.diveTimeSec = 0;
         game.realTimeSec = 0;
         game.exertion = 10;
+        game.thermal = 0;
+        game.thermalWarned = 0;
+        game.co2Buildup = 0;
         game.sacRate = 0.55;
         game.impairment = 0;
         game.co2Blackout = 0;
@@ -5756,7 +5877,8 @@
         const styles = {
           amber: 'bg-amber-950/90 border-amber-400/80 text-amber-200',
           emerald: 'bg-emerald-950/90 border-emerald-400/80 text-emerald-200',
-          cyan: 'bg-cyan-950/90 border-cyan-400/80 text-cyan-200'
+          cyan: 'bg-cyan-950/90 border-cyan-400/80 text-cyan-200',
+          red: 'bg-red-950/90 border-red-400/80 text-red-200'
         };
         el.className = `px-3.5 py-1 rounded-lg border font-mono-tech text-xs font-bold shadow-xl ${styles[color] || styles.amber}`;
         el.classList.remove('hidden');
@@ -6391,19 +6513,45 @@
         } else {
           targetExertion = 9 + effectiveCurrentKnots * 2.5;
         }
+        // Surface surge: big swells cost effort while shallow
+        if (-player.pos.y < 12) targetExertion += Math.max(0, game.wx.swellFt - 2) * 2.5;
+
+        // Thermal comfort: suit insulation vs local water temperature.
+        // game.thermal ∈ [-100 cold .. +60 overheating]; drifts slowly toward target.
+        const dNow = -player.pos.y;
+        const localTempF = dNow <= 30 ? game.surfaceTempF
+          : dNow >= 85 ? game.bottomTempF
+          : Math.round(game.surfaceTempF + (game.bottomTempF - game.surfaceTempF) * ((dNow - 30) / 55));
+        const coldF = game.suit.comfortF - localTempF;          // >0: chilling
+        const hotF = localTempF - (game.suit.comfortF + 20);     // >0: cooking in thick rubber
+        const targetThermal = THREE.MathUtils.clamp(hotF * 2.2, -100, 60) - THREE.MathUtils.clamp(coldF * 4.0, 0, 100);
+        game.thermal += (targetThermal - game.thermal) * Math.min(1, dt * 0.05);
+        // Shivering and overheating both cost physical effort
+        if (game.thermal < -30) targetExertion += Math.min(28, -game.thermal * 0.16);
+        if (game.thermal > 15) targetExertion += game.thermal * 0.4;
+
         targetExertion = Math.min(100, targetExertion);
 
         const exertRate = targetExertion > game.exertion ? 0.65 : 0.85;
         game.exertion += (targetExertion - game.exertion) * Math.min(1, dt * exertRate);
 
+        // Cold burns gas (shivering metabolism); heat adds stress near the surface
+        const thermalSac = Math.max(0, -game.thermal) * 0.0055 + Math.max(0, game.thermal) * 0.002;
         game.sacRate = 0.48 + (game.exertion / 100) * 1.45
-          + game.impairment * 0.75;
-        const heartRate = Math.round(62 + (game.exertion / 100) * 92);
+          + game.impairment * 0.75
+          + thermalSac;
+        const heartRate = Math.round(62 + (game.exertion / 100) * 92
+          + Math.max(0, -game.thermal) * 0.38
+          + Math.max(0, game.thermal) * 0.55);
 
         if (game.exertion > 84) {
           game.co2Buildup = Math.min(100, game.co2Buildup + dt * (game.exertion - 80) * 0.45);
         } else {
           game.co2Buildup = Math.max(0, game.co2Buildup - dt * 5.0);
+        }
+        // Cold impairs the mental state: CO2 climbs faster when badly chilled
+        if (game.thermal < -35) {
+          game.co2Buildup = Math.min(100, game.co2Buildup + dt * (-game.thermal - 35) * 0.035);
         }
 
         const activeGas = game.usingPony ? game.ponyPsi : game.psi;
@@ -7050,7 +7198,7 @@
 
         hudEls.depth.textContent = depth.toFixed(1);
         hudEls.maxDepth.textContent = Math.round(game.maxDepth);
-        hudEls.temp.textContent = `${waterTempF}°F · ${game.suit.mil}mm`;
+        hudEls.temp.textContent = `${waterTempF}°F · ${game.suit.mil === 0 ? 'SKIN' : game.suit.mil + 'mm'}`;
         hudEls.diveTime.textContent = formatTime(game.diveTimeSec);
 
         if (game.nitrogenLoad >= 1.0) {
@@ -7149,6 +7297,27 @@
         hudEls.sac.textContent = game.sacRate.toFixed(2);
         hudEls.spo2.textContent = `${Math.round(game.bloodO2)}%`;
         hudEls.spo2.className = game.bloodO2 < 90 ? 'text-red-400 font-bold blink-fast' : 'text-emerald-300';
+
+        // Thermal comfort readout + one-time warnings at the extremes
+        const elThermal = document.getElementById('hud-thermal');
+        if (elThermal) {
+          let tLabel, tCls;
+          if (game.thermal > 25) { tLabel = 'OVERHEATING'; tCls = 'text-red-400 blink-fast'; }
+          else if (game.thermal > 10) { tLabel = 'TOO WARM'; tCls = 'text-amber-300'; }
+          else if (game.thermal > -25) { tLabel = 'COMFY'; tCls = 'text-emerald-300'; }
+          else if (game.thermal > -55) { tLabel = 'COLD'; tCls = 'text-amber-300'; }
+          else if (game.thermal > -80) { tLabel = 'SHIVERING'; tCls = 'text-orange-400 blink-fast'; }
+          else { tLabel = 'HYPOTHERMIC'; tCls = 'text-red-400 blink-fast'; }
+          elThermal.textContent = tLabel;
+          elThermal.className = tCls;
+          if (game.thermal < -70 && game.thermalWarned < 1) {
+            game.thermalWarned = 1;
+            showToast('HYPOTHERMIA SETTING IN — SURFACE OR WARM UP!', 'red');
+          } else if (game.thermal > 35 && game.thermalWarned < 2) {
+            game.thermalWarned = 2;
+            showToast('OVERHEATING IN THAT SUIT — DESCEND TO COOLER WATER', 'amber');
+          } else if (Math.abs(game.thermal) < 20) game.thermalWarned = 0;
+        }
 
         if (game.exertion > 78) {
           hudEls.exertionLabel.textContent = 'HEAVY';
