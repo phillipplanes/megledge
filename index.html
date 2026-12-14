@@ -4749,7 +4749,10 @@
             toothMesh.userData.sandMound.visible = buriedPct > 0.12;
             toothMesh.userData.sandMound.scale.setScalar(0.55 + buriedPct * 0.75);
           }
-          toothMesh.visible = plainSight;   // buried finds stay hidden until blown free
+          // The mound + triangular shadow mark must stay visible for buried finds;
+          // only the tooth model itself stays hidden until blown free.
+          toothMesh.visible = true;
+          if (toothMesh.userData.toothModel) toothMesh.userData.toothModel.visible = plainSight;
 
           toothMesh.userData.id = i;
           toothMesh.userData.sizeInches = sizeInches;
@@ -6921,8 +6924,8 @@
                     t.userData.decoyShard.visible = false;
                     t.visible = true;
                   }
-                  if (!t.userData.decoyShard && t.visible === false && t.userData.buriedPct <= 0.62) {
-                    t.visible = true;   // sand fanned away far enough to see the find
+                  if (!t.userData.decoyShard && t.userData.toothModel && !t.userData.toothModel.visible && t.userData.buriedPct <= 0.62) {
+                    t.userData.toothModel.visible = true;   // sand fanned far enough to see the find
                   }
                   if (t.userData.sandMound) {
                     t.userData.sandMound.scale.setScalar(Math.max(0.01, 0.55 + t.userData.buriedPct * 0.75));
@@ -7357,8 +7360,10 @@
 
         const bobMoving = (isMoving || dpvMode === 1 || game.holdingLine) ? 1 : 0;
         player.bobAmt += (bobMoving - player.bobAmt) * Math.min(1, dt * 3.5);
-        const swayAmp = (0.03 + (game.exertion / 100) * 0.07) * player.bobAmt;
-        const swayFreq = 1.6 + (game.exertion / 100) * 1.8;
+        // Underwater finning is a slow, gentle glide: small amplitude, sub-1 Hz.
+        // (Was 1.6-3.4 Hz at up to 0.1 ft — read like running.)
+        const swayAmp = (0.014 + (game.exertion / 100) * 0.03) * player.bobAmt;
+        const swayFreq = 0.5 + (game.exertion / 100) * 0.45;
         player.camY += (player.pos.y - player.camY) * Math.min(1, dt * 14);
         camera.position.set(
           player.pos.x,
