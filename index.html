@@ -2295,7 +2295,7 @@
       scene.background = new THREE.Color(0x0b4c6b);
       scene.fog = new THREE.FogExp2(0x0b4c6b, 0.025);
 
-      const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.2, 340);
+      const camera = new THREE.PerspectiveCamera(IS_TOUCH_DEVICE ? 60 : 72, window.innerWidth / window.innerHeight, 0.2, 340);
       camera.rotation.order = 'YXZ';
       scene.add(camera);
 
@@ -6236,8 +6236,10 @@
         stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         /* Expo curve: forward slow, reverse/side at half for ledge work */
         const rawX = dx / maxR, rawY = dy / maxR;
-        stickVec.x = 0.225 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.6);
-        stickVec.y = (rawY < 0 ? 0.36 : 0.225) * Math.sign(rawY) * Math.pow(Math.abs(rawY), 1.6);
+        /* Reverse + strafe stay slower than forward (small kicks off the ledge),
+           forward gets a softer curve so cruising is smooth and controlled. */
+        stickVec.x = 0.28 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.45);
+        stickVec.y = (rawY < 0 ? 0.30 : 0.28) * Math.sign(rawY) * Math.pow(Math.abs(rawY), (rawY < 0 ? 1.9 : 1.45));
       }
 
       const touchMenuPanel = document.getElementById('touch-utility-panel');
@@ -7448,7 +7450,7 @@
         camera.rotation.x = player.pitch + Math.sin(game.realTimeSec * 1.3) * 0.02 * narcosis;
         camera.rotation.z = Math.sin(game.realTimeSec * 0.9) * 0.045 * narcosis;
 
-        const targetFov = 72 + (dpvMode === 1 ? 7 : 0);
+        const targetFov = (IS_TOUCH_DEVICE ? 60 : 72) + (dpvMode === 1 ? 7 : 0);
         if (Math.abs(camera.fov - targetFov) > 0.03) {
           camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3.0);
           camera.updateProjectionMatrix();
@@ -7858,6 +7860,7 @@
           const v = blowVisitors[vi];
           const t = game.realTimeSec;
           let done = false;
+          const bvx = v.m.position.x, bvy = v.m.position.y, bvz = v.m.position.z;
 
           if (v.phase === 'arrive') {
             const dir = v.hover.clone().sub(v.m.position);
@@ -7881,7 +7884,6 @@
               v.hover.y + bob,
               v.hover.z + toPlume.z * surge + side.z * sway
             );
-            v.m.lookAt(v.plume.x, v.plume.y + 0.3, v.plume.z);
             const cloudGone = t - (game.lastBlowT || 0) > 2.5;
             if (cloudGone || t > v.giveUpAt) {
               v.phase = 'leave';
@@ -7891,17 +7893,13 @@
             }
           } else {
             v.m.position.addScaledVector(v.leaveDir, dt * 2.6);
-            v.m.lookAt(
-              v.m.position.x + v.leaveDir.x,
-              v.m.position.y,
-              v.m.position.z + v.leaveDir.z
-            );
             if (t > v.leaveUntil) done = true;
           }
 
           const fy = getRenderedFloorY(v.m.position.x, v.m.position.z);
           if (v.m.position.y < fy + 0.55) v.m.position.y = fy + 0.55;
           resolveWildlifeCollision(v.m, 0.45);
+          faceAlongMotion(v.m, bvx, bvy, bvz, dt, 6.0);
           if (v.m.userData.tail) v.m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + v.bobPhase) * (v.phase === 'hover' ? 0.3 : 0.4);
 
           if (done || !v.school.group.parent) {
