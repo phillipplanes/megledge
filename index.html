@@ -6070,20 +6070,30 @@
         // Click anywhere within ~16" of the tooth (world-space ray distance,
         // not a fussy pixel-exact hit) while at arm's reach.
         let tBest = null, tBestD = 1.34;   // 16 inches in ft
+        let buriedNear = null;              // still-sandy find under the click — don't call it a rock
         const pickNdc = new THREE.Vector3((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1, 0.5);
         pickNdc.unproject(camera);
         const pickRay = new THREE.Ray(camera.position.clone(), pickNdc.sub(camera.position).normalize());
         for (const t of teethObjects) {
           if (t.userData.collected) continue;
-          if (t.userData.decoyShard && t.userData.decoyShard.visible) continue;
           if (player.pos.distanceTo(t.position) > 3.2) continue;   // arm's reach only
           const d = pickRay.distanceToPoint(t.position);
+          if (t.userData.decoyShard && t.userData.decoyShard.visible) {
+            // Disguised as rubble while buried — still worth encouraging the dig
+            if (d < 1.34 && t.userData.buriedPct > 0.05) buriedNear = t;
+            continue;
+          }
           if (d < tBestD) { tBest = t; tBestD = d; }
         }
         if (tBest) {
           game.targetedTooth = tBest;
           game.targetedLobster = null;
           tryCollectTargetedTooth();
+          return;
+        }
+        if (buriedNear) {
+          // Something tooth-shaped is under this sand — it just isn't uncovered yet
+          showToast(`SOMETHING PROMISING UNDER THE SAND — KEEP BLOWING ${IS_TOUCH_DEVICE ? '[BLOW BUTTON]' : '[R]'}`, 'cyan');
           return;
         }
         const depthNow = -player.pos.y;
