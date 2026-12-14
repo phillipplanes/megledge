@@ -6753,8 +6753,10 @@
         }
 
         if (dpvMode === -1 || (wantsDpvRev && (!game.hasDpv || game.dpvBattery <= 0))) {
-          const blowDist = dpvMode === -1 ? 11.5 : 3.5;
-          const blowTarget = player.pos.clone().addScaledVector(forward, blowDist * 0.65);
+          // Aim the blow at what the crosshair is pointing at — just a touch of
+          // lead so the plume doesn't swallow the camera. (Was 7.5 ft ahead.)
+          const blowLead = dpvMode === -1 ? 3.0 : 1.2;
+          const blowTarget = player.pos.clone().addScaledVector(forward, blowLead);
           const seabedAtTarget = getRenderedFloorY(blowTarget.x, blowTarget.z);
           if (Math.abs(blowTarget.y - seabedAtTarget) < 5.5) {
             spawnSandSiltPlume(new THREE.Vector3(blowTarget.x, seabedAtTarget + 0.25, blowTarget.z));
