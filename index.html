@@ -3912,6 +3912,10 @@
             const coral = createCoralFormation(cType, radius * 0.72);
             coral.position.set(rx, ry - 0.35, rz);
             worldGroup.add(coral);
+            // Solid sponge mounds block the diver; flexible whips/rods/algae don't
+            if (cType === 'sponge') {
+              rockColliders.push({ x: rx, y: ry, z: rz, radius: radius * 0.4, height: radius * 0.6, isCoral: true });
+            }
 
             if (Math.random() < 0.26) {
               const lob = createSpinyLobster();
@@ -4174,21 +4178,34 @@
           hiddenDebris.push(item);
         }
 
-        const kelpMat = new THREE.MeshStandardMaterial({ color: 0x1e5945, roughness: 0.8, side: THREE.DoubleSide });
+        /* NC offshore has NO tall kelp or seagrass meadows — the hardbottom carries
+           short macroalgae tufts (an inch or two to ~2 ft) and drifting Sargassum.
+           Kept as swaying tuft clusters, in olive-brown instead of forest green. */
+        const algaeMats = [
+          new THREE.MeshStandardMaterial({ color: 0x5c6631, roughness: 0.85, side: THREE.DoubleSide }),
+          new THREE.MeshStandardMaterial({ color: 0x6b6a2f, roughness: 0.85, side: THREE.DoubleSide }),
+          new THREE.MeshStandardMaterial({ color: 0x4d5a26, roughness: 0.85, side: THREE.DoubleSide })
+        ];
         for (let i = 0; i < 50; i++) {
           const angle = Math.random() * Math.PI * 2;
           const dist = 8 + Math.random() * 120;
           const kx = anchorPos.x + Math.cos(angle) * dist;
           const kz = anchorPos.z + Math.sin(angle) * dist;
           const ky = getRenderedFloorY(kx, kz);
-          const height = 4 + Math.random() * 8;
-          const bladeGeo = new THREE.PlaneGeometry(1.1, height, 1, 5);
-          bladeGeo.translate(0, height / 2, 0);
-          const kelp = new THREE.Mesh(bladeGeo, kelpMat);
-          kelp.position.set(kx, ky - 0.35, kz);
-          kelp.userData = { phase: Math.random() * Math.PI * 2 };
-          worldGroup.add(kelp);
-          kelpMeshes.push(kelp);
+          const blades = 3 + Math.floor(Math.random() * 3);
+          for (let b = 0; b < blades; b++) {
+            const height = 0.5 + Math.random() * 1.6;                  // ≤ ~2 ft tufts
+            const bladeGeo = new THREE.PlaneGeometry(0.3 + Math.random() * 0.25, height, 1, 3);
+            bladeGeo.translate(0, height / 2, 0);
+            const blade = new THREE.Mesh(bladeGeo, algaeMats[Math.floor(Math.random() * algaeMats.length)]);
+            const bx = kx + (Math.random() - 0.5) * 1.4;
+            const bz = kz + (Math.random() - 0.5) * 1.4;
+            blade.position.set(bx, ky - 0.15, bz);
+            blade.rotation.y = Math.random() * Math.PI;
+            blade.userData = { phase: Math.random() * Math.PI * 2 };
+            worldGroup.add(blade);
+            kelpMeshes.push(blade);
+          }
         }
 
         for (let s = 0; s < 2; s++) {
@@ -6308,6 +6325,7 @@
         let inLeewardShelter = false;
 
         for (const rc of rockColliders) {
+          if (rc.isCoral) continue;   // sponge mounds block you but aren't grabbable rock
           const dx = player.pos.x - rc.x;
           const dz = player.pos.z - rc.z;
           const horizDist = Math.hypot(dx, dz);
@@ -6620,7 +6638,8 @@
           }
         }
 
-        // Ledge-slab undersides: solid ceilings — no swimming or scootering up through the rock
+        // Ledge slabs are solid boxes: ceiling from below, walls from the sides.
+        // No swimming or scootering through the rock in any direction.
         for (const oc of overheadColliders) {
           const cdx = player.pos.x - oc.x;
           const cdz = player.pos.z - oc.z;
@@ -6628,11 +6647,32 @@
           const lx = cdx * cy + cdz * sy;
           const lz = -cdx * sy + cdz * cy;
           const margin = 1.3;
-          if (Math.abs(lx) < oc.halfW + margin && Math.abs(lz) < oc.halfD + margin) {
-            const ceil = oc.ceilY - margin;
-            if (player.pos.y > ceil) {
-              player.pos.y += (ceil - player.pos.y) * Math.min(1, dt * 12 + 0.3);
-              if (player.vel.y > 0) player.vel.y = 0;
+          const inW = Math.abs(lx) < oc.halfW + margin;
+          const inD = Math.abs(lz) < oc.halfD + margin;
+          if (!inW || !inD) continue;
+          const ceil = oc.ceilY - margin;
+          const k = Math.min(1, dt * 12 + 0.3);
+          if (player.pos.y > ceil) {
+            // Above the underside: pressed down like a ceiling
+            player.pos.y += (ceil - player.pos.y) * k;
+            if (player.vel.y > 0) player.vel.y = 0;
+          } else {
+            // Inside the slab footprint at slab height: push out horizontally
+            const penX = (oc.halfW + margin) - Math.abs(lx);
+            const penZ = (oc.halfD + margin) - Math.abs(lz);
+            if (penX <= 0 && penZ <= 0) continue;
+            let dlx = 0, dlz = 0;
+            if (penX <= penZ) { dlx = Math.sign(lx || 1) * penX * k; }
+            else { dlz = Math.sign(lz || 1) * penZ * k; }
+            const dwx = dlx * cy - dlz * sy;
+            const dwz = dlx * sy + dlz * cy;
+            player.pos.x += dwx;
+            player.pos.z += dwz;
+            const vDot = player.vel.x * (dwx / (Math.hypot(dwx, dwz) || 1)) + player.vel.z * (dwz / (Math.hypot(dwx, dwz) || 1));
+            if (vDot > 0) {
+              const inv = Math.hypot(dwx, dwz) || 1;
+              player.vel.x -= (dwx / inv) * vDot;
+              player.vel.z -= (dwz / inv) * vDot;
             }
           }
         }
