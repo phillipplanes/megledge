@@ -2793,24 +2793,41 @@
       // Realistic Aurora/NC meg tooth distribution: the overwhelming majority are
       // 3-5", with >5.5" museum-grade teeth far under 1% of finds.
       function rollToothInches() {
-        const r = Math.random();
-        if (r > 0.995) return 5.5 + Math.random() * 0.7;   // giant: ~0.5%
-        if (r > 0.935) return 5.0 + Math.random() * 0.4;   // nice 5+": ~6%
-        if (r > 0.45)  return 4.0 + Math.random() * 0.9;    // bulk of the haul
-        return 3.0 + Math.random() * 0.9;
+        // Bigger teeth live on the deeper, rougher ledges: difficulty shifts
+        // both the odds of the premium buckets and the size inside each one.
+        const tShift = game.difficulty === 'advanced' ? -0.03 : (game.difficulty === 'beginner' ? 0.03 : 0);
+        const sBonus  = game.difficulty === 'advanced' ? 0.20 : (game.difficulty === 'beginner' ? -0.20 : 0);
+        const r = Math.min(0.999, Math.max(0.001, Math.random() + tShift));
+        const inRange = (lo, hi) => lo + sBonus + Math.random() * (hi - lo);
+        if (r > 0.995) return inRange(5.5, 6.2);   // giant
+        if (r > 0.935) return inRange(5.0, 5.4);    // nice 5"+
+        if (r > 0.45)  return inRange(4.0, 4.9);    // bulk of the haul
+        return inRange(3.0, 3.9);
       }
 
       // Bury-mounds must look like the sea floor they sit on: reuse the exact
       // height-band + riverbed-gravel palette the floor mesh is vertex-painted with.
       // What color is the seabed here? Silt puffs copy it so the cloud you
       // blow off a find matches the ground it came from.
+      // 0..1 smoothstep for wide, seam-free color transitions on the seabed.
+      function smoothstep01(v) {
+        const t = Math.max(0, Math.min(1, v));
+        return t * t * (3 - 2 * t);
+      }
+
+      // Seabed palette by height, blended smoothly between bands instead of
+      // hard cutoffs, so crest/trough/stone/scour shade into each other.
+      function seabedBandColor(h) {
+        const c = new THREE.Color(0x88795d);                        // sand trough (base)
+        c.lerp(new THREE.Color(0xb4a482), smoothstep01((h - -0.4) / 3.2));   // trough -> sand crest
+        c.lerp(new THREE.Color(0x525d6b), smoothstep01((h - 1.2) / 3.6));    // crest -> exposed ledge stone
+        c.lerp(new THREE.Color(0x4a4337), smoothstep01((-1.0 - h) / 3.2));   // trough -> scour dark
+        return c;
+      }
+
       function floorColorAt(x, z) {
         const h = getSeabedY(x, z) + game.bottomDepth;
-        let c;
-        if (h > 3.0)      c = new THREE.Color(0x525d6b);   // exposed ledge stone
-        else if (h < -1.8) c = new THREE.Color(0x4a4337);  // scour dark
-        else if (h > 0.6)  c = new THREE.Color(0xb4a482);  // sand crest
-        else               c = new THREE.Color(0x88795d);  // sand trough
+        const c = seabedBandColor(h);
         const riverbedMix = riverbedMixAt(x, z);
         if (riverbedMix > 0) c.lerp(new THREE.Color(0x7c7156), riverbedMix * 0.7);
         return c;
@@ -3786,10 +3803,6 @@
         const posAttr = floorGeo.attributes.position;
         floorHeights = new Float32Array(posAttr.count);
         const colors = [];
-        const sandCrest = new THREE.Color(0xb4a482);
-        const sandTrough = new THREE.Color(0x88795d);
-        const ledgeStone = new THREE.Color(0x525d6b);
-        const scourDark = new THREE.Color(0x4a4337);
         const riverbedGravel = new THREE.Color(0x7c7156);
         const horizonColor = new THREE.Color(game.visProfile.bottomTint);
 
@@ -3801,7 +3814,7 @@
           floorHeights[i] = y;
 
           const h = y - (-game.bottomDepth);
-          const c = h > 3.0 ? ledgeStone : (h < -1.8 ? scourDark : (h > 0.6 ? sandCrest : sandTrough));
+          const c = seabedBandColor(h);
           const riverbedMix = riverbedMixAt(x, z);
           const gravelC = c.clone().lerp(riverbedGravel, riverbedMix * 0.7);
           const distFromCenter = Math.hypot(x - approxAnchorPos.x, z - approxAnchorPos.z);
