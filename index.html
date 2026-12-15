@@ -5013,7 +5013,7 @@
           const c = groundC.clone();
           c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.06);   // grain-to-grain variation
           c.multiplyScalar(0.92);                             // wet sediment reads darker
-          const siltMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.34, depthWrite: false });
+          const siltMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.24, depthWrite: false });   // 70% of the old 0.34, so stacked puffs stay translucent
           const p = new THREE.Mesh(siltGeo, siltMat);
           p.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.15 + Math.random() * 0.35, (Math.random() - 0.5) * 0.9));
           p.userData = {
