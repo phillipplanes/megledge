@@ -421,6 +421,32 @@
       body.is-touch #btn-toggle-touch,
       body.is-touch #hud-root .h-6,
       body.is-touch #hud-anchor-hint { display: none; }
+      /* Bottom-right control legend: semi-transparent keycaps, desktop only */
+      #key-legend {
+        position: fixed; right: 0.7rem; bottom: 0.7rem; z-index: 11;
+        display: none; flex-direction: column; align-items: flex-end; gap: 3px;
+        margin: 0; padding: 0; border: none; background: transparent;
+        opacity: 0.48; transition: opacity 0.2s ease;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      }
+      @media (min-width: 768px) { #key-legend { display: flex; } }
+      #key-legend:hover { opacity: 0.92; }
+      #key-legend .kl-row {
+        display: flex; align-items: center; gap: 5px;
+        font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em;
+        color: rgba(226, 232, 240, 0.85); line-height: 1;
+      }
+      #key-legend .kl-key {
+        display: inline-block; padding: 2.5px 5px; border-radius: 4px;
+        background: rgba(2, 8, 14, 0.5);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        color: rgba(203, 213, 225, 0.9);
+        font-size: 8.5px; font-weight: 800; line-height: 1;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+        min-width: 14px; text-align: center;
+      }
+      #key-legend .kl-act { font-size: 8.5px; font-weight: 600; color: rgba(148, 163, 184, 0.75); }
+      #key-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
       #rock-hint {
         position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
         z-index: 40; display: none; pointer-events: none;
@@ -830,19 +856,18 @@
         </div>
       </div>
 
-      <!-- COMPACT KEYBOARD LEGEND (DESKTOP) -->
-      <div id="key-legend" class="hidden md:flex items-center justify-center gap-2.5 text-[9px] font-mono-tech text-slate-300/85 bg-slate-950/75 rounded-lg py-0.5 px-2.5 border border-cyan-500/20">
-        <span><strong class="text-cyan-300">V</strong> HUD Setup</span>
-        <span><strong class="text-cyan-300">WASD</strong> Swim</span>
-        <span><strong class="text-cyan-300">SPC/C</strong> Up/Dn</span>
-        <span><strong class="text-cyan-300">WHEEL/[ ]</strong> Asc Spd</span>
-        <span><strong class="text-cyan-300">Q/Z</strong> BCD</span>
-        <span><strong class="text-amber-300">SHIFT</strong> DPV Fwd</span>
-        <span><strong class="text-amber-300">B</strong> DPV Rev Blow</span>
-        <span><strong class="text-emerald-300">G</strong> Grab</span>
-        <span><strong class="text-cyan-300">P</strong> Pony</span>
-        <span><strong class="text-cyan-300">M</strong> Sound</span>
-        <span><strong class="text-cyan-300">F</strong> Light</span>
+      <!-- CONTROL LEGEND (DESKTOP, bottom-right, semi-transparent) -->
+      <div id="key-legend" class="font-mono-tech">
+        <div class="kl-row"><span class="kl-key">W A S D</span><span class="kl-icon">🏊</span><span class="kl-act">swim</span></div>
+        <div class="kl-row"><span class="kl-key">SPC / C</span><span class="kl-icon">↕</span><span class="kl-act">up / down</span></div>
+        <div class="kl-row"><span class="kl-key">Q / Z</span><span class="kl-icon">🛟</span><span class="kl-act">BCD in / vent</span></div>
+        <div class="kl-row"><span class="kl-key">SHIFT</span><span class="kl-icon">🚀</span><span class="kl-act">DPV fwd</span></div>
+        <div class="kl-row"><span class="kl-key">B</span><span class="kl-icon">💨</span><span class="kl-act">DPV rev blow</span></div>
+        <div class="kl-row"><span class="kl-key">G</span><span class="kl-icon">✊</span><span class="kl-act">grab / release</span></div>
+        <div class="kl-row"><span class="kl-key">F</span><span class="kl-icon">🔦</span><span class="kl-act">light</span></div>
+        <div class="kl-row"><span class="kl-key">P</span><span class="kl-icon">🫁</span><span class="kl-act">pony gas</span></div>
+        <div class="kl-row"><span class="kl-key">M</span><span class="kl-icon">🔊</span><span class="kl-act">sound</span></div>
+        <div class="kl-row"><span class="kl-key">V</span><span class="kl-icon">⚙</span><span class="kl-act">HUD setup</span></div>
       </div>
     </div>
   </div>
