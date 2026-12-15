@@ -860,8 +860,12 @@
         </div>
       </div>
 
-      <!-- CONTROL LEGEND (DESKTOP, bottom-right, semi-transparent) -->
-      <div id="ctrl-legend" class="font-mono-tech">
+    </div>
+  </div>
+
+  <!-- CONTROL LEGEND (bottom-right, semi-transparent, inline-pinned so
+       nothing in the HUD cascade can move or hide it) -->
+  <div id="ctrl-legend" class="font-mono-tech" style="position:fixed;right:0.7rem;bottom:0.7rem;z-index:11;display:flex;flex-direction:column;align-items:flex-end;gap:3px;opacity:0.42;text-shadow:0 1px 3px rgba(0,0,0,0.9);">
         <div class="kl-row"><span class="kl-key">W A S D</span><span class="kl-icon">🏊</span><span class="kl-act">swim</span></div>
         <div class="kl-row"><span class="kl-key">SPC / C</span><span class="kl-icon">↕</span><span class="kl-act">up / down</span></div>
         <div class="kl-row"><span class="kl-key">Q / Z</span><span class="kl-icon">🛟</span><span class="kl-act">BCD in / vent</span></div>
@@ -872,8 +876,6 @@
         <div class="kl-row"><span class="kl-key">P</span><span class="kl-icon">🫁</span><span class="kl-act">pony gas</span></div>
         <div class="kl-row"><span class="kl-key">M</span><span class="kl-icon">🔊</span><span class="kl-act">sound</span></div>
         <div class="kl-row"><span class="kl-key">V</span><span class="kl-icon">⚙</span><span class="kl-act">HUD setup</span></div>
-      </div>
-    </div>
   </div>
 
   <!-- ===================================================================== -->
