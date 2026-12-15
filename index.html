@@ -134,6 +134,36 @@
     #briefing-screen .border-cyan-500\/30,
     #briefing-screen .border-cyan-500\/25 { border-color: rgba(38, 178, 176, 0.5) !important; }
 
+    /* Stat tiles for the prep page: small uppercase label over a big bold
+       number, dive-computer style. Replaces dotted-leader table rows. */
+    .brief-tile {
+      background: rgba(6, 12, 16, 0.9);
+      border: 1px solid rgba(38, 178, 176, 0.28);
+      border-radius: 10px;
+      padding: 5px 8px 6px;
+      text-align: center;
+      min-width: 0;
+    }
+    .brief-tile .tile-label {
+      display: block;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #7f9598;
+      line-height: 1;
+    }
+    .brief-tile .tile-value {
+      display: block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .brief-tile .tile-unit { font-size: 11px; font-weight: 600; opacity: 0.75; margin-left: 1px; }
+
     /* Diver-down flag launch button: red field, white diagonal stripe, big
        readable text — the universal "diver in the water" signal. */
     .btn-diver-down {
@@ -883,11 +913,23 @@
             <span class="text-[10px] font-mono-tech uppercase text-amber-300/90">Surface Weather</span>
             <span id="brief-wx-icon" class="text-xl leading-none" title="Sky conditions">☀️</span>
           </div>
-          <div class="grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-0.5 items-baseline font-mono-tech text-[11px] mt-1">
-            <span class="text-slate-500">AIR</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-air" class="text-amber-200 font-bold">78°F</span>
-            <span class="text-slate-500">SWELL</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-swell" class="text-amber-200 font-bold">2 ft @ 6s</span>
-            <span class="text-slate-500">TOP H₂O</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-top" class="text-cyan-300 font-bold">76°F</span>
-            <span class="text-slate-500">BOTTOM</span><span class="flex-1 border-b border-dotted border-slate-700/70"></span><span id="brief-wx-bot" class="text-cyan-300 font-bold">62°F</span>
+          <div class="grid grid-cols-4 gap-1.5 mt-1.5">
+            <div class="brief-tile">
+              <span class="tile-label">Air</span>
+              <span id="brief-wx-air" class="tile-value text-amber-200">78°F</span>
+            </div>
+            <div class="brief-tile">
+              <span class="tile-label">Swell</span>
+              <span id="brief-wx-swell" class="tile-value text-amber-200">2 ft @ 6s</span>
+            </div>
+            <div class="brief-tile">
+              <span class="tile-label">Top H₂O</span>
+              <span id="brief-wx-top" class="tile-value text-cyan-300">76°F</span>
+            </div>
+            <div class="brief-tile">
+              <span class="tile-label">Bottom</span>
+              <span id="brief-wx-bot" class="tile-value text-cyan-300">62°F</span>
+            </div>
           </div>
           <div id="brief-wx-desc" class="text-[10px] text-slate-400 mt-1 leading-snug">Calm seas — easy giant stride &amp; ladder exit.</div>
         </div>
@@ -935,11 +977,20 @@
         </div>
       </div>
 
-      <!-- NDL & MOD Live Bar -->
-      <div class="bg-slate-950/75 rounded-xl px-4 py-2 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 mb-3 font-mono-tech text-sm">
-        <div>Est. Bottom NDL: <strong id="brief-ndl" class="text-emerald-300 text-lg">22</strong> <span class="text-emerald-400/80">min</span></div>
-        <div>Turn Pressure (Rock Bottom + 500): <strong id="brief-turn" class="text-amber-300 text-lg">--</strong> <span class="text-amber-400/80">PSI</span></div>
-        <div id="brief-mod-status" class="text-sm font-mono-tech text-emerald-300 font-extrabold">MOD: 187 ft (SAFE)</div>
+      <!-- NDL / Turn Pressure / MOD: dive-computer stat tiles -->
+      <div class="grid grid-cols-3 gap-1.5 mb-3">
+        <div class="brief-tile">
+          <span class="tile-label">Est. Bottom NDL</span>
+          <span class="tile-value text-emerald-300"><span id="brief-ndl">22</span><span class="tile-unit text-emerald-400/80"> min</span></span>
+        </div>
+        <div class="brief-tile">
+          <span class="tile-label">Turn Pressure (Rock Bottom)</span>
+          <span class="tile-value text-amber-300"><span id="brief-turn">--</span><span class="tile-unit text-amber-400/80"> PSI</span></span>
+        </div>
+        <div class="brief-tile">
+          <span class="tile-label">Gas MOD</span>
+          <span id="brief-mod-status" class="tile-value text-emerald-300 font-mono-tech">187 ft (SAFE)</span>
+        </div>
       </div>
 
       <!-- Gear Selection Grid -->
@@ -5431,12 +5482,12 @@
 
         const exceedsMod = game.bottomDepth > game.selectedMix.mod;
         if (exceedsMod) {
-          elBriefModStatus.textContent = `MOD: ${game.selectedMix.mod} ft (EXCEEDED!)`;
-          elBriefModStatus.className = 'text-sm font-mono-tech text-red-400 font-bold';
+          elBriefModStatus.textContent = `${game.selectedMix.mod} ft (EXCEEDED!)`;
+          elBriefModStatus.className = 'tile-value font-mono-tech text-red-400 font-bold';
           elBriefModWarning.classList.remove('hidden');
         } else {
-          elBriefModStatus.textContent = `MOD: ${game.selectedMix.mod} ft (SAFE)`;
-          elBriefModStatus.className = 'text-sm font-mono-tech text-emerald-300 font-bold';
+          elBriefModStatus.textContent = `${game.selectedMix.mod} ft (SAFE)`;
+          elBriefModStatus.className = 'tile-value font-mono-tech text-emerald-300 font-bold';
           elBriefModWarning.classList.add('hidden');
         }
         renderGearSelectors();
