@@ -164,6 +164,39 @@
     }
     .brief-tile .tile-unit { font-size: 11px; font-weight: 600; opacity: 0.75; margin-left: 1px; }
 
+    /* Dashboard card system for the prep page: one consistent card with a
+       small label, one big obvious value, and a compact control. */
+    .brief-card {
+      background: rgba(6, 12, 16, 0.88);
+      border: 1px solid rgba(38, 178, 176, 0.3);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .brief-card-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7f9598;
+    }
+    .brief-value {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: #ffffff;
+    }
+    .brief-unit { font-size: 13px; font-weight: 600; opacity: 0.65; margin-left: 2px; }
+    .brief-hint { font-size: 11px; color: #93a7aa; line-height: 1.3; }
+    .brief-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #d7e4e6;
+    }
+    .brief-section-sub { font-size: 11px; color: #7f9598; }
+
     /* Diver-down flag launch button: red field, white diagonal stripe, big
        readable text — the universal "diver in the water" signal. */
     .btn-diver-down {
@@ -843,42 +876,42 @@
 
       <!-- Difficulty Level -->
       <div class="mb-3">
-        <div class="flex items-center gap-1.5 mb-1">
-          <span class="w-1 h-3.5 rounded bg-amber-400"></span>
-          <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-amber-300 font-bold">0 · Dive Conditions Level</span>
-          <span class="text-[9px] text-slate-500 normal-case tracking-normal">pick a tab — the options below adapt to the level</span>
+        <div class="flex items-center gap-2 mb-1.5">
+          <span class="w-1.5 h-4 rounded bg-amber-400"></span>
+          <span class="brief-section-title text-amber-300">Dive Conditions Level</span>
+          <span class="brief-section-sub normal-case">pick a tab — the options below adapt to the level</span>
         </div>
         <div id="difficulty-row" class="flex items-center gap-1 p-1 bg-slate-950/80 border border-cyan-500/30 rounded-xl"></div>
-        <div id="difficulty-desc" class="text-[10px] font-mono-tech text-slate-400 mt-1 leading-snug"></div>
+        <div id="difficulty-desc" class="text-[12px] text-slate-400 mt-1.5 leading-snug"></div>
       </div>
 
       <!-- Site Conditions & Custom Overrides -->
-      <div class="flex items-center gap-1.5 mb-1.5">
-        <span class="w-1 h-3.5 rounded bg-cyan-400"></span>
-        <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-cyan-300 font-bold">1 · Site Conditions</span>
-        <span class="text-[9px] text-slate-500 normal-case tracking-normal">depth • current • visibility • weather</span>
+      <div class="flex items-center gap-2 mb-1.5">
+        <span class="w-1.5 h-4 rounded bg-cyan-400"></span>
+        <span class="brief-section-title text-cyan-300">Site Conditions</span>
+        <span class="brief-section-sub normal-case">depth • current • visibility • weather</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
         <!-- Target Ledge Depth (Random or Custom Slider) -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
+        <div class="brief-card flex flex-col justify-between">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Target Ledge Depth</span>
-            <span id="brief-depth-mode" class="text-[9px] font-mono-tech text-slate-400">ADJUSTABLE / RANDOM</span>
+            <span class="brief-card-label" style="color:#3fd6d6">Ledge Depth</span>
+            <span id="brief-depth-mode" class="text-[11px] text-slate-400">ADJUSTABLE / RANDOM</span>
           </div>
-          <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
-            <span id="brief-depth">98</span> <span class="text-sm text-cyan-400">ft</span>
+          <div class="brief-value mt-1">
+            <span id="brief-depth">98</span><span class="brief-unit text-cyan-300"> ft</span>
           </div>
-          <input id="input-brief-depth" type="range" min="75" max="125" step="1" value="98" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
-          <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
+          <input id="input-brief-depth" type="range" min="75" max="125" step="1" value="98" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
             <span>75'</span><span>100'</span><span>125'</span>
           </div>
         </div>
 
         <!-- Bottom Current (Random or Custom Slider + Heading) -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
+        <div class="brief-card flex flex-col justify-between">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Bottom Current</span>
-            <select id="select-brief-dir" class="bg-slate-900 border border-cyan-500/40 rounded px-1.5 py-0.5 font-mono-tech text-[10px] text-cyan-200 cursor-pointer focus:outline-none">
+            <span class="brief-card-label" style="color:#3fd6d6">Bottom Current</span>
+            <select id="select-brief-dir" class="bg-slate-900 border border-cyan-500/40 rounded px-1.5 py-0.5 text-[11px] text-cyan-200 cursor-pointer focus:outline-none">
               <option value="0">N (0°)</option>
               <option value="45" selected>NE (45°)</option>
               <option value="90">E (90°)</option>
@@ -889,31 +922,29 @@
               <option value="315">NW (315°)</option>
             </select>
           </div>
-          <div class="font-mono-tech text-xl font-extrabold text-amber-300 mt-0.5">
-            <span id="brief-current">0.6</span> <span class="text-sm text-amber-400/80">kts</span>
-            <span id="brief-current-dir" class="text-base text-cyan-300 ml-1">NE</span>
+          <div class="brief-value mt-1" style="color:#fbbf24">
+            <span id="brief-current">0.6</span><span class="brief-unit text-amber-400/80"> kts</span>
+            <span id="brief-current-dir" class="text-cyan-300 ml-1">NE</span>
           </div>
-          <input id="input-brief-current" type="range" min="0" max="2.0" step="0.1" value="0.6" class="w-[78%] accent-amber-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
-          <div id="brief-current-desc" class="text-[10px] text-slate-400 mt-1">Moderate drift — use boulders for cover</div>
+          <input id="input-brief-current" type="range" min="0" max="2.0" step="0.1" value="0.6" class="w-full accent-amber-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
+          <div id="brief-current-desc" class="brief-hint mt-1">Moderate drift — use boulders for cover</div>
         </div>
 
         <!-- Underwater Visibility Profile (Random or Custom Dropdown) -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-cyan-500/30 flex flex-col justify-between">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Underwater Visibility</span>
-            <span id="brief-vis-range" class="font-mono-tech text-xs font-extrabold text-cyan-300">25–45 ft</span>
-          </div>
-          <select id="select-brief-vis" class="mt-1.5 w-full bg-slate-900 border border-cyan-500/45 rounded-lg px-2 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer focus:outline-none"></select>
-          <div id="brief-vis-desc" class="text-[10px] text-slate-400 mt-1.5 leading-snug">Variable layered water column</div>
+        <div class="brief-card flex flex-col justify-between">
+          <span class="brief-card-label" style="color:#3fd6d6">Underwater Visibility</span>
+          <div class="brief-value mt-1" style="color:#3fd6d6"><span id="brief-vis-range">25–45 ft</span></div>
+          <select id="select-brief-vis" class="mt-2 w-full bg-slate-900 border border-cyan-500/45 rounded-lg px-2 py-1.5 text-xs font-bold text-white cursor-pointer focus:outline-none"></select>
+          <div id="brief-vis-desc" class="brief-hint mt-1.5">Variable layered water column</div>
         </div>
 
         <!-- Surface Weather: sun, swells, air temp, water temps -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-amber-500/40 flex flex-col justify-between">
+        <div class="brief-card flex flex-col justify-between" style="border-color: rgba(245, 158, 11, 0.35)">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-amber-300/90">Surface Weather</span>
+            <span class="brief-card-label" style="color:#fbbf24">Surface Weather</span>
             <span id="brief-wx-icon" class="text-xl leading-none" title="Sky conditions">☀️</span>
           </div>
-          <div class="grid grid-cols-4 gap-1.5 mt-1.5">
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
             <div class="brief-tile">
               <span class="tile-label">Air</span>
               <span id="brief-wx-air" class="tile-value text-amber-200">78°F</span>
@@ -931,49 +962,49 @@
               <span id="brief-wx-bot" class="tile-value text-cyan-300">62°F</span>
             </div>
           </div>
-          <div id="brief-wx-desc" class="text-[10px] text-slate-400 mt-1 leading-snug">Calm seas — easy giant stride &amp; ladder exit.</div>
+          <div id="brief-wx-desc" class="brief-hint mt-1.5">Calm seas — easy giant stride &amp; ladder exit.</div>
         </div>
       </div>
 
       <!-- Water Temp, Exposure Suit & Lead Weighting -->
-      <div class="flex items-center gap-1.5 mb-1.5">
-        <span class="w-1 h-3.5 rounded bg-emerald-400"></span>
-        <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-emerald-300 font-bold">2 · Thermal Exposure</span>
-        <span class="text-[9px] text-slate-500 normal-case tracking-normal">suit choice changes your gas burn &amp; comfort in the water</span>
+      <div class="flex items-center gap-2 mb-1.5">
+        <span class="w-1.5 h-4 rounded bg-emerald-400"></span>
+        <span class="brief-section-title text-emerald-300">Thermal Exposure</span>
+        <span class="brief-section-sub normal-case">suit choice changes your gas burn &amp; comfort in the water</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <!-- Water temp + wetsuit thickness selector -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-emerald-500/40 flex flex-col justify-between">
+        <div class="brief-card flex flex-col justify-between" style="border-color: rgba(52, 211, 153, 0.35)">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-emerald-300/80">Water Temp &amp; Exposure Suit</span>
-            <span class="text-[9px] font-mono-tech text-slate-400"><span id="brief-temp-bottom">62</span>°F bottom · <span id="brief-temp-surface">72</span>°F top</span>
+            <span class="brief-card-label" style="color:#6ee7b7">Water Temp &amp; Exposure Suit</span>
+            <span class="text-[11px] text-slate-400"><span id="brief-temp-bottom">62</span>°F bottom · <span id="brief-temp-surface">72</span>°F top</span>
           </div>
           <!-- Suit thickness selector: NONE → 7MM (+ AUTO recommendation) -->
-          <div id="suit-select-row" class="flex gap-1 mt-1.5">
-            <button id="suit-btn-auto" class="flex-1 px-1 py-1.5 rounded-lg border border-slate-600 bg-slate-900/80 text-slate-300 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-slate-400 transition" title="Auto-pick for the bottom temp">AUTO</button>
-            <button data-suit="0" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="Bare skin">NONE</button>
-            <button data-suit="3" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="3mm fullsuit">3MM</button>
-            <button data-suit="5" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="5mm fullsuit">5MM</button>
-            <button data-suit="7" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 font-mono-tech text-[10px] font-bold cursor-pointer hover:border-emerald-300 transition" title="7mm semi-dry with hood &amp; seals">7MM</button>
+          <div id="suit-select-row" class="flex gap-1.5 mt-2">
+            <button id="suit-btn-auto" class="flex-1 px-1 py-1.5 rounded-lg border border-slate-600 bg-slate-900/80 text-slate-300 text-[12px] font-bold cursor-pointer hover:border-slate-400 transition py-2" title="Auto-pick for the bottom temp">AUTO</button>
+            <button data-suit="0" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 text-[12px] font-bold cursor-pointer hover:border-emerald-300 transition py-2" title="Bare skin">NONE</button>
+            <button data-suit="3" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 text-[12px] font-bold cursor-pointer hover:border-emerald-300 transition py-2" title="3mm fullsuit">3MM</button>
+            <button data-suit="5" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 text-[12px] font-bold cursor-pointer hover:border-emerald-300 transition py-2" title="5mm fullsuit">5MM</button>
+            <button data-suit="7" class="suit-btn flex-1 px-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/70 text-emerald-200 text-[12px] font-bold cursor-pointer hover:border-emerald-300 transition py-2" title="7mm semi-dry with hood &amp; seals">7MM</button>
           </div>
-          <div class="mt-1">
-            <span id="brief-suit-name" class="font-mono-tech text-xs font-extrabold text-emerald-300">5mm full</span>
-            <span id="brief-suit-verdict" class="font-mono-tech text-[10px] font-bold text-emerald-300 ml-1">— RIGHT FOR THIS WATER</span>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="brief-suit-name" class="text-lg font-extrabold text-emerald-300">5mm full</span>
+            <span id="brief-suit-verdict" class="text-[12px] font-bold text-emerald-300">— RIGHT FOR THIS WATER</span>
           </div>
-          <div id="brief-suit-desc" class="text-[10px] text-slate-400 mt-0.5 leading-snug">Mid-season suit — hood recommended below 70°F.</div>
+          <div id="brief-suit-desc" class="brief-hint mt-1">Mid-season suit — hood recommended below 70°F.</div>
         </div>
 
         <!-- Lead weight -->
-        <div class="bg-slate-950/80 rounded-xl p-2 border border-emerald-500/40 flex flex-col justify-between">
+        <div class="brief-card flex flex-col" style="border-color: rgba(52, 211, 153, 0.35)">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-mono-tech uppercase text-cyan-300/80">Dive Lead Weight</span>
-            <span id="brief-lead-rec" class="text-[9px] font-mono-tech text-slate-400">DEFAULT 12 lb</span>
+            <span class="brief-card-label" style="color:#3fd6d6">Dive Lead Weight</span>
+            <span id="brief-lead-rec" class="text-[11px] text-slate-400">DEFAULT 12 LB</span>
           </div>
-          <div class="font-mono-tech text-xl font-extrabold text-white mt-0.5">
-            <span id="brief-lead">12</span> <span class="text-sm text-cyan-400">lb</span>
+          <div class="flex items-center gap-4 mt-2">
+            <span class="brief-value" style="min-width: 4.2rem"><span id="brief-lead">12</span><span class="brief-unit text-cyan-300"> lb</span></span>
+            <input id="input-brief-lead" type="range" min="0" max="30" step="1" value="12" class="flex-1 accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
           </div>
-          <input id="input-brief-lead" type="range" min="0" max="30" step="1" value="12" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-2" />
-          <div id="brief-lead-desc" class="text-[10px] text-slate-400 mt-0.5">Trimmed neutral at the surface with a full tank — add lead to dig through surge, shed it to float your fossils.</div>
+          <div id="brief-lead-desc" class="brief-hint mt-2">Neutral at the surface with a full tank — add lead to dig through surge, shed it to float your fossils.</div>
         </div>
       </div>
 
@@ -994,10 +1025,10 @@
       </div>
 
       <!-- Gear Selection Grid -->
-      <div class="flex items-center gap-1.5 mb-1.5 mt-1">
-        <span class="w-1 h-3.5 rounded bg-slate-400"></span>
-        <span class="text-[10px] font-mono-tech uppercase tracking-[0.18em] text-slate-300 font-bold">3 · Gear Loadout</span>
-        <span class="text-[9px] text-slate-500 normal-case tracking-normal">cylinder • breathing gas • optional expedition gear</span>
+      <div class="flex items-center gap-2 mb-1.5 mt-1">
+        <span class="w-1.5 h-4 rounded bg-slate-400"></span>
+        <span class="brief-section-title text-slate-300">Gear Loadout</span>
+        <span class="brief-section-sub normal-case">cylinder • breathing gas • optional expedition gear</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <!-- Tank Selection: snap slider + live tank graphic -->
@@ -1022,10 +1053,10 @@
                 <span id="tank-snap-spec" class="font-mono-tech text-[10px] text-cyan-300 font-bold">100 cu ft @ 3442 PSI</span>
               </div>
               <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
-              <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
                 <span>AL 80</span><span>HP 100</span><span>HP 120</span>
               </div>
-              <div id="tank-blurb" class="text-[10px] text-slate-400 mt-0.5">Ideal ledge tank — stays negative when empty (less lead).</div>
+              <div id="tank-blurb" class="text-[11px] text-slate-400 mt-1">Ideal ledge tank — stays negative when empty (less lead).</div>
             </div>
           </div>
         </div>
@@ -1040,10 +1071,10 @@
                 <span id="mix-snap-mod" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">MOD 111 ft</span>
               </div>
               <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
-              <div class="flex justify-between text-[9px] font-mono-tech text-slate-500 mt-0.5">
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
                 <span>AIR</span><span>EAN28</span><span>EAN32</span><span>EAN36</span>
               </div>
-              <div id="mix-blurb" class="text-[10px] text-slate-400 mt-0.5">Popular ledge mix — long bottom time inside its MOD.</div>
+              <div id="mix-blurb" class="text-[11px] text-slate-400 mt-1">Popular ledge mix — long bottom time inside its MOD.</div>
             </div>
           </div>
 
