@@ -1504,12 +1504,18 @@
       ];
 
       const LIGHT_MODES = [
-        { name: 'DIM',    intensity: 1.6, cls: 'text-cyan-300' },
-        { name: 'MID',    intensity: 3.1, cls: 'text-cyan-200' },
-        { name: 'HIGH',   intensity: 4.6, cls: 'text-cyan-100' },
-        { name: 'STROBE', intensity: 5.4, cls: 'text-amber-300' },
-        { name: 'OFF',    intensity: 0.0, cls: 'text-slate-500' }
+        { name: 'DIM',    intensity: 1.6, angle: 0.52, penumbra: 0.50, cls: 'text-cyan-300' },
+        { name: 'MID',    intensity: 3.1, angle: 0.52, penumbra: 0.50, cls: 'text-cyan-200' },
+        { name: 'HIGH',   intensity: 4.6, angle: 0.52, penumbra: 0.50, cls: 'text-cyan-100' },
+        // FLOOD: extra-wide soft cone, a touch dimmer than the focused beam —
+        // covers a whole outcrop at the cost of punch.
+        { name: 'FLOOD',  intensity: 3.9, angle: 0.85, penumbra: 0.60, cls: 'text-cyan-200' },
+        { name: 'STROBE', intensity: 5.4, angle: 0.52, penumbra: 0.50, cls: 'text-amber-300' },
+        { name: 'OFF',    intensity: 0.0, angle: 0.52, penumbra: 0.50, cls: 'text-slate-500' }
       ];
+      // Index of the OFF mode (kept name-based where possible, index where hot).
+      const LIGHT_MODE_STROBE_IDX = 4;
+      const LIGHT_MODE_OFF_IDX = 5;
 
       const HUD_SCALES = [
         { label: 'S', scale: 0.84 },
@@ -5758,6 +5764,9 @@
         game.boardedAtLadder = false;
         game.lightOn = true;
         game.lightMode = 2;
+        diveLight.intensity = LIGHT_MODES[2].intensity;
+        diveLight.angle = LIGHT_MODES[2].angle;
+        diveLight.penumbra = LIGHT_MODES[2].penumbra;
         game.targetedTooth = null;
         game.targetedLobster = null;
         game.incidentCause = null;
@@ -6726,9 +6735,11 @@
       function toggleDiveLight() {
         game.lightMode = (game.lightMode + 1) % LIGHT_MODES.length;
         const mode = LIGHT_MODES[game.lightMode];
-        game.lightOn = game.lightMode !== 4;
+        game.lightOn = game.lightMode !== LIGHT_MODE_OFF_IDX;
         diveLight.visible = game.lightOn;
         diveLight.intensity = mode.intensity;
+        diveLight.angle = mode.angle;
+        diveLight.penumbra = mode.penumbra;
         canBtnBlinkT = 0.85; // green blink confirms the mode change
         document.getElementById('hud-light-status').textContent = mode.name;
         document.getElementById('hud-light-status').className = `font-mono-tech text-[11px] font-bold ${mode.cls}`;
@@ -7784,12 +7795,12 @@
           ? (Math.sin(game.realTimeSec * 44) > 0 ? 2.6 : 0.12)
           : 0.06;
 
-        if (game.lightMode === 3) {
+        if (game.lightMode === LIGHT_MODE_STROBE_IDX) {
           const flashOn = (game.realTimeSec * 10) % 2 < 1;
           diveLight.visible = flashOn;
-          diveLight.intensity = LIGHT_MODES[3].intensity;
+          diveLight.intensity = LIGHT_MODES[LIGHT_MODE_STROBE_IDX].intensity;
           canLensMat.emissiveIntensity = flashOn ? 2.2 : 0.02;
-        } else if (game.lightMode === 4) {
+        } else if (game.lightMode === LIGHT_MODE_OFF_IDX) {
           diveLight.visible = false;
           canLensMat.emissiveIntensity = 0.02;
         } else {
@@ -7834,7 +7845,7 @@
           ray.material.opacity = (0.014 + rayVis * 0.05) * shimmer;
         });
 
-        const lightFactor = game.lightMode === 4 ? 0.0 : LIGHT_MODES[game.lightMode].intensity / 4.6;
+        const lightFactor = game.lightMode === LIGHT_MODE_OFF_IDX ? 0.0 : LIGHT_MODES[game.lightMode].intensity / 4.6;
         teethObjects.forEach((t) => {
           if (t.userData.collected || !t.userData.bladeMat) return;
           if (t.userData.decoyShard && t.userData.decoyShard.visible) return;
