@@ -4401,7 +4401,8 @@
         }
 
         const stoneGeo = new THREE.DodecahedronGeometry(0.32, 0);
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+        // Same live-rock skin as the outcrops — no bare untextured "crystal" stones.
+        const stoneMat = new THREE.MeshStandardMaterial({ map: textures.rockTex, roughness: 0.88, metalness: 0.06 });
         const shardGeo = new THREE.ConeGeometry(0.24, 0.58, 3);
         shardGeo.scale(1.0, 1.0, 0.22);
         const shardMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.45 });
@@ -4409,7 +4410,7 @@
         shellGeo.rotateX(-Math.PI / 2);
         const shellMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.5, side: THREE.DoubleSide });
 
-        const stones = new THREE.InstancedMesh(stoneGeo, stoneMat, 200);
+        const stones = new THREE.InstancedMesh(stoneGeo, stoneMat, 30);
         const shards = new THREE.InstancedMesh(shardGeo, shardMat, 55);
         const shells = new THREE.InstancedMesh(shellGeo, shellMat, 260);
         const dummy = new THREE.Object3D();
@@ -4417,7 +4418,8 @@
         const spinQuat = new THREE.Quaternion();
         let hiddenShardTeeth = 0;
 
-        for (let i = 0; i < 200; i++) {
+        const stoneColor = new THREE.Color();
+        for (let i = 0; i < 30; i++) {
           const sx = anchorPos.x + (Math.random() - 0.5) * 280;
           const sz = anchorPos.z + (Math.random() - 0.5) * 280;
           const sScale = 0.6 + Math.random() * 1.4;
@@ -4426,7 +4428,14 @@
           dummy.scale.setScalar(sScale);
           dummy.updateMatrix();
           stones.setMatrixAt(i, dummy.matrix);
+          // Mostly plain limestone; the occasional stone is filmed over with
+          // encrusting coral-pink / orange sponge.
+          if (Math.random() < 0.2) {
+            stoneColor.setHex(Math.random() < 0.5 ? 0xd98a9a : 0xd98f5c);
+            stones.setColorAt(i, stoneColor);
+          }
         }
+        if (stones.instanceColor) stones.instanceColor.needsUpdate = true;
         // Nudge a tooth spawn spot out from under any solid (rock, ledge slab,
         // sponge, wreck segment): buried finds sit ON the open sand, where a
         // diver can actually blow and grab them.
@@ -6884,7 +6893,7 @@
           const lineDist = toLine.length();
           if (lineDist > 0.5) game.aimingAtLine = lineFwd.dot(toLine.divideScalar(lineDist)) > 0.96;
         }
-        if (game.nearLine) showTip('grab', (IS_TOUCH_DEVICE ? 'Tap the anchor rope to grab it — tap again to let go' : 'Click the anchor rope to grab it — click again to let go') + '. On the line your climb is capped to your ASC preset — safe ascent speed for free.');
+        if (game.nearLine) showTip('grab', (IS_TOUCH_DEVICE ? 'Tap the anchor rope to grab it — tap again to let go' : 'Click the anchor rope to grab it — click again to let go') + '. On the line you can climb at up to 2x the recommended rate — vent your BCD or you will blow your ascent.');
         if (game.targetedTooth) showTip('collect', IS_TOUCH_DEVICE ? 'Tap the tooth while the ⭕ marker is on it to collect' : 'Click the tooth while the ⭕ marker is on it to collect');
         if (game.holdingLine && distToLine > 12.5) {
           game.holdingLine = false;
@@ -7112,10 +7121,11 @@
           if (stickVec.y < -0.05) vertInput += forward.y * (forward.y > 0 ? ascPreset.climbMult : 1.0) * (-stickVec.y);
           if (stickVec.y > 0.05) vertInput -= forward.y * stickVec.y;
 
-          // Hand-over-hand on the line: physically limited climbing speed.
-          // Ascent caps at the selected ASC preset (14/24/38 ft/min), descent at 75 ft/min.
+          // Hand-over-hand on the line: the rope stops you at 2x the recommended
+          // 30 ft/min — fast enough to blow your ascent if you don't vent the BCD.
+          // Staying at your ASC preset is now on you, not the rope.
           const lineVy = vertInput * 3.8 + (game.netBuoyancyLbs / 175.0) * 9.5 * 0.55;
-          const maxUpFps = Math.max(12, ascPreset.fpm) / 60;
+          const maxUpFps = 60 / 60;
           const maxDownFps = 75 / 60;
           const cappedVy = Math.max(-maxDownFps, Math.min(maxUpFps, lineVy));
           player.vel.set(0, cappedVy, 0);
