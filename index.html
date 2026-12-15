@@ -1311,6 +1311,7 @@
       <div class="text-[12px] font-mono-tech text-slate-300 space-y-1.5">
         <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">DEVELOPER</span><strong class="text-white">Phillip Planes</strong></div>
         <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">VERSION</span><strong class="text-white">1.1</strong></div>
+        <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">BUILD</span><strong id="about-build" class="text-cyan-300">—</strong></div>
         <div class="flex justify-between border-b border-slate-700/60 pb-1.5"><span class="text-slate-500">SETTING</span><strong class="text-white">Frying Pan Shoals, NC</strong></div>
         <p class="text-slate-400 text-[11px] leading-relaxed pt-2">A single-file Three.js scuba &amp; megalodon-tooth hunting simulator. Ride the charter out, drop onto the fossil ledges off Wrightsville Beach, and hunt meg teeth while managing gas, deco, narcosis, current, and visibility. Lobsters follow NC regulations: 3&quot; minimum carapace, 2 per day, berried females released.</p>
       </div>
@@ -2485,6 +2486,9 @@
 
         ascPresetIdx: 1,
         hudScaleIdx: 0,
+        // Build tag shown on the About page (bumped every release)
+        buildTag: 'v162 · commit pending',
+
         hudPrefs: {
           sizeIdx: 0,
           pos: 'bottom-center',
@@ -6948,7 +6952,11 @@
       document.addEventListener('click', keepAudioAwake);
 
       const aboutModal = document.getElementById('about-modal');
-      document.getElementById('btn-about').addEventListener('click', () => aboutModal.classList.remove('hidden'));
+      document.getElementById('btn-about').addEventListener('click', () => {
+          const b = document.getElementById('about-build');
+          if (b) b.textContent = game.buildTag;
+          aboutModal.classList.remove('hidden');
+        });
       document.getElementById('btn-about-close').addEventListener('click', () => aboutModal.classList.add('hidden'));
       aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.add('hidden'); });
       document.getElementById('btn-resume').addEventListener('click', resumeDive);
