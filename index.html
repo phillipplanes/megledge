@@ -2306,7 +2306,9 @@
       sunLight.position.set(40, 120, 30);
       scene.add(sunLight);
 
-      const diveLight = new THREE.SpotLight(0xe0f7ff, 4.6, 130, 0.40, 0.45, 1.0);
+      // Flood-style primary light: ~30 deg cone (was 23) so the lit patch on
+      // the sand is wide enough to search around a find without sweeping constantly.
+      const diveLight = new THREE.SpotLight(0xe0f7ff, 4.4, 130, 0.52, 0.50, 1.0);
       diveLight.position.set(0.32, -0.32, -0.2);
       const diveLightTarget = new THREE.Object3D();
       diveLightTarget.position.set(0, 0, -25);
