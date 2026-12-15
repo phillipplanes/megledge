@@ -1034,16 +1034,20 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between">
                 <span id="tank-snap-label" class="font-mono-tech text-sm font-extrabold text-white">HP Steel 100</span>
-                <span id="tank-snap-spec" class="font-mono-tech text-[10px] text-cyan-300 font-bold">100 cu ft @ 3442 PSI</span>
+                <span id="tank-snap-spec" class="font-mono-tech text-[11px] text-cyan-300 font-bold">100 cu ft @ 3442 PSI</span>
               </div>
-              <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
-              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-                <span>AL 80</span><span>HP 100</span><span>HP 120</span>
-              </div>
-              <div id="tank-blurb" class="text-[11px] text-slate-400 mt-1">Ideal ledge tank — stays negative when empty (less lead).</div>
-              <div class="brief-tile mt-2">
-                <span class="tile-label">Turn Pressure (Rock Bottom)</span>
-                <span class="tile-value text-amber-300"><span id="brief-turn">--</span><span class="tile-unit text-amber-400/80"> PSI</span></span>
+              <div class="flex items-center gap-3 mt-1.5">
+                <div class="flex-1 min-w-0">
+                  <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+                  <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                    <span>AL 80</span><span>HP 100</span><span>HP 120</span>
+                  </div>
+                  <div id="tank-blurb" class="text-[12px] text-slate-400 mt-1">Ideal ledge tank — stays negative when empty (less lead).</div>
+                </div>
+                <div class="brief-tile shrink-0" style="min-width: 8rem">
+                  <span class="tile-label">Turn Pressure</span>
+                  <span class="tile-value text-amber-300"><span id="brief-turn">--</span><span class="tile-unit text-amber-400/80"> PSI</span></span>
+                </div>
               </div>
             </div>
           </div>
@@ -1056,21 +1060,25 @@
             <div class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
               <div class="flex items-center justify-between">
                 <span id="mix-snap-label" class="font-mono-tech text-sm font-extrabold text-white">Nitrox EAN32</span>
-                <span id="mix-snap-mod" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">MOD 111 ft</span>
+                <span id="mix-snap-mod" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">MOD 111 ft</span>
               </div>
-              <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-[78%] accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg mt-1.5" />
-              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
-                <span>AIR</span><span>EAN28</span><span>EAN32</span><span>EAN36</span>
-              </div>
-              <div id="mix-blurb" class="text-[11px] text-slate-400 mt-1">Popular ledge mix — long bottom time inside its MOD.</div>
-              <div class="grid grid-cols-2 gap-1.5 mt-2">
-                <div class="brief-tile">
-                  <span class="tile-label">Est. Bottom NDL</span>
-                  <span class="tile-value text-emerald-300"><span id="brief-ndl">22</span><span class="tile-unit text-emerald-400/80"> min</span></span>
+              <div class="flex items-center gap-3 mt-1.5">
+                <div class="flex-1 min-w-0">
+                  <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+                  <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                    <span>AIR</span><span>EAN28</span><span>EAN32</span><span>EAN36</span>
+                  </div>
+                  <div id="mix-blurb" class="text-[12px] text-slate-400 mt-1">Popular ledge mix — long bottom time inside its MOD.</div>
                 </div>
-                <div class="brief-tile">
-                  <span class="tile-label">Gas MOD</span>
-                  <span id="brief-mod-status" class="tile-value text-emerald-300 font-mono-tech">187 ft (SAFE)</span>
+                <div class="flex flex-col gap-1.5 shrink-0" style="min-width: 8rem">
+                  <div class="brief-tile">
+                    <span class="tile-label">Bottom NDL</span>
+                    <span class="tile-value text-emerald-300"><span id="brief-ndl">22</span><span class="tile-unit text-emerald-400/80"> min</span></span>
+                  </div>
+                  <div class="brief-tile">
+                    <span class="tile-label">Gas MOD</span>
+                    <span id="brief-mod-status" class="tile-value text-emerald-300 font-mono-tech">187 ft (SAFE)</span>
+                  </div>
                 </div>
               </div>
             </div>
