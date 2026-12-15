@@ -4597,7 +4597,7 @@
           const hz = anchorPos.z + (Math.random() - 0.5) * 180;
           const hy = getRenderedFloorY(hx, hz);
           const isShell = Math.random() < 0.55;
-          const item = new THREE.Mesh(isShell ? shellGeo : stoneGeo, isShell ? shellMat : stoneMat);
+          const item = new THREE.Mesh(isShell ? shellGeos[Math.floor(Math.random() * shellGeos.length)] : stoneGeo, isShell ? shellMat : stoneMat);
           item.position.set(hx, hy - 0.30, hz);
           if (isShell) {
             const n = getRenderedFloorNormal(hx, hz);
