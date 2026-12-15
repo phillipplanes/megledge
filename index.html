@@ -4428,6 +4428,14 @@
               rockColliders.push({ x: fx, y: fy, z: fz, radius: fr * 0.85, height: fr * 0.7 });
             }
           }
+
+          // Residents: 1-3 fish finning circles above the outcrop, holding in
+          // the lift the same way small reef fish do over live-bottom relief.
+          if (Math.random() < 0.7) {
+            const nF = 1 + Math.floor(Math.random() * 3);
+            const ocY = getRenderedFloorY(cx, cz);
+            baitSchools.push(createBaitFishSchool(nF, new THREE.Vector3(cx, ocY + 5.5 + Math.random() * 2.5, cz), 2.5 + Math.random() * spread * 0.5));
+          }
         }
 
 
@@ -4561,8 +4569,22 @@
         const stoneGeo = new THREE.DodecahedronGeometry(0.32, 0);
         // Same live-rock skin as the outcrops — no bare untextured "crystal" stones.
         const stoneMat = new THREE.MeshStandardMaterial({ map: textures.rockTex, roughness: 0.88, metalness: 0.06 });
-        const shardGeo = new THREE.ConeGeometry(0.24, 0.58, 3);
-        shardGeo.scale(1.0, 1.0, 0.22);
+        // Broken shell hash: sharp polygonal fragments in several shapes and
+        // sizes — wedge prisms, quad and five-sided plates, a snapped valve —
+        // so the non-tooth litter stops reading as one repeated triangle.
+        const shardGeos = [];
+        const shWedge = new THREE.ConeGeometry(0.22, 0.5, 4);
+        shWedge.scale(1.0, 1.0, 0.3);
+        shardGeos.push(shWedge);
+        const shQuad = new THREE.ConeGeometry(0.25, 0.55, 5);
+        shQuad.scale(1.0, 1.0, 0.22);
+        shardGeos.push(shQuad);
+        const shPlate = new THREE.ConeGeometry(0.2, 0.42, 6);
+        shPlate.scale(1.0, 1.0, 0.34);
+        shardGeos.push(shPlate);
+        const shPrism = new THREE.CylinderGeometry(0.16, 0.22, 0.4, 5);
+        shPrism.rotateZ(Math.PI / 2);
+        shardGeos.push(shPrism);
         const shardMat = new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.45 });
         // Shell litter on NC hardbottom: storm-tumbled bivalves, whelks and
         // slipper shells, most of them dark and algae-filmed, in mixed shapes
@@ -4584,7 +4606,10 @@
         const shellTints = [new THREE.Color(0x4a4238), new THREE.Color(0x39322c), new THREE.Color(0x5c5147), new THREE.Color(0x71635a)];
 
         const stones = new THREE.InstancedMesh(stoneGeo, stoneMat, 30);
-        const shards = new THREE.InstancedMesh(shardGeo, shardMat, 55);
+        const shardsPerGeo = Math.ceil(55 / shardGeos.length);
+        const shards = [];
+        for (const sgv of shardGeos) shards.push(new THREE.InstancedMesh(sgv, shardMat, shardsPerGeo));
+        const shardCounts = new Array(shardGeos.length).fill(0);
         const shellsPerGeo = Math.ceil(260 / shellGeos.length);
         const shells = [];
         for (const sg of shellGeos) shells.push(new THREE.InstancedMesh(sg, shellMat, shellsPerGeo));
@@ -4697,7 +4722,7 @@
             toothMesh.userData.colorName = toothColorName;
             toothMesh.userData.buriedPct = buriedPct;
             toothMesh.userData.collected = false;
-            const decoy = new THREE.Mesh(shardGeo, shardMat);
+            const decoy = new THREE.Mesh(shardGeos[Math.floor(Math.random() * shardGeos.length)], shardMat);
             decoy.userData.notToothTag = 'shard';
             decoy.position.set(sx, hy + 0.03, sz);
             slopeQuat.setFromUnitVectors(upVec, getRenderedFloorNormal(sx, sz));
@@ -4719,10 +4744,11 @@
             dummy.rotateX(Math.PI / 2);
             dummy.scale.setScalar(0.7 + Math.random() * 1.1);
             dummy.updateMatrix();
-            shards.setMatrixAt(shardCount++, dummy.matrix);
+            shards[shardCount % shardGeos.length].setMatrixAt(shardCounts[shardCount % shardGeos.length]++, dummy.matrix);
+            shardCount++;
           }
         }
-        shards.count = shardCount;
+        for (let sgi = 0; sgi < shards.length; sgi++) shards[sgi].count = shardCounts[sgi];
         for (let i = 0; i < 260; i++) {
           const sx = anchorPos.x + (Math.random() - 0.5) * 260;
           const sz = anchorPos.z + (Math.random() - 0.5) * 260;
@@ -4748,7 +4774,7 @@
           }
           if (shells[gi].instanceColor) shells[gi].instanceColor.needsUpdate = true;
         }
-        worldGroup.add(stones, shards, ...shells);
+        worldGroup.add(stones, ...shards, ...shells);
 
         for (let i = 0; i < 75; i++) {
           const hx = anchorPos.x + (Math.random() - 0.5) * 180;
@@ -4888,26 +4914,15 @@
         const exposedSpots = [];
         for (let i = 0; i < mainTeeth; i++) {
           let tx, tz;
-          // Teeth get caught along the edges of hardbottom outcrops as storms
-          // work them across the shelf — most finds hug the rubble blocks.
-          const posRoll = Math.random();
-          if (rockColliders.length > 0 && (i < 9 || posRoll < 0.68)) {
-            const rc = rockColliders[Math.floor(Math.random() * rockColliders.length)];
-            const scourAngle = Math.random() * Math.PI * 2;
-            const scourDist = rc.radius + 0.6 + Math.random() * 2.2;
-            tx = rc.x + Math.cos(scourAngle) * scourDist;
-            tz = rc.z + Math.sin(scourAngle) * scourDist;
-          } else if (posRoll < 0.85) {
-            tx = anchorPos.x + (Math.random() - 0.5) * 160;
-            const la = (Math.random() - 0.5) * 40;
-            const zc = 12 + Math.sin(tx * 0.038 + terrainSeed) * 18 / 0.85;
-            tz = zc + la / 0.85;
-          } else {
-            const angle = (i / mainTeeth) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
-            const dist = 12 + Math.random() * 68;
-            tx = anchorPos.x + Math.cos(angle) * dist;
-            tz = anchorPos.z + Math.sin(angle) * dist;
-          }
+          // Teeth work across the shelf with the storms: 75% of finds sit
+          // within 100 ft of the anchor line, the rest out to 200 ft.
+          const nearAnchor = Math.random() < 0.75;
+          const rIn = nearAnchor ? 8 : 100;
+          const rOut = nearAnchor ? 100 : 200;
+          const ringR = rIn + Math.sqrt(Math.random()) * (rOut - rIn);
+          const ringA = Math.random() * Math.PI * 2;
+          tx = anchorPos.x + Math.cos(ringA) * ringR;
+          tz = anchorPos.z + Math.sin(ringA) * ringR;
           // ~75% of finds lie at least half exposed — beside an outcrop/rock,
           // where current and feeding fish sweep the sand clear.
           let plainSight = plainFlags[i];
@@ -4922,13 +4937,21 @@
             tz = sp.z + Math.sin(na) * nd;
           }
           if (plainSight) {
-            const solidRocks = rockColliders.filter((rc) => !rc.isCoral);
-            if (solidRocks.length) {
-              const rc = solidRocks[Math.floor(Math.random() * solidRocks.length)];
-              const sa = Math.random() * Math.PI * 2;
-              const sd = rc.radius + 0.45 + Math.random() * 1.7;
-              tx = rc.x + Math.cos(sa) * sd;
-              tz = rc.z + Math.sin(sa) * sd;
+            // 80% of the exposed finds cluster tight against outcrop rubble
+            // inside the ring; the rest lie on open sand between outcrops.
+            if (Math.random() < 0.8 && rockColliders.length > 0) {
+              let rc = null;
+              for (let tr = 0; tr < 18 && !rc; tr++) {
+                const cand = rockColliders[Math.floor(Math.random() * rockColliders.length)];
+                const drc = Math.hypot(cand.x - anchorPos.x, cand.z - anchorPos.z);
+                if (drc <= rOut + 4 && drc >= rIn - 4) rc = cand;
+              }
+              if (rc) {
+                const sa = Math.random() * Math.PI * 2;
+                const sd = rc.radius + 0.45 + Math.random() * 1.7;
+                tx = rc.x + Math.cos(sa) * sd;
+                tz = rc.z + Math.sin(sa) * sd;
+              }
             }
           }
           const txz = toothSpotClearOfSolids(tx, tz, 1.1);   // never tucked under a stone
