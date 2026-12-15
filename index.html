@@ -422,21 +422,21 @@
       body.is-touch #hud-root .h-6,
       body.is-touch #hud-anchor-hint { display: none; }
       /* Bottom-right control legend: semi-transparent keycaps, desktop only */
-      #key-legend {
+      #ctrl-legend {
         position: fixed; right: 0.7rem; bottom: 0.7rem; z-index: 11;
         display: none; flex-direction: column; align-items: flex-end; gap: 3px;
         margin: 0; padding: 0; border: none; background: transparent;
         opacity: 0.48; transition: opacity 0.2s ease;
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
       }
-      @media (min-width: 768px) { #key-legend { display: flex; } }
-      #key-legend:hover { opacity: 0.92; }
-      #key-legend .kl-row {
+      @media (min-width: 768px) { #ctrl-legend { display: flex !important; } }
+      #ctrl-legend:hover { opacity: 0.92; }
+      #ctrl-legend .kl-row {
         display: flex; align-items: center; gap: 5px;
         font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em;
         color: rgba(226, 232, 240, 0.85); line-height: 1;
       }
-      #key-legend .kl-key {
+      #ctrl-legend .kl-key {
         display: inline-block; padding: 2.5px 5px; border-radius: 4px;
         background: rgba(2, 8, 14, 0.5);
         border: 1px solid rgba(148, 163, 184, 0.4);
@@ -445,8 +445,8 @@
         box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
         min-width: 14px; text-align: center;
       }
-      #key-legend .kl-act { font-size: 8.5px; font-weight: 600; color: rgba(148, 163, 184, 0.75); }
-      #key-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
+      #ctrl-legend .kl-act { font-size: 8.5px; font-weight: 600; color: rgba(148, 163, 184, 0.75); }
+      #ctrl-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
       #rock-hint {
         position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
         z-index: 40; display: none; pointer-events: none;
@@ -857,7 +857,7 @@
       </div>
 
       <!-- CONTROL LEGEND (DESKTOP, bottom-right, semi-transparent) -->
-      <div id="key-legend" class="font-mono-tech">
+      <div id="ctrl-legend" class="font-mono-tech">
         <div class="kl-row"><span class="kl-key">W A S D</span><span class="kl-icon">🏊</span><span class="kl-act">swim</span></div>
         <div class="kl-row"><span class="kl-key">SPC / C</span><span class="kl-icon">↕</span><span class="kl-act">up / down</span></div>
         <div class="kl-row"><span class="kl-key">Q / Z</span><span class="kl-icon">🛟</span><span class="kl-act">BCD in / vent</span></div>
@@ -2491,7 +2491,7 @@
         hudPrefs: {
           sizeIdx: 0,
           pos: 'bottom-center',
-          show: { statusRow: true, compass: true, depth: true, ndl: true, gas: true, stats: true, bcd: true, legend: true }
+          show: { statusRow: true, compass: true, depth: true, ndl: true, gas: true, stats: true, bcd: true, ctrlLegend: true }
         },
 
         psi: 3442,
@@ -5870,7 +5870,7 @@
         { key: 'gas',       label: 'Gas Cell', domId: 'perdix-gas-cell', desc: 'PSI • ATR • pony' },
         { key: 'stats',     label: 'PPO2 Stack', domId: 'perdix-stats-cell', desc: 'PPO2 • CNS • narcosis • DPV' },
         { key: 'bcd',       label: 'BCD & Biometrics', domId: 'bcd-bio-row', desc: 'Buoyancy • effort • HR/SpO2' },
-        { key: 'legend',    label: 'Keyboard Legend', domId: 'key-legend', desc: 'Desktop control hints' }
+        { key: 'ctrlLegend', label: 'Control Legend', domId: 'ctrl-legend', desc: 'Bottom-right key hints' }
       ];
 
       function applyHudPrefs() {
