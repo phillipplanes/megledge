@@ -4173,6 +4173,8 @@
         const anchorPos = getAnchorLinePointAtY(seabedAtAnchor);
         const anchorFloorY = getRenderedFloorY(anchorPos.x, anchorPos.z);
         const anchorGroup = new THREE.Group();
+        // Real ledge anchor: ~2 ft across the stock/flukes (halved model).
+        anchorGroup.scale.setScalar(0.5);
         anchorGroup.position.set(anchorPos.x, anchorFloorY + 0.15, anchorPos.z);
         const ironMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.45 });
         const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 5.2, 8), ironMat);
@@ -4339,7 +4341,9 @@
 
         for (let c = 0; c < 24; c++) {
           const angle = Math.random() * Math.PI * 2;
-          const dist = 10 + Math.random() * 145;
+          // Hardbottom relief is thickest around the ledge the anchor caught:
+          // plenty of outcrops near the line, thinning out toward the edges.
+          const dist = 10 + 145 * Math.pow(Math.random(), 2.0);
           const cx = anchorPos.x + Math.cos(angle) * dist;
           const cz = anchorPos.z + Math.sin(angle) * dist;
           const spread = 4 + Math.random() * 7;                  // outcrop footprint
@@ -4728,6 +4732,12 @@
             }
             const sxz2 = toothSpotClearOfSolids(sx2, sz2, 1.1);
             sx = sxz2.x; sz = sxz2.z;
+            const dAnchor2 = Math.hypot(sx - anchorPos.x, sz - anchorPos.z);
+            if (dAnchor2 > rOut + 6) {
+              const kRing2 = rOut / dAnchor2;
+              sx = anchorPos.x + (sx - anchorPos.x) * kRing2;
+              sz = anchorPos.z + (sz - anchorPos.z) * kRing2;
+            }
             let sizeInches = Math.round(rollToothInches() * 10) / 10;
             const isBroken = Math.random() < 0.45;   // scattered finds skew to partial teeth
             const cr = Math.random();
@@ -4985,6 +4995,14 @@
           }
           const txz = toothSpotClearOfSolids(tx, tz, 1.1);   // never tucked under a stone
           tx = txz.x; tz = txz.z;
+          // Ring compliance: solids-clearing can nudge a spot outward, so pull
+          // anything that drifted past its ring back onto the ring edge.
+          const dAnchor = Math.hypot(tx - anchorPos.x, tz - anchorPos.z);
+          if (dAnchor > rOut + 6) {
+            const kRing = rOut / dAnchor;
+            tx = anchorPos.x + (tx - anchorPos.x) * kRing;
+            tz = anchorPos.z + (tz - anchorPos.z) * kRing;
+          }
           if (plainSight) exposedSpots.push({ x: tx, z: tz });
           const ty = getRenderedFloorY(tx, tz);
           const floorNorm = getRenderedFloorNormal(tx, tz);
