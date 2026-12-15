@@ -469,7 +469,7 @@
       opacity: 0.42; transition: opacity 0.2s ease;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
     }
-    @media (min-width: 768px) { #ctrl-legend { display: flex !important; } }
+    #ctrl-legend { display: flex !important; }
     #ctrl-legend:hover { opacity: 0.85; }
     #ctrl-legend .kl-row {
       display: flex; align-items: center; gap: 5px;
@@ -487,7 +487,6 @@
     }
     #ctrl-legend .kl-act { font-size: 8.5px; font-weight: 600; color: rgba(148, 163, 184, 0.7); }
     #ctrl-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
-    body.is-touch #ctrl-legend { display: none !important; }
 
     /* Top-center rock grab/let-go hint pill */
     #rock-hint {
