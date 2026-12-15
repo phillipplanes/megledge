@@ -6268,10 +6268,10 @@
         stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         /* Expo curve: forward slow, reverse/side at half for ledge work */
         const rawX = dx / maxR, rawY = dy / maxR;
-        /* Reverse + strafe stay slower than forward (small kicks off the ledge),
-           forward gets a softer curve so cruising is smooth and controlled. */
-        stickVec.x = 0.28 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.45);
-        stickVec.y = (rawY < 0 ? 0.30 : 0.28) * Math.sign(rawY) * Math.pow(Math.abs(rawY), (rawY < 0 ? 1.9 : 1.45));
+        /* Fins drive forward; reverse is a slow back-scull and strafing a
+           small fin flick. Forward keeps a soft curve for controlled cruising. */
+        stickVec.x = 0.18 * Math.sign(rawX) * Math.pow(Math.abs(rawX), 1.7);
+        stickVec.y = (rawY < 0 ? 0.32 : 0.16) * Math.sign(rawY) * Math.pow(Math.abs(rawY), (rawY < 0 ? 1.9 : 1.7));
       }
 
       const touchMenuPanel = document.getElementById('touch-utility-panel');
@@ -6978,10 +6978,13 @@
         const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
 
         const inputDir = new THREE.Vector3();
+        // Fins drive you forward; backing up is a scull or reverse frog-kick
+        // and side-steps are small fin flicks — both cost far more effort
+        // than a forward kick, so weight them down hard.
         if (player.keys['KeyW']) inputDir.add(forward);
-        if (player.keys['KeyS']) inputDir.sub(forward);
-        if (player.keys['KeyD']) inputDir.add(right);
-        if (player.keys['KeyA']) inputDir.sub(right);
+        if (player.keys['KeyS']) inputDir.addScaledVector(forward, -0.35);
+        if (player.keys['KeyD']) inputDir.addScaledVector(right, 0.45);
+        if (player.keys['KeyA']) inputDir.addScaledVector(right, -0.45);
         if (stickVec.y < -0.05) inputDir.addScaledVector(forward, -stickVec.y);
         if (stickVec.y > 0.05)  inputDir.addScaledVector(forward, -stickVec.y);
         if (stickVec.x > 0.05)  inputDir.addScaledVector(right, stickVec.x);
