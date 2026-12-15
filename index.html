@@ -4283,7 +4283,7 @@
           grp.rotation.y = yaw;
           // ceilY = absolute height of the slab's underside (group sits at ry - 0.1)
           const ceilY = (ry - 0.1) + lift + Math.sin(tilt) * slabW * 0.4;
-          return { group: grp, propOffset: { x: px, z: pz }, lift, yaw, halfW: slabW / 2, halfD: slabD / 2, ceilY };
+          return { group: grp, propOffset: { x: px, z: pz }, lift, yaw, halfW: slabW / 2, halfD: slabD / 2, ceilY, slabH };
         }
 
         // Small fish sheltering under a ledge slab / inside a solution hole.
@@ -4409,7 +4409,7 @@
               // Undercut ledge slab (the scarp lip) — residents only if the gap fits
               const slab = createLedgeSlab(fx, fy, fz, fr, rockMatFlat);
               worldGroup.add(slab.group);
-              overheadColliders.push({ x: fx, z: fz, yaw: slab.yaw, halfW: slab.halfW, halfD: slab.halfD, ceilY: slab.ceilY });
+              overheadColliders.push({ x: fx, z: fz, yaw: slab.yaw, halfW: slab.halfW, halfD: slab.halfD, ceilY: slab.ceilY, topY: slab.ceilY + slab.slabH * 1.25 + 0.3 });
               // Under ledges: SMALL FISH ONLY (lobsters stay on open floor/wreck).
               // Resident only if the physical gap actually fits the fish.
               if (Math.random() < 0.55 && slab.lift >= 1.5) {
@@ -7544,14 +7544,14 @@
             const domeClearY = rc.y + domeHeight + 1.85;
 
             if (player.pos.y < domeClearY) {
-              if (player.pos.y >= rc.y + rc.height * 0.52) {
+              if (player.pos.y >= rc.y + rc.height * 0.35) {
                 const liftDiff = domeClearY - player.pos.y;
                 player.pos.y += liftDiff * Math.min(1, dt * 9.5);
                 if (player.vel.y < 0) player.vel.y *= Math.max(0, 1 - dt * 10);
               } else if (horizDist > 0.001) {
                 const nx = dx / horizDist;
                 const nz = dz / horizDist;
-                const pushOut = (minClearance - horizDist) * Math.min(1, dt * 18 + 0.35);
+                const pushOut = (minClearance - horizDist) * Math.min(1, dt * 8 + 0.18);
                 player.pos.x += nx * pushOut;
                 player.pos.z += nz * pushOut;
 
@@ -7578,9 +7578,23 @@
           const inD = Math.abs(lz) < oc.halfD + margin;
           if (!inW || !inD) continue;
           const ceil = oc.ceilY - margin;
+          const topY = oc.topY - margin;
+          const midY = (ceil + topY) * 0.5;
+          const topClear = topY + 1.85;
           const k = Math.min(1, dt * 12 + 0.3);
-          if (player.pos.y > ceil) {
-            // Above the underside: pressed down like a ceiling
+          if (player.pos.y >= topY) {
+            // At or above the slab top: free water. Only a gentle lift if the
+            // body would scrape the rock — the diver is bumped UP, never pulled down.
+            if (player.pos.y < topClear) {
+              player.pos.y += (topClear - player.pos.y) * k;
+              if (player.vel.y < 0) player.vel.y *= Math.max(0, 1 - dt * 10);
+            }
+          } else if (player.pos.y > midY) {
+            // Inside the slab body, nearer its top: pop up over the ledge lip
+            player.pos.y += (topClear - player.pos.y) * k;
+            if (player.vel.y < 0) player.vel.y *= Math.max(0, 1 - dt * 10);
+          } else if (player.pos.y > ceil) {
+            // Only just under the slab, still inside its lower half: press down
             player.pos.y += (ceil - player.pos.y) * k;
             if (player.vel.y > 0) player.vel.y = 0;
           } else {
