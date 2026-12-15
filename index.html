@@ -421,46 +421,6 @@
       body.is-touch #btn-toggle-touch,
       body.is-touch #hud-root .h-6,
       body.is-touch #hud-anchor-hint { display: none; }
-      /* Bottom-right control legend: semi-transparent keycaps, desktop only */
-      #ctrl-legend {
-        position: fixed; right: 0.7rem; bottom: 0.7rem; z-index: 11;
-        display: none; flex-direction: column; align-items: flex-end; gap: 3px;
-        margin: 0; padding: 0; border: none; background: transparent;
-        opacity: 0.48; transition: opacity 0.2s ease;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-      }
-      @media (min-width: 768px) { #ctrl-legend { display: flex !important; } }
-      #ctrl-legend:hover { opacity: 0.92; }
-      #ctrl-legend .kl-row {
-        display: flex; align-items: center; gap: 5px;
-        font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em;
-        color: rgba(226, 232, 240, 0.85); line-height: 1;
-      }
-      #ctrl-legend .kl-key {
-        display: inline-block; padding: 2.5px 5px; border-radius: 4px;
-        background: rgba(2, 8, 14, 0.5);
-        border: 1px solid rgba(148, 163, 184, 0.4);
-        color: rgba(203, 213, 225, 0.9);
-        font-size: 8.5px; font-weight: 800; line-height: 1;
-        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
-        min-width: 14px; text-align: center;
-      }
-      #ctrl-legend .kl-act { font-size: 8.5px; font-weight: 600; color: rgba(148, 163, 184, 0.75); }
-      #ctrl-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
-      #rock-hint {
-        position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
-        z-index: 40; display: none; pointer-events: none;
-        padding: 5px 14px; border-radius: 9999px;
-        background: rgba(2, 10, 18, 0.82);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
-        font-family: 'Barlow Condensed', sans-serif;
-        font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
-        color: #7dd3fc; white-space: nowrap;
-      }
-      #rock-hint.show { display: block; }
-      #rock-hint.let-go { color: #fcd34d; border-color: rgba(252, 211, 77, 0.5); }
-      body.is-touch #rock-hint { display: none !important; }
       body.is-touch .dive-panel.text-right { min-width: 0; }
       body.is-touch #hud-anchor-state { font-size: 9px; line-height: 1.1; }
       body.is-touch #hud-teeth-count { font-size: 0.9rem; }
@@ -500,6 +460,51 @@
       body.is-touch #hud-toast, body.is-touch #hud-alarm-banner { font-size: 10px; padding: 0.15rem 0.5rem; }
       body.is-touch #gas-switch-popup { font-size: 10px; padding: 0.25rem 0.7rem; }
     }
+
+    /* Bottom-right control legend: semi-transparent keycaps, desktop only */
+    #ctrl-legend {
+      position: fixed; right: 0.7rem; bottom: 0.7rem; z-index: 11;
+      display: none; flex-direction: column; align-items: flex-end; gap: 3px;
+      margin: 0; padding: 0; border: none; background: transparent;
+      opacity: 0.42; transition: opacity 0.2s ease;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+    @media (min-width: 768px) { #ctrl-legend { display: flex !important; } }
+    #ctrl-legend:hover { opacity: 0.85; }
+    #ctrl-legend .kl-row {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em;
+      color: rgba(226, 232, 240, 0.85); line-height: 1;
+    }
+    #ctrl-legend .kl-key {
+      display: inline-block; padding: 2.5px 5px; border-radius: 4px;
+      background: rgba(2, 8, 14, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: rgba(203, 213, 225, 0.85);
+      font-size: 8.5px; font-weight: 800; line-height: 1;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+      min-width: 14px; text-align: center;
+    }
+    #ctrl-legend .kl-act { font-size: 8.5px; font-weight: 600; color: rgba(148, 163, 184, 0.7); }
+    #ctrl-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
+    body.is-touch #ctrl-legend { display: none !important; }
+
+    /* Top-center rock grab/let-go hint pill */
+    #rock-hint {
+      position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+      z-index: 40; display: none; pointer-events: none;
+      padding: 5px 14px; border-radius: 9999px;
+      background: rgba(2, 10, 18, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
+      color: #7dd3fc; white-space: nowrap;
+    }
+    #rock-hint.show { display: block; }
+    #rock-hint.let-go { color: #fcd34d; border-color: rgba(252, 211, 77, 0.5); }
+    body.is-touch #rock-hint { display: none !important; }
+
     /* Compact the briefing on short landscape phones: tighter panel, smaller text */
     @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
       body.is-touch #briefing-screen .dive-panel { padding: 0.6rem; font-size: 90%; }
