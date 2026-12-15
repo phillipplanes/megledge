@@ -2800,9 +2800,9 @@
 
       // Bury-mounds must look like the sea floor they sit on: reuse the exact
       // height-band + riverbed-gravel palette the floor mesh is vertex-painted with.
-      function tintSandMoundToFloor(toothMesh, x, z) {
-        const mound = toothMesh.userData.sandMound;
-        if (!mound || !mound.material) return;
+      // What color is the seabed here? Silt puffs copy it so the cloud you
+      // blow off a find matches the ground it came from.
+      function floorColorAt(x, z) {
         const h = getSeabedY(x, z) + game.bottomDepth;
         let c;
         if (h > 3.0)      c = new THREE.Color(0x525d6b);   // exposed ledge stone
@@ -2811,7 +2811,13 @@
         else               c = new THREE.Color(0x88795d);  // sand trough
         const riverbedMix = riverbedMixAt(x, z);
         if (riverbedMix > 0) c.lerp(new THREE.Color(0x7c7156), riverbedMix * 0.7);
-        mound.material.color.copy(c);
+        return c;
+      }
+
+      function tintSandMoundToFloor(toothMesh, x, z) {
+        const mound = toothMesh.userData.sandMound;
+        if (!mound || !mound.material) return;
+        mound.material.color.copy(floorColorAt(x, z));
       }
 
       function createMegalodonTooth(sizeInches, isBroken = false, colorHex = 0x39424e) {
@@ -4951,16 +4957,25 @@
         }
       }
 
-      function spawnSandSiltPlume(origin) {
+      function spawnSandSiltPlume(origin, holdT = 0) {
         // Tight puff, not a dust storm: few small motes that rise briefly,
-        // then get carried off by the current.
+        // then hang and get carried by the current. Each puff is tinted the
+        // color of the seabed it was blown off, so blowing ledge rubble
+        // throws a grey cloud and blowing sand a tan one.
+        const groundC = floorColorAt(origin.x, origin.z);
+        // Long holds mobilize more silt: the cloud lingers longer and can
+        // drift back over the spot, depending on the current.
+        const holdBoost = Math.min(2.4, holdT * 0.45);
         const siltGeo = new THREE.SphereGeometry(0.2, 6, 6);
-        const siltMat = new THREE.MeshBasicMaterial({ color: 0xa89878, transparent: true, opacity: 0.3, depthWrite: false });
         for (let i = 0; i < 4; i++) {
+          const c = groundC.clone();
+          c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.06);   // grain-to-grain variation
+          c.multiplyScalar(0.92);                             // wet sediment reads darker
+          const siltMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.34, depthWrite: false });
           const p = new THREE.Mesh(siltGeo, siltMat);
           p.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.15 + Math.random() * 0.35, (Math.random() - 0.5) * 0.9));
           p.userData = {
-            life: 1.1 + Math.random() * 0.7,
+            life: 1.1 + Math.random() * 0.7 + holdBoost,
             vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 1.4)
           };
           worldGroup.add(p);
@@ -7005,8 +7020,9 @@
           const blowLead = dpvMode === -1 ? 3.0 : 1.2;
           const blowTarget = player.pos.clone().addScaledVector(forward, blowLead);
           const seabedAtTarget = getRenderedFloorY(blowTarget.x, blowTarget.z);
+          game.blowHoldTime = (game.blowHoldTime || 0) + dt;
           if (Math.abs(blowTarget.y - seabedAtTarget) < 5.5) {
-            spawnSandSiltPlume(new THREE.Vector3(blowTarget.x, seabedAtTarget + 0.25, blowTarget.z));
+            spawnSandSiltPlume(new THREE.Vector3(blowTarget.x, seabedAtTarget + 0.25, blowTarget.z), game.blowHoldTime);
             const clearRate = dpvMode === -1 ? 0.72 : 0.09;
 
             for (const t of teethObjects) {
@@ -7048,6 +7064,8 @@
               triggerBlowAttraction(new THREE.Vector3(blowTarget.x, seabedAtTarget + 3.5, blowTarget.z));
             }
           }
+        } else {
+          game.blowHoldTime = 0;   // blow released — next puff starts its hang time fresh
         }
 
         const prevY = player.pos.y;
