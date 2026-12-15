@@ -1008,22 +1008,6 @@
         </div>
       </div>
 
-      <!-- NDL / Turn Pressure / MOD: dive-computer stat tiles -->
-      <div class="grid grid-cols-3 gap-1.5 mb-3">
-        <div class="brief-tile">
-          <span class="tile-label">Est. Bottom NDL</span>
-          <span class="tile-value text-emerald-300"><span id="brief-ndl">22</span><span class="tile-unit text-emerald-400/80"> min</span></span>
-        </div>
-        <div class="brief-tile">
-          <span class="tile-label">Turn Pressure (Rock Bottom)</span>
-          <span class="tile-value text-amber-300"><span id="brief-turn">--</span><span class="tile-unit text-amber-400/80"> PSI</span></span>
-        </div>
-        <div class="brief-tile">
-          <span class="tile-label">Gas MOD</span>
-          <span id="brief-mod-status" class="tile-value text-emerald-300 font-mono-tech">187 ft (SAFE)</span>
-        </div>
-      </div>
-
       <!-- Gear Selection Grid -->
       <div class="flex items-center gap-2 mb-1.5 mt-1">
         <span class="w-1.5 h-4 rounded bg-slate-400"></span>
@@ -1057,6 +1041,10 @@
                 <span>AL 80</span><span>HP 100</span><span>HP 120</span>
               </div>
               <div id="tank-blurb" class="text-[11px] text-slate-400 mt-1">Ideal ledge tank — stays negative when empty (less lead).</div>
+              <div class="brief-tile mt-2">
+                <span class="tile-label">Turn Pressure (Rock Bottom)</span>
+                <span class="tile-value text-amber-300"><span id="brief-turn">--</span><span class="tile-unit text-amber-400/80"> PSI</span></span>
+              </div>
             </div>
           </div>
         </div>
@@ -1075,6 +1063,16 @@
                 <span>AIR</span><span>EAN28</span><span>EAN32</span><span>EAN36</span>
               </div>
               <div id="mix-blurb" class="text-[11px] text-slate-400 mt-1">Popular ledge mix — long bottom time inside its MOD.</div>
+              <div class="grid grid-cols-2 gap-1.5 mt-2">
+                <div class="brief-tile">
+                  <span class="tile-label">Est. Bottom NDL</span>
+                  <span class="tile-value text-emerald-300"><span id="brief-ndl">22</span><span class="tile-unit text-emerald-400/80"> min</span></span>
+                </div>
+                <div class="brief-tile">
+                  <span class="tile-label">Gas MOD</span>
+                  <span id="brief-mod-status" class="tile-value text-emerald-300 font-mono-tech">187 ft (SAFE)</span>
+                </div>
+              </div>
             </div>
           </div>
 
