@@ -4945,12 +4945,9 @@
         // (Was spawning 12 + shard finds AGAIN on top of them — 24 actual vs 18 shown.)
         const mainTeeth = 12;
         game.teethTotal = mainTeeth + hiddenShardTeeth;
-        // Decide exposed vs buried up front so buried finds can be placed right
-        // beside an exposed tooth (blowing around the exposed one clears both).
-        const plainFlags = [];
-        for (let i = 0; i < mainTeeth; i++) plainFlags.push(Math.random() < 0.75);
-        if (!plainFlags.some((p) => p)) plainFlags[0] = true;
-        const exposedSpots = [];
+        // All main finds are surface finds now (lightly dusted at most).
+        // Buried companions spawn after the loop: half the surface finds get
+        // one or more fully buried teeth within 1.5 ft.
         for (let i = 0; i < mainTeeth; i++) {
           let tx, tz;
           // Teeth work across the shelf with the storms: 75% of finds sit
@@ -4962,19 +4959,9 @@
           const ringA = Math.random() * Math.PI * 2;
           tx = anchorPos.x + Math.cos(ringA) * ringR;
           tz = anchorPos.z + Math.sin(ringA) * ringR;
-          // ~75% of finds lie at least half exposed — beside an outcrop/rock,
+          // Every main find lies at least ~2/3 exposed, beside an outcrop/rock
           // where current and feeding fish sweep the sand clear.
-          let plainSight = plainFlags[i];
-          if (!plainSight && exposedSpots.length === 0) plainSight = true;   // no exposed spot to hug yet
-          if (!plainSight) {
-            // Buried find huddles 2.2-4 ft from an exposed tooth, inside the
-            // 4.5 ft blow radius, so fanning the visible one uncovers it.
-            const sp = exposedSpots[Math.floor(Math.random() * exposedSpots.length)];
-            const na = Math.random() * Math.PI * 2;
-            const nd = 2.2 + Math.random() * 1.8;
-            tx = sp.x + Math.cos(na) * nd;
-            tz = sp.z + Math.sin(na) * nd;
-          }
+          const plainSight = true;
           if (plainSight) {
             // 80% of the exposed finds cluster tight against outcrop rubble
             // inside the ring; the rest lie on open sand between outcrops.
@@ -5003,7 +4990,6 @@
             tx = anchorPos.x + (tx - anchorPos.x) * kRing;
             tz = anchorPos.z + (tz - anchorPos.z) * kRing;
           }
-          if (plainSight) exposedSpots.push({ x: tx, z: tz });
           const ty = getRenderedFloorY(tx, tz);
           const floorNorm = getRenderedFloorNormal(tx, tz);
 
@@ -5019,7 +5005,7 @@
           sizeInches = Math.round(sizeInches * 10) / 10;
 
           const isBroken = fossilSp ? (fossilSp.kind === 'tooth' && Math.random() < 0.30) : (Math.random() < 0.30);
-          const buriedPct = plainSight ? Math.random() * 0.35 : 0.62 + Math.random() * 0.38;   // 75% at least half exposed, 25% buried beside them
+          const buriedPct = Math.random() * 0.35;   // light dusting only, all grabbable
 
           const cr = Math.random();
           let toothColorHex, toothColorName;
@@ -5081,6 +5067,71 @@
           worldGroup.add(toothMesh);
           teethObjects.push(toothMesh);
         }
+
+        // Buried satellites: half of the surface finds get one (or sometimes
+        // two) fully buried teeth within 1.5 ft, so fanning the sand around a
+        // find you just picked up always pays off.
+        let buriedSats = 0;
+        for (const ex of teethObjects) {
+          if (ex.userData.collected || ex.userData.buriedPct > 0.35) continue;
+          if (Math.random() >= 0.5) continue;
+          const nSats = Math.random() < 0.25 ? 2 : 1;    // "one or more"
+          for (let si = 0; si < nSats; si++) {
+            const satAng = Math.random() * Math.PI * 2;
+            const satDist = 0.35 + Math.random() * 1.15;   // ≤ 1.5 ft from the find
+            let bx = ex.position.x + Math.cos(satAng) * satDist;
+            let bz = ex.position.z + Math.sin(satAng) * satDist;
+            const bclr0 = toothSpotClearOfSolids(bx, bz, 0.8);
+            bx = bclr0.x; bz = bclr0.z;
+            const by = getRenderedFloorY(bx, bz);
+            let sizeInches = Math.round(rollToothInches() * 10) / 10;
+            const isBroken = Math.random() < 0.30;
+            const cr = Math.random();
+            let toothColorHex, toothColorName;
+            if (cr < 0.50)      { toothColorHex = 0x0d1014; toothColorName = 'Black'; }
+            else if (cr < 0.80) { toothColorHex = 0x39424e; toothColorName = 'Slate'; }
+            else                { toothColorHex = 0x6b5f4a; toothColorName = 'Tan'; }
+            const toothMesh = createMegalodonTooth(sizeInches, isBroken, toothColorHex);
+            toothMesh.position.set(bx, by + 0.02, bz);
+            toothMesh.quaternion.setFromUnitVectors(upVec, getRenderedFloorNormal(bx, bz));
+            tintSandMoundToFloor(toothMesh, bx, bz);
+            if (toothMesh.userData.toothModel) {
+              toothMesh.userData.toothModel.rotation.set(
+                Math.PI * 0.42 + (Math.random() - 0.5) * 0.25,
+                Math.random() * Math.PI * 2,
+                (Math.random() - 0.5) * 0.45
+              );
+            }
+            const buriedPct = 0.62 + Math.random() * 0.38;   // fully buried
+            if (toothMesh.userData.sandMound) {
+              toothMesh.userData.sandMound.visible = true;
+              toothMesh.userData.sandMound.scale.setScalar(0.55 + buriedPct * 0.75);
+              toothMesh.userData.sandMound.material.color.multiplyScalar(0.82);
+            }
+            toothMesh.visible = true;
+            if (toothMesh.userData.toothModel) toothMesh.userData.toothModel.visible = false;   // hidden until blown free
+            // Cue: a dark enamel tip pokes through the sand next to the find.
+            const bScale = sizeInches * 0.1;
+            const tipMat = new THREE.MeshStandardMaterial({ color: 0x23282e, roughness: 0.28, metalness: 0.3 });
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.075 * bScale + 0.03, 0.22 * bScale + 0.08, 5), tipMat);
+            const ta = Math.random() * Math.PI * 2;
+            const td = (0.35 + Math.random() * 0.5) * bScale;
+            tip.position.set(Math.cos(ta) * td, 0.1, Math.sin(ta) * td);
+            tip.rotation.set(0.9 + (Math.random() - 0.5) * 0.3, ta, (Math.random() - 0.5) * 0.5);
+            toothMesh.add(tip);
+            toothMesh.userData.exposedTip = tip;
+            toothMesh.userData.id = 'sat-' + buriedSats;
+            toothMesh.userData.sizeInches = sizeInches;
+            toothMesh.userData.isBroken = isBroken;
+            toothMesh.userData.colorName = toothColorName;
+            toothMesh.userData.buriedPct = buriedPct;
+            toothMesh.userData.collected = false;
+            worldGroup.add(toothMesh);
+            teethObjects.push(toothMesh);
+            buriedSats++;
+          }
+        }
+        game.teethTotal += buriedSats;
 
         /* Marine snow: one GPU point cloud — thousands of motes cost almost
            nothing (points rasterize on the GPU; only the CPU drift loop scales
