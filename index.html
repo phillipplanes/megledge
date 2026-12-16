@@ -2487,7 +2487,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v165 · d53d952',
+        buildTag: 'v166 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -4672,14 +4672,14 @@
           const wreckBox = new THREE.Box3().setFromObject(wreckGroup);
           const wRotY = wreckGroup.rotation.y;
           let floorTop = -Infinity;
-          for (let wfx = -1; wfx <= 1; wfx++) {
-            for (let wfz = -1; wfz <= 1; wfz++) {
-              const wpx = wx + Math.sin(wRotY) * (wfz * 14) + Math.cos(wRotY) * (wfx * 5);
-              const wpz = wz + Math.cos(wRotY) * (wfz * 14) - Math.sin(wRotY) * (wfx * 5);
+          for (let wfx = -2; wfx <= 2; wfx++) {
+            for (let wfz = -2; wfz <= 2; wfz++) {
+              const wpx = wx + Math.sin(wRotY) * (wfz * 8) + Math.cos(wRotY) * (wfx * 3.2);
+              const wpz = wz + Math.cos(wRotY) * (wfz * 8) - Math.sin(wRotY) * (wfx * 3.2);
               floorTop = Math.max(floorTop, getRenderedFloorY(wpx, wpz));
             }
           }
-          wreckGroup.position.y += floorTop - 1.2 - wreckBox.min.y;
+          wreckGroup.position.y += floorTop - 2.0 - wreckBox.min.y;
           wreckGroup.updateMatrixWorld(true);
 
           worldGroup.add(wreckGroup);
@@ -4718,7 +4718,8 @@
             const wlob = createSpinyLobster();
             const lw = (Math.random() - 0.5) * 5;
             const segZ = segOffsets[wl % segOffsets.length] + (Math.random() - 0.5) * 4;
-            wlob.position.set(wx + lw, wy + 3.78, wz + segZ);
+            const lobX = wx + lw * 2.6, lobZ = wz + segZ * 1.35;   // clear of the hull footprint
+            wlob.position.set(lobX, getRenderedFloorY(lobX, lobZ) + 0.14, lobZ);
             wlob.userData.onWreck = true;
             wlob.rotation.y = Math.random() * Math.PI * 2;
             worldGroup.add(wlob);
