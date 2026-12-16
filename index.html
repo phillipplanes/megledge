@@ -798,7 +798,7 @@
                 <span class="text-slate-500">END <span id="hud-end">0</span>'</span>
               </div>
               <div id="hud-pony-box" class="flex justify-between border-t border-slate-800 pt-0.5">
-                <span class="text-slate-400">PONY [P]</span>
+                <span id="hud-pony-label" class="text-slate-400">PONY [P]</span>
                 <strong id="hud-pony-psi" class="oled-cyan">3000</strong>
               </div>
               <div class="flex items-center justify-between gap-1 border-t border-slate-800 pt-0.5">
@@ -2487,7 +2487,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v166 · 374fcaf',
+        buildTag: 'v167 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -2498,6 +2498,7 @@
         psi: 3442,
         ponyPsi: 3000,
         usingPony: false,
+        ponyUsed: false,
         breathingO2: false,   // breathing from the 10-ft pure O2 deco line
         dpvBattery: 100,
         maxDepth: 0,
@@ -5993,6 +5994,7 @@
         game.psi = game.selectedTank.maxPsi;
         game.turnPsi = computeTurnPressure(game.bottomDepth, game.selectedTank);
         game.ponyPsi = 3000;
+        game.ponyUsed = false;
         game.dpvBattery = 100;
         game.dpvDeadNotified = false;
         game.dpvLcdLastPct = -1;
@@ -6270,6 +6272,9 @@
           if (game.ppo2Violated) score -= 20;
           if (!nearBoat) score -= 10;
           if (game.boardedAtLadder) score = Math.min(100, score + 5);
+          // Bailout deployed = gas plan blown. Small ding, and never a perfect
+          // grade: the pony saved the dive, but the margins were still exceeded.
+          if (game.ponyUsed) score = Math.min(score - 5, 92);
         }
 
         let grade = 'A+';
@@ -6279,6 +6284,7 @@
         else if (score >= 95) { grade = 'A+'; gradeSub = game.boardedAtLadder ? 'LADDER BONUS' : 'EXEMPLARY'; }
         else if (score >= 85) { grade = 'A'; gradeSub = 'SAFE DIVE'; }
         else if (score >= 75) { grade = 'B'; gradeSub = 'MINOR ERRORS'; gradeColor = 'oled-cyan'; }
+        if (!game.incidentCause && game.ponyUsed) gradeSub = 'GAS MARGINS EXCEEDED — BAILOUT USED';
         else if (score >= 60) { grade = 'C'; gradeSub = 'RISKY PROFILE'; gradeColor = 'oled-amber'; }
         else { grade = 'D'; gradeSub = 'UNSAFE DIVE'; gradeColor = 'oled-red'; }
 
@@ -6339,6 +6345,7 @@
           { ok: reserveSafe, label: 'Minimum Reserve (≥ 500 PSI)', detail: `${Math.round(game.psi)} PSI` },
           { ok: !game.ppo2Violated, label: 'PPO2 Safe Window (≤ 1.60)', detail: !game.ppo2Violated ? 'SAFE' : 'TOXIC' },
           { ok: !game.turnBlown, label: 'Rock-Bottom Turn Pressure', detail: game.turnBlown ? 'BLOWN THROUGH' : `RESPECTED (${game.turnPsi} PSI)` },
+          { ok: !game.ponyUsed, label: 'Primary Gas Discipline', detail: game.ponyUsed ? `BAILOUT USED (${Math.round(game.ponyPsi)} PSI LEFT)` : 'NO BAILOUT NEEDED' },
           { ok: game.boardedAtLadder, label: 'Stern Ladder Boarding', detail: game.boardedAtLadder
               ? `+$${ladderBonus} BONUS`
               : (distFromBoat <= 45
@@ -7030,6 +7037,7 @@
           return;
         }
         game.usingPony = true;
+        game.ponyUsed = true;
         document.getElementById('hud-tank-label').textContent = 'PONY 20';
         showToast('SWITCHED TO PONY 20 BAILOUT REGULATOR!', 'cyan');
       }
@@ -8685,14 +8693,16 @@
           hudEls.nar.className = 'oled-green';
         }
 
-        const psiPct = (game.psi / game.selectedTank.maxPsi) * 100;
-        hudEls.psi.textContent = Math.round(game.psi);
+        const activePsi = game.usingPony ? game.ponyPsi : game.psi;
+        const activeMax = game.usingPony ? 3000 : game.selectedTank.maxPsi;
+        const psiPct = (activePsi / activeMax) * 100;
+        hudEls.psi.textContent = Math.round(activePsi);
         hudEls.atr.textContent = atrMinutes > 99 ? '99+' : atrMinutes;
         hudEls.psiBar.style.width = `${psiPct}%`;
-        if (game.psi <= 300) {
+        if (activePsi <= 300) {
           hudEls.psiBar.className = 'h-full bg-red-500 transition-all duration-150';
           hudEls.psi.className = 'font-mono-tech text-xl sm:text-2xl font-extrabold oled-red blink-fast';
-        } else if (game.psi <= 700) {
+        } else if (activePsi <= 700) {
           hudEls.psiBar.className = 'h-full bg-amber-400 transition-all duration-150';
           hudEls.psi.className = 'font-mono-tech text-xl sm:text-2xl font-extrabold oled-amber';
         } else {
@@ -8706,8 +8716,12 @@
         );
 
         if (game.hasPony) {
-          hudEls.ponyPsi.textContent = Math.round(game.ponyPsi);
-          hudEls.ponyPsi.className = game.usingPony ? 'oled-amber blink-fast' : 'oled-cyan';
+          // On the pony, the big readout shows the bailout gas, so this small
+          // row swaps to the abandoned main tank: both pressures stay visible.
+          const ponyLabelEl = document.getElementById('hud-pony-label');
+          ponyLabelEl.textContent = game.usingPony ? 'MAIN' : 'PONY [P]';
+          hudEls.ponyPsi.textContent = Math.round(game.usingPony ? game.psi : game.ponyPsi);
+          hudEls.ponyPsi.className = 'oled-cyan';
         }
 
         if (game.hasDpv) {
