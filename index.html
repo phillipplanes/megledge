@@ -2487,7 +2487,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v164 · 139f120',
+        buildTag: 'v165 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -4616,9 +4616,9 @@
           const isPartial = Math.random() < 0.5;
           const segOffsets = [];   // local Z offsets used for colliders + deck residents
           if (!isPartial) {
-            const hullShell = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.2, 26), rustMat);
+            const hullShell = new THREE.Mesh(jitterRockGeo(new THREE.BoxGeometry(8.5, 5.2, 26), 0.35, 11), rustMat);
             wreckGroup.add(hullShell);
-            const wheelhouse = new THREE.Mesh(new THREE.BoxGeometry(5.4, 4.2, 6.2), rustMat);
+            const wheelhouse = new THREE.Mesh(jitterRockGeo(new THREE.BoxGeometry(5.4, 4.2, 6.2), 0.3, 22), rustMat);
             wheelhouse.position.set(0, 4.2, -4.5);
             wreckGroup.add(wheelhouse);
             const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 13, 8), rustMat);
@@ -4628,23 +4628,23 @@
             segOffsets.push(-8, 0, 8);
           } else {
             // Bow section, then a torn-open gap, then the canted stern section
-            const bow = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.0, 9), rustMat);
+            const bow = new THREE.Mesh(jitterRockGeo(new THREE.BoxGeometry(8.5, 5.0, 9), 0.3, 33), rustMat);
             bow.position.set(0, 0.3, -8);
             bow.rotation.x = 0.1;
             wreckGroup.add(bow);
-            const stern = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4.2, 7.5), rustMat);
+            const stern = new THREE.Mesh(jitterRockGeo(new THREE.BoxGeometry(7.8, 4.2, 7.5), 0.3, 44), rustMat);
             stern.position.set(0.6, -0.2, 9.5);
             stern.rotation.set(-0.14, 0.1, 0.34);
             wreckGroup.add(stern);
             // Rusted ribs poking from the missing midship
             for (let rr = -2; rr <= 2; rr++) {
-              const rib = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2 + Math.random() * 1.2, 0.4), rustMat);
+              const rib = new THREE.Mesh(jitterRockGeo(new THREE.BoxGeometry(0.5, 2.2 + Math.random() * 1.2, 0.4), 0.06, 55), rustMat);
               rib.position.set((Math.random() - 0.5) * 3, -0.8, rr * 2.1 + 1);
               rib.rotation.z = (Math.random() - 0.5) * 0.5;
               wreckGroup.add(rib);
             }
             // Collapsed wheelhouse slab + fallen mast half-buried alongside
-            const deckSlab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.1, 6.4), rustMat);
+            const deckSlab = new THREE.Mesh(makeIrregularSlabGeo(5.2, 6.4, 1.1, 66), rustMat);
             deckSlab.position.set(-0.4, -1.3, -3.5);
             deckSlab.rotation.set(0.2, 0.3, 0.12);
             wreckGroup.add(deckSlab);
@@ -4654,7 +4654,7 @@
             wreckGroup.add(fallenMast);
             // Scattered hull plates sinking into the sand
             for (let pl = 0; pl < 4; pl++) {
-              const plate = new THREE.Mesh(new THREE.BoxGeometry(3 + Math.random() * 3, 0.35, 2 + Math.random() * 2.5), rustMat);
+              const plate = new THREE.Mesh(makeIrregularSlabGeo(3 + Math.random() * 3, 2 + Math.random() * 2.5, 0.35, 77), rustMat);
               const pa = Math.random() * Math.PI * 2;
               const pd = 9 + Math.random() * 7;
               plate.position.set(Math.cos(pa) * pd, -2.4 + Math.random() * 0.5, Math.sin(pa) * pd);
@@ -4679,7 +4679,7 @@
               floorTop = Math.max(floorTop, getRenderedFloorY(wpx, wpz));
             }
           }
-          wreckGroup.position.y += floorTop + 0.9 - wreckBox.min.y;
+          wreckGroup.position.y += floorTop - 1.2 - wreckBox.min.y;
           wreckGroup.updateMatrixWorld(true);
 
           worldGroup.add(wreckGroup);
@@ -4755,7 +4755,7 @@
         shardGeos.push(shChunk);
         const shPlate = new THREE.CylinderGeometry(0.2, 0.23, 0.05, 6);
         shardGeos.push(shPlate);
-        const shSlab = new THREE.BoxGeometry(0.34, 0.05, 0.26);
+        const shSlab = makeIrregularSlabGeo(0.42, 0.32, 0.05, 88);
         shardGeos.push(shSlab);
         const shDisc = new THREE.SphereGeometry(0.16, 7, 5);
         shDisc.scale(1.15, 0.35, 1.0);
