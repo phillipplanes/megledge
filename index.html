@@ -645,6 +645,11 @@
     </div>
   </div>
 
+  <!-- WebXR entry point (Meta Quest 3). Flat desktop/phone page stays the
+       default experience; this button only appears when the browser exposes
+       an immersive-vr session and a dive is running. -->
+  <button id="vr-enter-btn" class="hidden fixed top-2.5 right-2.5 z-50 pointer-events-auto px-3 py-1.5 rounded-lg bg-slate-950/90 border border-cyan-400/70 text-cyan-200 text-xs font-mono-tech tracking-wider shadow-lg hover:bg-cyan-950/90 hover:text-cyan-100 transition-colors">ENTER VR</button>
+
   <!-- ===================================================================== -->
   <!-- IN-GAME HUD (COMPACT SHEARWATER PERDIX OLED + BIOMETRICS)             -->
   <!-- ===================================================================== -->
@@ -2487,7 +2492,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v167 · 1a561e9',
+        buildTag: 'v168',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -7529,10 +7534,16 @@
         if (stickVec.y > 0.05)  inputDir.addScaledVector(forward, -stickVec.y);
         if (stickVec.x > 0.05)  inputDir.addScaledVector(right, stickVec.x);
         if (stickVec.x < -0.05) inputDir.addScaledVector(right, stickVec.x);
+        // WebXR thumbstick swim (analog, same fin-effort weighting as above)
+        if (VR.active) {
+          if (Math.abs(VR.moveX) > 0.05) inputDir.addScaledVector(right, VR.moveX);
+          if (Math.abs(VR.moveY) > 0.05) inputDir.addScaledVector(forward, -VR.moveY);
+        }
 
         const ascPreset = ASCENT_PRESETS[game.ascPresetIdx];
         if (player.keys['Space']) inputDir.y += 1.0 * ascPreset.climbMult;
         if (player.keys['KeyC'] || player.keys['ControlLeft'] || player.keys['ControlRight']) inputDir.y -= 1.0;
+        if (VR.active && Math.abs(VR.vertY) > 0.05) inputDir.y += -VR.vertY * ascPreset.climbMult;
 
         const isMoving = inputDir.lengthSq() > 0.001;
         const wantsDpvFwd = (player.keys['ShiftLeft'] || player.keys['ShiftRight']) && !game.holdingLine && !game.holdingRock;
@@ -8033,6 +8044,10 @@
         const swayAmp = (0.014 + (game.exertion / 100) * 0.03) * player.bobAmt;
         const swayFreq = 0.5 + (game.exertion / 100) * 0.45;
         player.camY += (player.pos.y - player.camY) * Math.min(1, dt * 14);
+        if (VR.active) {
+          // In VR the headset owns the camera pose; the rig tracks the body.
+          xrRig.position.set(player.pos.x, player.camY, player.pos.z);
+        } else {
         camera.position.set(
           player.pos.x,
           player.camY + Math.sin(game.realTimeSec * swayFreq) * swayAmp,
@@ -8046,6 +8061,7 @@
         // slow head tilt, capped at ~0.6° so the horizon stays flat.
         const narcRoll = narcosis > 0.5 ? (narcosis - 0.5) * 0.02 : 0;
         camera.rotation.z = Math.sin(game.realTimeSec * 0.9) * narcRoll;
+        }
 
         const targetFov = (IS_TOUCH_DEVICE ? 60 : 72) + (dpvMode === 1 ? 7 : 0);
         if (Math.abs(camera.fov - targetFov) > 0.03) {
@@ -8950,12 +8966,281 @@
 
       // =========================================================================
       // =========================================================================
+      // =========================================================================
+      // WEBXR (Meta Quest 3) — STAGE 1
+      // ENTER VR + thumbstick swim + trigger collect + wrist-mounted gauge.
+      // The flat page remains the default experience; every dive/gas/deco/scoring
+      // rule is reused as-is. In-world objects only — DOM overlays are invisible
+      // inside the headset.
+      // =========================================================================
+      const VR = {
+        active: false,
+        session: null,
+        inputs: { left: null, right: null },
+        moveX: 0, moveY: 0,   // left stick: swim (x strafe, y fwd/back)
+        vertY: 0,              // right stick y: ascend(+)/descend(-)
+        snapYaw: 0,            // accumulated snap-turn offset applied to the rig
+        snapCooldown: 0,
+        gaugeTimer: 0,
+        vignetteTarget: 0
+      };
+      const vrEnterBtn = document.getElementById('vr-enter-btn');
+      let vrXrSupported = false;
+      if (navigator.xr && navigator.xr.isSessionSupported) {
+        navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
+          vrXrSupported = ok;
+        }).catch(() => { /* WebXR unavailable */ });
+      }
+      function vrUpdateEnterButton() {
+        if (!vrEnterBtn) return;
+        const show = vrXrSupported && (game.phase === 'playing' || VR.active);
+        vrEnterBtn.classList.toggle('hidden', !show);
+        vrEnterBtn.textContent = VR.active ? 'EXIT VR' : 'ENTER VR';
+      }
+      if (vrEnterBtn) vrEnterBtn.addEventListener('click', () => {
+        if (VR.active) { if (VR.session) VR.session.end(); }
+        else vrEnter();
+      });
+
+      // Body rig: the headset pose is expressed inside this group, so the
+      // game's depth/buoyancy math (player.pos) keeps driving the body.
+      const xrRig = new THREE.Group();
+      const vrTmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const vrTmpVec = new THREE.Vector3();
+
+      // Comfort vignette: fades in while swimming so peripheral motion is masked.
+      const vrVignette = (() => {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 46, 128, 128, 128);
+        g.addColorStop(0.0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.55, 'rgba(0,0,0,0)');
+        g.addColorStop(1.0, 'rgba(0,0,0,1)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.7, 1.7),
+          new THREE.MeshBasicMaterial({
+            map: new THREE.CanvasTexture(c),
+            transparent: true,
+            opacity: 0,
+            depthTest: false,
+            depthWrite: false
+          })
+        );
+        mesh.renderOrder = 999;
+        mesh.visible = false;
+        return mesh;
+      })();
+
+      // Wrist console: canvas texture showing the readouts that matter.
+      const vrGaugeCanvas = document.createElement('canvas');
+      vrGaugeCanvas.width = 512; vrGaugeCanvas.height = 320;
+      const vrGaugeCtx = vrGaugeCanvas.getContext('2d');
+      const vrGaugeTex = new THREE.CanvasTexture(vrGaugeCanvas);
+      const vrGaugeGroup = new THREE.Group();
+      const vrGaugeBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.155, 0.014, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x14181e, roughness: 0.55, metalness: 0.4 })
+      );
+      const vrGaugeScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.145, 0.091),
+        new THREE.MeshBasicMaterial({ map: vrGaugeTex })
+      );
+      vrGaugeScreen.position.y = 0.0075;
+      vrGaugeGroup.add(vrGaugeBezel);
+      vrGaugeGroup.add(vrGaugeScreen);
+      vrGaugeGroup.visible = false;
+
+      function drawVrGauge() {
+        const c = vrGaugeCtx;
+        const depth = Math.max(0, -player.pos.y);
+        const activePsi = game.usingPony ? game.ponyPsi : game.psi;
+        const ead = computeEAD(depth, game.selectedMix.fO2);
+        const ndlAtDepth = getNDLForEAD(ead);
+        const remainingNdl = depth <= 22 ? 99 : Math.max(0, Math.round((1.0 - game.nitrogenLoad) * ndlAtDepth));
+        const ndlBad = game.nitrogenLoad >= 1.0;
+        const ndlCol = ndlBad ? '#ff453a' : (remainingNdl <= 5 ? '#ffb340' : '#30d158');
+        const gasLow = activePsi <= game.turnPsi;
+        const stopTxt = game.safetyStopDone ? 'STOP DONE' :
+          (game.safetyStopActive ? `STOP ${formatTime(game.safetyStopRemaining)}` :
+          (game.safetyStopArmed ? "STOP 3:00 @ 15'" : 'NO STOP ARMED'));
+        c.fillStyle = '#04080c';
+        c.fillRect(0, 0, 512, 320);
+        c.strokeStyle = '#1c3242';
+        c.lineWidth = 3;
+        c.strokeRect(6, 6, 500, 308);
+        c.textAlign = 'left';
+        c.textBaseline = 'alphabetic';
+        c.fillStyle = '#38bdf8'; c.font = 'bold 24px monospace';
+        c.fillText('DEPTH FT', 24, 52); c.fillText('NDL MIN', 272, 52);
+        c.fillStyle = '#e8f6ff'; c.font = 'bold 62px monospace';
+        c.fillText(depth.toFixed(1), 24, 118);
+        c.fillStyle = ndlCol; c.fillText(ndlBad ? 'DECO' : String(remainingNdl), 272, 118);
+        c.fillStyle = '#38bdf8'; c.font = 'bold 24px monospace';
+        c.fillText('PSI', 24, 172);
+        c.fillStyle = gasLow ? '#ff453a' : '#e8f6ff'; c.font = 'bold 46px monospace';
+        c.fillText(String(Math.round(activePsi)), 24, 224);
+        c.fillStyle = game.usingPony ? '#ffb340' : '#64748b'; c.font = 'bold 20px monospace';
+        c.fillText(game.usingPony ? 'BAILING OUT' : (game.hasPony ? `PONY ${Math.round(game.ponyPsi)}` : 'NO PONY'), 24, 254);
+        c.fillStyle = '#38bdf8'; c.fillText('TIME', 272, 172);
+        c.fillStyle = '#e8f6ff'; c.font = 'bold 46px monospace';
+        c.fillText(formatTime(game.diveTimeSec), 272, 224);
+        c.fillStyle = game.safetyStopActive ? '#ffb340' : '#94a3b8'; c.font = 'bold 21px monospace';
+        c.fillText(stopTxt, 272, 254);
+        c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 20px monospace';
+        c.fillText(game.targetedTooth ? 'TRIGGER: COLLECT' : 'L-STICK SWIM · R-STICK ASC/SNAP', 24, 294);
+        vrGaugeTex.needsUpdate = true;
+      }
+
+      // Controller spaces (r128): events give us the XRInputSource per hand.
+      const vrGrips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
+      vrGrips.forEach((grip) => {
+        grip.addEventListener('connected', (e) => {
+          if (!e.data || !e.data.handedness) return;
+          if (e.data.handedness === 'left') {
+            VR.inputs.left = e.data;
+            // wrist console rides the left forearm
+            grip.add(vrGaugeGroup);
+            vrGaugeGroup.position.set(0, 0.02, 0.07);
+            vrGaugeGroup.rotation.set(-0.9, 0, Math.PI / 2);
+            vrGaugeGroup.visible = VR.active;
+          } else if (e.data.handedness === 'right') {
+            VR.inputs.right = e.data;
+          }
+        });
+        grip.addEventListener('disconnected', () => {
+          if (grip.children.indexOf(vrGaugeGroup) !== -1) grip.remove(vrGaugeGroup);
+          vrGaugeGroup.visible = false;
+        });
+      });
+      const vrControllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
+      vrControllers.forEach((ctrl) => {
+        ctrl.addEventListener('selectstart', () => {
+          if (!VR.active || game.phase !== 'playing') return;
+          if (game.targetedTooth || game.targetedLobster) tryCollectTargetedTooth();
+        });
+      });
+
+      function vrFrame(dt) {
+        // Poll thumbsticks from the stored input sources
+        VR.moveX = 0; VR.moveY = 0; VR.vertY = 0;
+        let snapX = 0;
+        const lp = VR.inputs.left && VR.inputs.left.gamepad;
+        const rp = VR.inputs.right && VR.inputs.right.gamepad;
+        if (lp && lp.axes.length >= 2) {
+          VR.moveX = Math.abs(lp.axes[0]) > 0.12 ? lp.axes[0] : 0;
+          VR.moveY = Math.abs(lp.axes[1]) > 0.12 ? lp.axes[1] : 0;
+        }
+        if (rp && rp.axes.length >= 2) {
+          VR.vertY = Math.abs(rp.axes[1]) > 0.35 ? rp.axes[1] : 0;
+          snapX = Math.abs(rp.axes[0]) > 0.65 ? rp.axes[0] : 0;
+        }
+        // Snap turns: 30° steps, edge-triggered, both comfort defaults.
+        VR.snapCooldown = Math.max(0, VR.snapCooldown - dt);
+        if (snapX !== 0 && VR.snapCooldown <= 0) {
+          VR.snapYaw -= Math.sign(snapX) * Math.PI / 6;
+          VR.snapCooldown = 0.3;
+        }
+        xrRig.rotation.y = VR.snapYaw;
+        // Head orientation steers the swim direction (body yaw/pitch follow it)
+        vrTmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+        player.yaw = VR.snapYaw + vrTmpEuler.y;
+        player.pitch = Math.max(-1.45, Math.min(1.45, vrTmpEuler.x));
+        // Comfort vignette tied to locomotion magnitude
+        const mag = Math.min(1, Math.hypot(VR.moveX, VR.moveY) + Math.abs(VR.vertY) * 0.5);
+        VR.vignetteTarget = mag;
+        const vo = vrVignette.material.opacity;
+        vrVignette.material.opacity = vo + (Math.min(0.85, VR.vignetteTarget) - vo) * Math.min(1, dt * 8);
+        if (vrVignette.material.opacity > 0.01) {
+          camera.getWorldPosition(vrTmpVec);
+          vrVignette.position.copy(vrTmpVec);
+          vrVignette.quaternion.copy(camera.getWorldQuaternion(vrVignette.quaternion));
+          vrVignette.translateZ(-0.4);
+          vrVignette.visible = true;
+        } else {
+          vrVignette.visible = false;
+        }
+        // Wrist gauge at 5 Hz — cheap on the mobile GPU
+        VR.gaugeTimer -= dt;
+        if (VR.gaugeTimer <= 0 && vrGaugeGroup.visible) {
+          VR.gaugeTimer = 0.2;
+          drawVrGauge();
+        }
+        vrUpdateEnterButton();
+      }
+
+      function vrOnSessionEnd() {
+        VR.active = false;
+        VR.session = null;
+        VR.inputs.left = null;
+        VR.inputs.right = null;
+        VR.moveX = 0; VR.moveY = 0; VR.vertY = 0;
+        VR.snapYaw = 0;
+        xrRig.rotation.y = 0;
+        vrVignette.visible = false;
+        vrVignette.material.opacity = 0;
+        vrGaugeGroup.visible = false;
+        if (camera.parent === xrRig) {
+          xrRig.remove(camera);
+          scene.add(camera);
+        }
+        camera.position.set(player.pos.x, player.camY, player.pos.z);
+        scene.remove(xrRig);
+        scene.remove(vrVignette);
+        // Flat mode: restore the desktop/phone pixel ratio
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_TOUCH_DEVICE ? 1.5 : 2));
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(player.pitch, player.yaw, 0);
+        camera.updateProjectionMatrix();
+        renderer.setAnimationLoop(animate);
+        vrUpdateEnterButton();
+      }
+
+      function vrEnter() {
+        if (VR.active || game.phase !== 'playing') return;
+        navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] })
+          .then((session) => {
+            renderer.xr.enabled = true;
+            renderer.xr.setReferenceSpaceType('local');
+            if (renderer.xr.setFoveation) renderer.xr.setFoveation(1.0);
+            // Quest stereo on a mobile GPU: full-res desktop ratio is wasteful
+            renderer.setPixelRatio(1);
+            VR.session = session;
+            VR.active = true;
+            session.addEventListener('end', vrOnSessionEnd);
+            scene.add(xrRig);
+            scene.add(vrVignette);
+            vrVignette.visible = false;
+            camera.position.set(0, 0, 0);
+            camera.rotation.set(0, 0, 0);
+            xrRig.add(camera);
+            const p = renderer.xr.setSession(session);
+            const onStart = () => {
+              renderer.setAnimationLoop(animate);
+              vrGaugeGroup.visible = true;
+              showToast('VR DIVE MODE — LEFT STICK SWIMS, RIGHT STICK ASCENDS & SNAP-TURNS, TRIGGER COLLECTS', 'cyan');
+            };
+            if (p && p.then) p.then(onStart).catch(() => {}); else onStart();
+            vrUpdateEnterButton();
+          })
+          .catch(() => {
+            showToast('COULD NOT START THE VR SESSION', 'amber');
+          });
+      }
+
       let lastTime = performance.now();
 
       function animate(now) {
-        requestAnimationFrame(animate);
+        if (!renderer.xr || !renderer.xr.isPresenting) requestAnimationFrame(animate);
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
+        if (VR.active) {
+          vrFrame(dt);
+          if (game.phase !== 'playing' && VR.session) VR.session.end();
+        }
+        vrUpdateEnterButton();
 
         if (waterSurfaceMesh) {
           const t = now * 0.0011;
