@@ -9282,9 +9282,11 @@
         };
         const lT = vrPressedIdx(lgp);
         const rT = vrPressedIdx(rgp);
-        c.fillStyle = '#64748b'; c.font = 'bold 16px monospace';
-        c.fillText('L ' + (VR.inputs.left ? 'Y' : 'N') + ' ' + lA + lT, 24, 288);
-        c.fillText('R ' + (VR.inputs.right ? 'Y' : 'N') + ' ' + rA + rT, 24, 310);
+        c.fillStyle = '#64748b'; c.font = 'bold 15px monospace';
+        c.fillText('FPS ' + (vrFpsVal || '--') + ' · L ' + (VR.inputs.left ? 'Y' : 'N') + ' ' + lA + lT, 24, 282);
+        c.fillText('R ' + (VR.inputs.right ? 'Y' : 'N') + ' ' + rA + rT, 24, 300);
+        c.fillStyle = vrErrCount ? '#ff453a' : '#64748b';
+        c.fillText(vrErrCount ? 'ERR ' + vrErrCount + ': ' + vrErrMsg : 'NO LOOP ERRORS', 24, 318);
         vrGaugeTex.needsUpdate = true;
       }
 
@@ -9557,6 +9559,9 @@
             renderer.xr.enabled = true;
             renderer.xr.setReferenceSpaceType('local');
             if (renderer.xr.setFoveation) renderer.xr.setFoveation(1.0);
+            // Quest 3 GPU headroom: render the XR framebuffer at 80% res.
+            // Barely visible on this scene, meaningful frame-time win.
+            if (renderer.xr.setFramebufferScaleFactor) renderer.xr.setFramebufferScaleFactor(0.8);
             // Quest stereo on a mobile GPU: full-res desktop ratio is wasteful
             renderer.setPixelRatio(1);
             VR.session = session;
@@ -9598,12 +9603,29 @@
 
       let lastTime = performance.now();
 
+      // Fault tolerance: ONE thrown error inside a WebXR render loop kills the
+      // session silently (black screen, no recovery). Every frame below runs in
+      // try/catch and the loop is always re-scheduled, so the headset keeps
+      // rendering and the wrist gauge surfaces the error instead.
+      let vrFpsAcc = 0, vrFpsN = 0, vrFpsVal = 0;
+      let vrErrCount = 0, vrErrMsg = '';
+      function vrTrap(e) {
+        vrErrCount++;
+        vrErrMsg = String((e && e.message) || e).slice(0, 90);
+        try { console.error(e); } catch (_) {}
+        try { showToast('SIM ERROR (recovered): ' + vrErrMsg, 'red'); } catch (_) {}
+      }
+      window.addEventListener('error', (e) => { vrTrap(e.error || (e && e.message) || 'unknown'); });
       function animate(now) {
         if (!renderer.xr || !renderer.xr.isPresenting) requestAnimationFrame(animate);
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        const rawDt = Math.max(0.0001, (now - lastTime) / 1000);
         lastTime = now;
+        const dt = Math.min(0.05, rawDt);
+        vrFpsAcc += rawDt; vrFpsN++;
+        if (vrFpsAcc >= 0.5) { vrFpsVal = Math.round(vrFpsN / vrFpsAcc); vrFpsAcc = 0; vrFpsN = 0; }
+        try {
         if (VR.active) {
-          vrFrame(dt);
+          try { vrFrame(dt); } catch (e) { vrTrap(e); }
           if (game.phase !== 'playing' && VR.session) VR.session.end();
         }
         vrUpdateEnterButton();
@@ -9645,6 +9667,7 @@
         }
 
         renderer.render(scene, camera);
+        } catch (e) { vrTrap(e); }
       }
 
       window.addEventListener('resize', () => {
