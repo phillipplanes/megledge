@@ -7534,7 +7534,7 @@
         const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
         // VR: level body-heading vector (rig yaw only, no head pitch/yaw).
         // The scooter thrusts along this so looking around never steers it.
-        vrDpvFwd.set(0, 0, -1).applyEuler(vrDpvEuler.set(0, VR.turnYaw, 0, 'YXZ'));
+        vrDpvFwd.set(0, 0, -1).applyEuler(vrDpvEuler.set(0, VR.turnYaw + VR.dpvYaw, 0, 'YXZ'));
 
         const inputDir = new THREE.Vector3();
         // Fins drive you forward; backing up is a scull or reverse frog-kick
@@ -7568,13 +7568,13 @@
           if (wantsDpvRev) {
             dpvMode = -1;
             game.dpvBattery = Math.max(0, game.dpvBattery - dt * 2.1);
-            dpvGroup.rotation.y = Math.PI; // Flip DPV around to blow sand forward!
+            if (!VR.active) dpvGroup.rotation.y = Math.PI; // Flip DPV around to blow sand forward!
           } else if (wantsDpvFwd) {
             dpvMode = 1;
             game.dpvBattery = Math.max(0, game.dpvBattery - dt * 1.45);
-            dpvGroup.rotation.y = 0;
+            if (!VR.active) dpvGroup.rotation.y = 0;
           } else {
-            dpvGroup.rotation.y = 0;
+            if (!VR.active) dpvGroup.rotation.y = 0;
           }
         }
         if (game.hasDpv && game.dpvBattery <= 0 && !game.dpvDeadNotified) {
@@ -9003,6 +9003,9 @@
         turnYaw: 0,            // smooth-turn heading applied to the rig (radians)
         turning: false,        // right stick off-center (drives comfort vignette)
         gripHeld: false,       // right grip held: right stick becomes throttle
+        gripEvt: false,        // squeezestart/end event path (runtime fallback)
+        selEvt: false,         // selectstart event path (runtime fallback)
+        dpvYaw: 0,             // scooter heading (rig-relative), stick-steered
         gaugeTimer: 0,
         vignetteTarget: 0
       };
@@ -9129,7 +9132,76 @@
       vrGaugeScreen.position.y = 0.0075;
       vrGaugeGroup.add(vrGaugeBezel);
       vrGaugeGroup.add(vrGaugeScreen);
+      // Watch straps: slim bands along the forearm axis (grip ±Z) so the
+      // console reads as a wristwatch lying flat on the wrist, never a card
+      // stabbing through the arm.
+      [0.13, -0.13].forEach((z) => {
+        const strap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.115, 0.01, 0.17),
+          new THREE.MeshStandardMaterial({ color: 0x1c222b, roughness: 0.7, metalness: 0.2 })
+        );
+        strap.position.set(0, -0.004, z);
+        vrGaugeGroup.add(strap);
+      });
       vrGaugeGroup.visible = false;
+
+      // Right-wrist cheat sheet: static canvas listing the VR controls.
+      const vrSheetCanvas = document.createElement('canvas');
+      vrSheetCanvas.width = 512; vrSheetCanvas.height = 384;
+      const vrSheetCtx = vrSheetCanvas.getContext('2d');
+      const vrSheetTex = new THREE.CanvasTexture(vrSheetCanvas);
+      const vrSheetGroup = new THREE.Group();
+      const vrSheetBezel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.155, 0.014, 0.118),
+        new THREE.MeshStandardMaterial({ color: 0x14181e, roughness: 0.55, metalness: 0.4 })
+      );
+      const vrSheetScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.145, 0.109),
+        new THREE.MeshBasicMaterial({ map: vrSheetTex })
+      );
+      vrSheetScreen.position.y = 0.0075;
+      vrSheetGroup.add(vrSheetBezel);
+      vrSheetGroup.add(vrSheetScreen);
+      [0.13, -0.13].forEach((z) => {
+        const strap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.115, 0.01, 0.17),
+          new THREE.MeshStandardMaterial({ color: 0x1c222b, roughness: 0.7, metalness: 0.2 })
+        );
+        strap.position.set(0, -0.004, z);
+        vrSheetGroup.add(strap);
+      });
+      vrSheetGroup.visible = false;
+      function drawVrSheet() {
+        const c = vrSheetCtx;
+        c.fillStyle = '#04080c'; c.fillRect(0, 0, 512, 384);
+        c.strokeStyle = '#1c3242'; c.lineWidth = 3; c.strokeRect(6, 6, 500, 372);
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        c.fillStyle = '#38bdf8'; c.font = 'bold 26px monospace';
+        c.fillText('MEG LEDGE · VR CONTROLS', 24, 44);
+        c.font = 'bold 20px monospace';
+        const rows = [
+          ['L-STICK', 'SWIM'],
+          ['R-STICK X', 'TURN (SMOOTH)'],
+          ['R-STICK Y', 'ASCEND / DESCEND'],
+          ['R-GRIP + R-STICK UP', 'SCOOTER FWD'],
+          ['R-GRIP + R-STICK DOWN', 'SAND-BLOW'],
+          ['R-TRIGGER / A BTN', 'COLLECT']
+        ];
+        rows.forEach((r, i) => {
+          c.fillStyle = '#94a3b8'; c.fillText(r[0], 24, 84 + i * 46);
+          c.fillStyle = '#e8f6ff'; c.fillText(r[1], 296, 84 + i * 46);
+        });
+        vrSheetTex.needsUpdate = true;
+      }
+      // Watch orientation helper: lie the panel flat on the back of the
+      // wrist, screen facing up toward the eyes. Forearm runs along grip Z,
+      // so straps follow the arm and the face never intersects it.
+      function vrAttachWatch(g, grip) {
+        grip.add(g);
+        g.position.set(0, 0.045, 0.02);
+        g.rotation.set(-Math.PI / 2, 0, 0);
+        g.visible = true;
+      }
 
       function drawVrGauge() {
         const c = vrGaugeCtx;
@@ -9174,8 +9246,13 @@
         const rgp = VR.inputs.right && VR.inputs.right.gamepad;
         const lA = lgp && lgp.axes ? lgp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
         const rA = rgp && rgp.axes ? rgp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
-        const lT = lgp && lgp.buttons && lgp.buttons[0] && lgp.buttons[0].pressed ? ' T' : '';
-        const rT = rgp && rgp.buttons && rgp.buttons[0] && rgp.buttons[0].pressed ? ' T' : '';
+        const vrPressedIdx = (gp) => {
+          const out = [];
+          if (gp && gp.buttons) for (let i = 0; i < gp.buttons.length; i++) if (gp.buttons[i].pressed) out.push(i);
+          return out.length ? ' B[' + out.join('') + ']' : '';
+        };
+        const lT = vrPressedIdx(lgp);
+        const rT = vrPressedIdx(rgp);
         c.fillStyle = '#64748b'; c.font = 'bold 16px monospace';
         c.fillText('L ' + (VR.inputs.left ? 'Y' : 'N') + ' ' + lA + lT, 24, 288);
         c.fillText('R ' + (VR.inputs.right ? 'Y' : 'N') + ' ' + rA + rT, 24, 310);
@@ -9192,18 +9269,20 @@
           if (!e.data || !e.data.handedness) return;
           if (e.data.handedness === 'left') {
             VR.inputs.left = e.data;
-            // wrist console rides the left forearm
-            grip.add(vrGaugeGroup);
-            vrGaugeGroup.position.set(0, 0.02, 0.07);
-            vrGaugeGroup.rotation.set(-0.9, 0, Math.PI / 2);
-            vrGaugeGroup.visible = VR.active;
+            // dive computer lies flat on the left wrist, watch-style
+            vrAttachWatch(vrGaugeGroup, grip);
           } else if (e.data.handedness === 'right') {
             VR.inputs.right = e.data;
+            // cheat sheet rides the right wrist
+            drawVrSheet();
+            vrAttachWatch(vrSheetGroup, grip);
           }
         });
         grip.addEventListener('disconnected', () => {
           if (grip.children.indexOf(vrGaugeGroup) !== -1) grip.remove(vrGaugeGroup);
+          if (grip.children.indexOf(vrSheetGroup) !== -1) grip.remove(vrSheetGroup);
           vrGaugeGroup.visible = false;
+          vrSheetGroup.visible = false;
         });
       });
       // Grips and rays must live in the scene graph or nothing attached to
@@ -9230,8 +9309,15 @@
         ring.position.y = 0.05;
         grip.add(ring);
       });
-      // Collect is edge-detected from the polled RIGHT trigger in vrFrame —
-      // keeping it in one place means no double-collect from selectstart.
+      // Belt and braces: some runtimes deliver select/squeeze EVENTS but keep
+      // gamepad button state stale (or the reverse). vrFrame polls buttons
+      // directly; these listeners only set flags that the poll consumes, so
+      // both paths work and neither can double-fire a collect.
+      vrControllers.forEach((ctrl) => {
+        ctrl.addEventListener('selectstart', () => { VR.selEvt = true; });
+        ctrl.addEventListener('squeezestart', () => { VR.gripEvt = true; });
+        ctrl.addEventListener('squeezeend', () => { VR.gripEvt = false; });
+      });
       // Thumbstick reading that tolerates runtimes reporting the stick on
       // axes 2/3 instead of the xr-standard 0/1.
       function vrReadStick(gp) {
@@ -9263,7 +9349,8 @@
         // Right grip (button 1) held: right stick becomes the scooter/blower
         // throttle — up = DPV forward cruise, down = reverse sand-blow.
         // The sim's own ShiftLeft / KeyR rules are reused untouched.
-        VR.gripHeld = !!(rb && rb.buttons && rb.buttons[1] && rb.buttons[1].pressed);
+        VR.gripHeld = VR.gripEvt ||
+          !!(rb && rb.buttons && rb.buttons[1] && rb.buttons[1].pressed);
         if (VR.gripHeld) {
           player.keys['ShiftLeft'] = rs.y < -0.4;
           player.keys['KeyR'] = rs.y > 0.4;
@@ -9272,9 +9359,27 @@
           player.keys['KeyR'] = false;
           if (Math.abs(rs.y) > 0.35) VR.vertY = rs.y;
         }
-        // Collect: RIGHT TRIGGER only (button 0). Edge-detected poll — no
-        // dependence on selectstart firing on this runtime.
-        const rTrig = !!(rb && rb.buttons && rb.buttons[0] && rb.buttons[0].pressed);
+        // Scooter steering: while riding, the LEFT stick points where the
+        // DPV goes (relative to the body). Head look stays independent, and
+        // a centered stick holds heading like a real scooter tracking straight.
+        const lMag = Math.hypot(VR.moveX, VR.moveY);
+        if (VR.gripHeld && player.keys['ShiftLeft'] && lMag > 0.3) {
+          const target = Math.atan2(VR.moveX, -VR.moveY);
+          let d = target - VR.dpvYaw;
+          while (d > Math.PI) d -= 2 * Math.PI;
+          while (d < -Math.PI) d += 2 * Math.PI;
+          const maxStep = 2.8 * dt;
+          VR.dpvYaw += Math.max(-maxStep, Math.min(maxStep, d));
+        }
+        // The scooter MODEL always faces its travel heading (blow flips it).
+        dpvGroup.rotation.y = VR.dpvYaw + (player.keys['KeyR'] ? Math.PI : 0);
+        // Collect: right trigger (button 0) or A button (button 3), polled
+        // with edge detection; the selectstart flag is consumed here too.
+        const evtTrig = VR.selEvt;
+        VR.selEvt = false;
+        const rTrig = evtTrig ||
+          !!(rb && rb.buttons && ((rb.buttons[0] && rb.buttons[0].pressed) ||
+                                   (rb.buttons[3] && rb.buttons[3].pressed)));
         if (rTrig && !VR.trigPressed && game.phase === 'playing' &&
             (game.targetedTooth || game.targetedLobster)) {
           tryCollectTargetedTooth();
@@ -9284,10 +9389,12 @@
         // hang it off the grip matching the left hand's input-source index.
         if (!vrGaugeGroup.parent && VR.session && VR.session.inputSources && VR.inputs.left) {
           const li = VR.session.inputSources.indexOf(VR.inputs.left);
-          const grip = vrGrips[li === 0 ? 0 : 1];
-          grip.add(vrGaugeGroup);
-          vrGaugeGroup.position.set(0, 0.02, 0.07);
-          vrGaugeGroup.rotation.set(-0.9, 0, Math.PI / 2);
+          vrAttachWatch(vrGaugeGroup, vrGrips[li === 0 ? 0 : 1]);
+        }
+        if (!vrSheetGroup.parent && VR.session && VR.session.inputSources && VR.inputs.right) {
+          const ri = VR.session.inputSources.indexOf(VR.inputs.right);
+          drawVrSheet();
+          vrAttachWatch(vrSheetGroup, vrGrips[ri === 0 ? 0 : 1]);
         }
         // Smooth turn: right stick X yaws at ~180 deg/s, analog and
         // vignette-masked for comfort.
@@ -9335,6 +9442,9 @@
         VR.turnYaw = 0;
         VR.turning = false;
         VR.gripHeld = false;
+        VR.gripEvt = false;
+        VR.selEvt = false;
+        VR.dpvYaw = 0;
         player.keys['ShiftLeft'] = false;
         player.keys['KeyR'] = false;
         xrRig.rotation.y = 0;
@@ -9342,6 +9452,7 @@
         vrVignette.visible = false;
         vrVignette.material.opacity = 0;
         vrGaugeGroup.visible = false;
+        vrSheetGroup.visible = false;
         if (camera.parent === xrRig) {
           xrRig.remove(camera);
           scene.add(camera);
@@ -9407,6 +9518,8 @@
             const onStart = () => {
               renderer.setAnimationLoop(animate);
               vrGaugeGroup.visible = true;
+              drawVrSheet();
+              vrSheetGroup.visible = true;
               showToast('VR DIVE MODE: L-STICK SWIMS · R-STICK TURNS & ASCENDS · HOLD R-GRIP + STICK: SCOOTER/BLOW · R-TRIGGER COLLECTS', 'cyan');
             };
             if (p && p.then) p.then(onStart).catch(() => {}); else onStart();
