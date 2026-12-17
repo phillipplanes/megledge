@@ -8135,14 +8135,14 @@
         if (game.lightMode === LIGHT_MODE_STROBE_IDX) {
           const flashOn = (game.realTimeSec * 10) % 2 < 1;
           diveLight.visible = flashOn;
-          diveLight.intensity = LIGHT_MODES[LIGHT_MODE_STROBE_IDX].intensity;
+          diveLight.intensity = LIGHT_MODES[LIGHT_MODE_STROBE_IDX].intensity * (VR.active ? 0.45 : 1);
           canLensMat.emissiveIntensity = flashOn ? 2.2 : 0.02;
         } else if (game.lightMode === LIGHT_MODE_OFF_IDX) {
           diveLight.visible = false;
           canLensMat.emissiveIntensity = 0.02;
         } else {
           diveLight.visible = true;
-          diveLight.intensity = LIGHT_MODES[game.lightMode].intensity;
+          diveLight.intensity = LIGHT_MODES[game.lightMode].intensity * (VR.active ? 0.45 : 1);
           canLensMat.emissiveIntensity = 0.5 + (LIGHT_MODES[game.lightMode].intensity / 4.6) * 1.3;
         }
         sunLight.intensity = Math.max(0.08, (effectiveVisFt / 75) * (1.25 - depthFraction * 0.85));
@@ -9109,6 +9109,14 @@
         }
       }
 
+      // Wrist-card tilt (radians, grip-space X). Tunable in-headset with
+      // LEFT GRIP + LEFT STICK LEFT/RIGHT; persisted so it survives reloads.
+      let vrCardRotX = -Math.PI / 2;
+      try {
+        const v = parseFloat(localStorage.getItem('megledge_vrCardRotX'));
+        if (isFinite(v)) vrCardRotX = v;
+      } catch (e) {}
+
       // Comfort vignette: fades in while swimming so peripheral motion is masked.
       const vrVignette = (() => {
         const c = document.createElement('canvas');
@@ -9224,7 +9232,7 @@
         // Z), slid ~15 cm toward the elbow so the face and straps clear the
         // controller hand model instead of slicing through it.
         g.position.set(0, 0.05, 0.15);
-        g.rotation.set(-Math.PI / 2, 0, 0);
+        g.rotation.set(vrCardRotX, 0, 0);
         g.visible = true;
       }
 
@@ -9247,8 +9255,8 @@
         c.lineWidth = 3;
         c.strokeRect(6, 6, 500, 340);
         if (VR.scaleShowT > 0) {
-          c.fillStyle = '#ffb340'; c.font = 'bold 18px monospace';
-          c.fillText('VR SCALE ' + VR_SCALE.toFixed(2) + ' FT/M · L-GRIP+L-STICK ADJUST', 24, 336);
+          c.fillStyle = '#ffb340'; c.font = 'bold 16px monospace';
+          c.fillText('SCALE ' + VR_SCALE.toFixed(2) + ' FT/M · CARD ' + Math.round(vrCardRotX * 180 / Math.PI) + 'DEG', 24, 336);
         }
         c.textAlign = 'left';
         c.textBaseline = 'alphabetic';
@@ -9270,23 +9278,22 @@
         c.fillText(stopTxt, 272, 254);
         c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 18px monospace';
         c.fillText(game.targetedTooth ? 'R-TRIGGER: COLLECT' : 'R-BEAM AIMS · HEAD STEERS · GRIP+R-STICK: SCOOTER', 24, 264);
-        // TEMP CONTROLLER DEBUG ROWS (drop at stage polish)
-        const lgp = VR.inputs.left && VR.inputs.left.gamepad;
-        const rgp = VR.inputs.right && VR.inputs.right.gamepad;
-        const lA = lgp && lgp.axes ? lgp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
-        const rA = rgp && rgp.axes ? rgp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
+        // TEMP CONTROLLER DEBUG ROWS (drop at stage polish): RAW per-source
+        // data so any runtime mapping quirk is visible in-headset.
         const vrPressedIdx = (gp) => {
           const out = [];
           if (gp && gp.buttons) for (let i = 0; i < gp.buttons.length; i++) if (gp.buttons[i].pressed) out.push(i);
           return out.length ? ' B[' + out.join('') + ']' : '';
         };
-        const lT = vrPressedIdx(lgp);
-        const rT = vrPressedIdx(rgp);
-        c.fillStyle = '#64748b'; c.font = 'bold 15px monospace';
-        c.fillText('FPS ' + (vrFpsVal || '--') + ' · L ' + (VR.inputs.left ? 'Y' : 'N') + ' ' + lA + lT, 24, 282);
-        c.fillText('R ' + (VR.inputs.right ? 'Y' : 'N') + ' ' + rA + rT, 24, 300);
-        c.fillStyle = vrErrCount ? '#ff453a' : '#64748b';
-        c.fillText(vrErrCount ? 'ERR ' + vrErrCount + ': ' + vrErrMsg : 'NO LOOP ERRORS', 24, 318);
+        const dbgSrcs = (VR.session && VR.session.inputSources) ? Array.from(VR.session.inputSources) : [];
+        c.fillStyle = '#64748b'; c.font = 'bold 14px monospace';
+        c.fillText('FPS ' + (vrFpsVal || '--') + ' · SRC ' + dbgSrcs.length + (vrErrCount ? ' · ERR ' + vrErrCount + ': ' + vrErrMsg : ''), 24, 282);
+        for (let i = 0; i < Math.min(2, dbgSrcs.length); i++) {
+          const gp = dbgSrcs[i].gamepad;
+          let t = 'S' + i + (dbgSrcs[i].handedness ? ' ' + dbgSrcs[i].handedness.slice(0, 1).toUpperCase() : ' ?') + ' ';
+          t += (gp && gp.axes) ? gp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GP';
+          c.fillText(t + vrPressedIdx(gp), 24, i === 0 ? 300 : 318);
+        }
         vrGaugeTex.needsUpdate = true;
       }
 
@@ -9416,6 +9423,25 @@
         if (!(VR.inputs.left && VR.inputs.left.gamepad) && rAx.length >= 4) {
           ls = { x: rAx[2] || 0, y: rAx[3] || 0 };
         }
+        // Activity-based fallback: if the designated right stick is neutral,
+        // scan EVERY source and EVERY axes pair for the strongest motion that
+        // is not the swim stick, and drive turn/asc-desc with it. This works
+        // no matter where the runtime parks the right stick.
+        if (Math.abs(rs.x) < 0.15 && Math.abs(rs.y) < 0.15 && VR.session && VR.session.inputSources) {
+          let best = null;
+          for (const src of VR.session.inputSources) {
+            const gp2 = src.gamepad;
+            if (!gp2 || !gp2.axes) continue;
+            for (let sl = 0; sl + 1 < gp2.axes.length; sl += 2) {
+              if (src === VR.inputs.left && sl === 0) continue;   // swim stick
+              const mag = Math.hypot(gp2.axes[sl] || 0, gp2.axes[sl + 1] || 0);
+              if (mag > 0.3 && (!best || mag > best.mag)) {
+                best = { x: gp2.axes[sl] || 0, y: gp2.axes[sl + 1] || 0, mag };
+              }
+            }
+          }
+          if (best) rs = { x: best.x, y: best.y };
+        }
         if (Math.abs(ls.x) > 0.12) VR.moveX = ls.x;
         if (Math.abs(ls.y) > 0.12) VR.moveY = ls.y;
         const lb = VR.inputs.left && VR.inputs.left.gamepad;
@@ -9457,19 +9483,35 @@
         // or down (world larger). Value shows on the gauge while adjusting.
         const lGripHeld = VR.lGripEvt ||
           !!(lb && lb.buttons && lb.buttons[1] && lb.buttons[1].pressed);
-        if (lGripHeld && Math.abs(ls.y) > 0.4) {
-          vrSetScale(VR_SCALE + (-ls.y) * dt * 1.5);
-          VR.scaleShowT = 1.5;
-          VR.moveX = 0; VR.moveY = 0;   // hold still while tuning
+        if (lGripHeld) {
+          if (Math.abs(ls.y) > 0.4) {
+            vrSetScale(VR_SCALE + (-ls.y) * dt * 1.5);
+            VR.scaleShowT = 1.5;
+          }
+          if (Math.abs(ls.x) > 0.2) {
+            vrCardRotX += ls.x * dt * 1.2;
+            VR.scaleShowT = 1.5;
+            try { localStorage.setItem('megledge_vrCardRotX', String(vrCardRotX)); } catch (e) {}
+          }
+          if (Math.abs(ls.x) > 0.2 || Math.abs(ls.y) > 0.4) {
+            VR.moveX = 0; VR.moveY = 0;   // hold still while tuning
+          }
         }
         VR.scaleShowT = Math.max(0, VR.scaleShowT - dt);
         // Collect: right trigger (button 0) or A button (button 3), polled
         // with edge detection; the selectstart flag is consumed here too.
         const evtTrig = VR.selEvt;
         VR.selEvt = false;
-        const rTrig = evtTrig ||
-          !!(rb && rb.buttons && ((rb.buttons[0] && rb.buttons[0].pressed) ||
-                                   (rb.buttons[3] && rb.buttons[3].pressed)));
+        const rTrig = evtTrig || (() => {
+          // Accept trigger / A from ANY hand: runtimes that expose only one
+          // gamepad still collect, and a left-trigger collect is harmless.
+          if (!VR.session || !VR.session.inputSources) return false;
+          for (const src of VR.session.inputSources) {
+            const b = src.gamepad && src.gamepad.buttons;
+            if (b && ((b[0] && b[0].pressed) || (b[3] && b[3].pressed))) return true;
+          }
+          return false;
+        })();
         if (rTrig && !VR.trigPressed && game.phase === 'playing' &&
             (game.targetedTooth || game.targetedLobster)) {
           tryCollectTargetedTooth();
@@ -9514,6 +9556,8 @@
         } else {
           vrVignette.visible = false;
         }
+        vrGaugeGroup.rotation.x = vrCardRotX;
+        vrSheetGroup.rotation.x = vrCardRotX;
         // Wrist gauge at 5 Hz — cheap on the mobile GPU
         VR.gaugeTimer -= dt;
         if (VR.gaugeTimer <= 0 && vrGaugeGroup.visible) {
