@@ -650,6 +650,17 @@
        an immersive-vr session and a dive is running. -->
   <button id="vr-enter-btn" class="hidden fixed top-2.5 right-2.5 z-50 pointer-events-auto px-3 py-1.5 rounded-lg bg-slate-950/90 border border-cyan-400/70 text-cyan-200 text-xs font-mono-tech tracking-wider shadow-lg hover:bg-cyan-950/90 hover:text-cyan-100 transition-colors">ENTER VR</button>
 
+  <!-- WebXR diagnostics panel: shown when ENTER VR is tapped but WebXR is unavailable -->
+  <div id="vr-diag-panel" class="hidden fixed top-14 right-2.5 z-50 max-w-xs bg-slate-950/95 border border-amber-400/60 rounded-xl p-3 text-[10px] font-mono-tech text-slate-300 shadow-2xl pointer-events-auto">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="text-amber-300 font-bold tracking-wider">WEBXR DIAGNOSTICS</span>
+      <button id="vr-diag-close" class="text-slate-500 hover:text-slate-200 px-1">✕</button>
+    </div>
+    <div id="vr-diag-body" class="space-y-0.5 break-all"></div>
+    <button id="vr-diag-recheck" class="mt-2 w-full px-2 py-1 rounded-lg bg-cyan-900/60 border border-cyan-400/60 text-cyan-200 text-[10px] font-bold tracking-wider hover:bg-cyan-800/70">RE-CHECK WEBXR</button>
+    <div class="mt-1.5 text-slate-500 leading-snug">If navigator.xr is MISSING, open this page directly in the META QUEST BROWSER app (type the URL in its address bar). Links opened inside other in-headset apps often use a WebView without WebXR.</div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- IN-GAME HUD (COMPACT SHEARWATER PERDIX OLED + BIOMETRICS)             -->
   <!-- ===================================================================== -->
@@ -9003,6 +9014,53 @@
         else vrEnter();
       });
 
+      // Diagnostics panel: tells us exactly why WebXR is unavailable on the
+      // device that's running the page (WebView without navigator.xr, insecure
+      // context, iframe without xr-spatial-tracking permission, etc).
+      function vrShowDiagnostics(reason) {
+        const panel = document.getElementById('vr-diag-panel');
+        const body = document.getElementById('vr-diag-body');
+        if (!panel || !body) { showToast(reason, 'amber'); return; }
+        let framed = false;
+        try { framed = window.top !== window.self; } catch (e) { framed = true; }
+        const rows = [
+          ['URL', location.href],
+          ['PROTOCOL', location.protocol],
+          ['SECURE CONTEXT', window.isSecureContext ? 'YES' : 'NO'],
+          ['FRAMED (IFRAME)', framed ? 'YES — needs allow="xr-spatial-tracking"' : 'NO'],
+          ['navigator.xr', navigator.xr ? 'PRESENT' : 'MISSING'],
+          ['BROWSER', (navigator.userAgent || '').slice(0, 110)]
+        ];
+        body.innerHTML = rows.map((r) =>
+          '<div><span class="text-cyan-400">' + r[0] + ':</span> ' + String(r[1]).replace(/</g, '&lt;') + '</div>'
+        ).join('');
+        if (navigator.xr && navigator.xr.isSessionSupported) {
+          navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
+            body.insertAdjacentHTML('beforeend', '<div><span class="text-cyan-400">immersive-vr:</span> ' + (ok ? 'SUPPORTED' : 'NOT SUPPORTED') + '</div>');
+            if (ok) { vrXrSupported = true; vrUpdateEnterButton(); }
+          }).catch((e) => {
+            body.insertAdjacentHTML('beforeend', '<div><span class="text-cyan-400">immersive-vr:</span> ERROR ' + (e && e.name ? e.name : '?') + '</div>');
+          });
+        }
+        panel.classList.remove('hidden');
+        showToast(reason, 'amber');
+      }
+      const vrDiagClose = document.getElementById('vr-diag-close');
+      if (vrDiagClose) vrDiagClose.addEventListener('click', () => {
+        const p = document.getElementById('vr-diag-panel');
+        if (p) p.classList.add('hidden');
+      });
+      const vrDiagRecheck = document.getElementById('vr-diag-recheck');
+      if (vrDiagRecheck) vrDiagRecheck.addEventListener('click', () => {
+        if (navigator.xr && navigator.xr.isSessionSupported) {
+          navigator.xr.isSessionSupported('immersive-vr').then((ok) => { vrXrSupported = ok; })
+            .catch(() => { vrXrSupported = false; });
+        } else {
+          vrXrSupported = false;
+        }
+        vrShowDiagnostics('RE-CHECKED — SEE DIAGNOSTICS PANEL');
+      });
+
       // Body rig: the headset pose is expressed inside this group, so the
       // game's depth/buoyancy math (player.pos) keeps driving the body.
       const xrRig = new THREE.Group();
@@ -9202,7 +9260,7 @@
       function vrEnter() {
         if (VR.active) { if (VR.session) VR.session.end(); return; }
         if (!vrXrSupported) {
-          showToast(`WEBXR UNAVAILABLE (${navigator.xr ? 'NO IMMERSIVE-VR SESSION OFFERED' : 'NO navigator.xr'}${window.isSecureContext ? '' : ' · NOT A SECURE CONTEXT'})`, 'amber');
+          vrShowDiagnostics(`WEBXR UNAVAILABLE (${navigator.xr ? 'NO IMMERSIVE-VR SESSION OFFERED' : 'NO navigator.xr'}${window.isSecureContext ? '' : ' · NOT A SECURE CONTEXT'})`);
           return;
         }
         if (game.phase !== 'playing') {
