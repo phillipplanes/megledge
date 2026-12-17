@@ -7532,9 +7532,9 @@
 
         const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
         const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
-        // VR: flat-plane forward (yaw only). Swim and scooter stay level
-        // with the horizon; pitch is the right stick's job now.
-        vrDpvFwd.set(0, 0, -1).applyEuler(vrDpvEuler.set(0, player.yaw, 0, 'YXZ'));
+        // VR swim + scooter follow the FULL look direction (pitch + yaw):
+        // the shared `forward` vector already folds in head tilt and the
+        // right stick's pitch, so left-stick forward goes wherever you look.
 
         const inputDir = new THREE.Vector3();
         // Fins drive you forward; backing up is a scull or reverse frog-kick
@@ -7551,8 +7551,9 @@
         // WebXR thumbstick swim (analog, same fin-effort weighting as above)
         if (VR.active) {
           if (Math.abs(VR.moveX) > 0.05) inputDir.addScaledVector(right, VR.moveX);
-          // Flat-plane swim: no pitch component, horizon stays level.
-          if (Math.abs(VR.moveY) > 0.05) inputDir.addScaledVector(vrDpvFwd, -VR.moveY);
+          // Look-relative swim: forward carries the diver's look pitch,
+          // so pushing forward while tilted down dives along the sightline.
+          if (Math.abs(VR.moveY) > 0.05) inputDir.addScaledVector(forward, -VR.moveY);
         }
 
         const ascPreset = ASCENT_PRESETS[game.ascPresetIdx];
@@ -7725,7 +7726,7 @@
           const swimAccel = dpvMode === 1 ? 24.0 : (isSprintKick ? 16.5 : 10.5);
 
           if (dpvMode === 1) {
-            player.vel.addScaledVector(VR.active ? vrDpvFwd : forward, swimAccel * dt);
+            player.vel.addScaledVector(forward, swimAccel * dt);
             if (isMoving) {
               const extraDir = inputDir.clone().normalize();
               if (extraDir.y > 0) extraDir.y *= ascPreset.climbMult;
@@ -9094,8 +9095,6 @@
       const xrRig = new THREE.Group();
       const vrTmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
       const vrTmpVec = new THREE.Vector3();
-      const vrDpvEuler = new THREE.Euler(0, 0, 0, 'YXZ');
-      const vrDpvFwd = new THREE.Vector3(0, 0, -1);   // VR flat-plane forward (yaw only)
       const vrRigEuler = new THREE.Euler(0, 0, 0, 'YXZ');
       // TEMP in-world raw-input panel: big floating readout so controller
       // data is readable in-headset while we chase this runtime's mapping.
