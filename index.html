@@ -9109,6 +9109,15 @@
       );
       vrDbgPanel.renderOrder = 998;
       vrDbgPanel.visible = false;
+      const vrDbgLast = [[], []];
+      // Button layouts differ by runtime: Quest 3's browser exposes 6 buttons
+      // ([0] trigger, [1] squeeze, [2] thumbrest touch, [3] thumbstick press,
+      // [4] A/X, [5] B/Y); classic xr-standard has 4-5 with [2] thumbstick,
+      // [3] A/X, [4] B/Y. Ask the gamepad how many buttons it has.
+      function vrBtnMap(gp) {
+        const n = gp && gp.buttons ? gp.buttons.length : 0;
+        return n >= 6 ? { a: 4, b: 5 } : { a: 3, b: 4 };
+      }
       const vrAimQ = new THREE.Quaternion();
       // WORLD SCALE: the sim's world units are FEET, but WebXR poses (IPD,
       // head height, hand motion) arrive in METERS. Rendering feet as meters
@@ -9483,11 +9492,12 @@
           player.keys['ShiftLeft'] = false;
           player.keys['KeyR'] = false;
         }
-        // BCD: LEFT controller upper button (B/Y, idx 4) = INFLATE, lower
-        // (A/X, idx 3) = VENT. Reuses the sim's own KeyQ/KeyZ rules as-is.
+        // BCD: LEFT controller B/Y = INFLATE, A/X = VENT, via the
+        // layout-aware button map. Reuses the sim's KeyQ/KeyZ rules as-is.
         const lbc = VR.inputs.left && VR.inputs.left.gamepad;
-        player.keys['KeyQ'] = !!(lbc && lbc.buttons && lbc.buttons[4] && lbc.buttons[4].pressed);
-        player.keys['KeyZ'] = !!(lbc && lbc.buttons && lbc.buttons[3] && lbc.buttons[3].pressed);
+        const lbm = vrBtnMap(lbc);
+        player.keys['KeyQ'] = !!(lbc && lbc.buttons && lbc.buttons[lbm.b] && lbc.buttons[lbm.b].pressed);
+        player.keys['KeyZ'] = !!(lbc && lbc.buttons && lbc.buttons[lbm.a] && lbc.buttons[lbm.a].pressed);
         // Head-steered scooter: thrust and fin kicks both follow where you
         // LOOK (player.yaw/pitch track the head). Model faces body-forward.
         dpvGroup.rotation.y = player.keys['KeyR'] ? Math.PI : 0;
@@ -9533,7 +9543,10 @@
             const b = src.gamepad && src.gamepad.buttons;
             if (!b) continue;
             if (b[0] && b[0].pressed) return true;                       // trigger
-            if (src !== VR.inputs.left && b[3] && b[3].pressed) return true;  // right A
+            if (src !== VR.inputs.left) {
+              const ai = vrBtnMap(src.gamepad).a;
+              if (b[ai] && b[ai].pressed) return true;                   // right A
+            }
           }
           return false;
         })();
@@ -9606,13 +9619,30 @@
           const dsrc = (VR.session && VR.session.inputSources) ? Array.from(VR.session.inputSources) : [];
           for (let i = 0; i < Math.min(2, dsrc.length); i++) {
             const gp = dsrc[i].gamepad;
-            let t = (dsrc[i].handedness || '?').slice(0, 1).toUpperCase() + ' ';
-            t += (gp && gp.axes) ? gp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
-            c.fillText(t, 20, yy); yy += 32;
+            const hd = (dsrc[i].handedness || '?').slice(0, 1).toUpperCase();
+            c.fillStyle = '#e8f6ff';
+            c.fillText(hd, 20, yy);
+            let xx = 20 + c.measureText(hd).width + 12;
+            if (gp && gp.axes) {
+              for (let ai = 0; ai < gp.axes.length; ai++) {
+                const v = gp.axes[ai] || 0;
+                const changed = Math.abs(v - (vrDbgLast[i][ai] || 0)) > 0.01;
+                vrDbgLast[i][ai] = v;
+                const t = ai + ':' + v.toFixed(2);
+                c.fillStyle = changed ? '#30d158' : '#7f8ea0';
+                c.fillText(t, xx, yy);
+                xx += c.measureText(t).width + 12;
+              }
+            } else {
+              c.fillStyle = '#ff453a';
+              c.fillText('NO GAMEPAD', xx, yy);
+            }
+            yy += 32;
             if (gp && gp.buttons) {
               const bs = [];
               for (let bi = 0; bi < gp.buttons.length; bi++) if (gp.buttons[bi].pressed) bs.push(bi);
-              c.fillText('BTN ' + (bs.length ? bs.join(' ') : '-'), 20, yy); yy += 32;
+              c.fillStyle = bs.length ? '#30d158' : '#7f8ea0';
+              c.fillText('BTN ' + (bs.length ? bs.join(' ') : '-') + ' N=' + gp.buttons.length, 20, yy); yy += 32;
             }
           }
           c.fillStyle = '#94a3b8'; c.font = 'bold 20px monospace';
