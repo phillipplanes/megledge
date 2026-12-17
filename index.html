@@ -8060,7 +8060,13 @@
         player.camY += (player.pos.y - player.camY) * Math.min(1, dt * 14);
         if (VR.active) {
           // In VR the headset owns the camera pose; the rig tracks the body.
-          xrRig.position.set(player.pos.x, player.camY, player.pos.z);
+          // Rig follows the body; the scaled headset pose offset is removed
+          // so the eyes sit at (pos.x, camY, pos.z) like flat mode.
+          xrRig.position.set(
+            player.pos.x - VR_SCALE * camera.position.x,
+            player.camY - VR_SCALE * camera.position.y,
+            player.pos.z - VR_SCALE * camera.position.z
+          );
         } else {
         camera.position.set(
           player.pos.x,
@@ -9073,6 +9079,12 @@
       const vrTmpVec = new THREE.Vector3();
       const vrDpvEuler = new THREE.Euler(0, 0, 0, 'YXZ');
       const vrDpvFwd = new THREE.Vector3(0, 0, -1);
+      // WORLD SCALE: the sim's world units are FEET, but WebXR poses (IPD,
+      // head height, hand motion) arrive in METERS. Rendering feet as meters
+      // makes the whole world read ~3.3x oversized. Scaling the rig by
+      // ft-per-meter puts every depth cue (stereo disparity, parallax, eye
+      // height) back on the foot scale the world was built for.
+      const VR_SCALE = 3.2808;
 
       // Comfort vignette: fades in while swimming so peripheral motion is masked.
       const vrVignette = (() => {
@@ -9196,8 +9208,11 @@
       });
       // Grips and rays must live in the scene graph or nothing attached to
       // them ever renders (r128 keeps their visibility off until connected).
-      vrGrips.forEach((g) => scene.add(g));
-      vrControllers.forEach((c) => scene.add(c));
+      // Grips/rays parent to the RIG (not the scene) so controller poses get
+      // the same ft-per-meter scaling as the world — hands stay real-sized
+      // and the wrist gauge keeps true physical dimensions.
+      vrGrips.forEach((g) => xrRig.add(g));
+      vrControllers.forEach((c) => xrRig.add(c));
       // Small visible hand models: you should see both controllers tracking
       // in-world. If you don't, poses aren't arriving at all.
       vrGrips.forEach((grip) => {
@@ -9323,6 +9338,7 @@
         player.keys['ShiftLeft'] = false;
         player.keys['KeyR'] = false;
         xrRig.rotation.y = 0;
+        xrRig.scale.setScalar(1);
         vrVignette.visible = false;
         vrVignette.material.opacity = 0;
         vrGaugeGroup.visible = false;
@@ -9334,6 +9350,7 @@
           xrRig.remove(dpvGroup);
           camera.add(dpvGroup);
           dpvGroup.position.set(0.54, -0.6, -1.04);
+          dpvGroup.scale.setScalar(0.85);
           dpvGroup.rotation.y = 0;
         }
         camera.position.set(player.pos.x, player.camY, player.pos.z);
@@ -9376,10 +9393,14 @@
             xrRig.add(camera);
             // Scooter rides the rig torso, not the headset: head motion must
             // not swing the DPV model around your view.
+            xrRig.scale.setScalar(VR_SCALE);
             if (dpvGroup.parent === camera) {
               camera.remove(dpvGroup);
               xrRig.add(dpvGroup);
-              dpvGroup.position.set(0.34, -0.48, -0.72);
+              // Divide by VR_SCALE so rig scaling cancels out: identical
+              // world size and placement to flat mode.
+              dpvGroup.position.set(0.34 / VR_SCALE, -0.48 / VR_SCALE, -0.72 / VR_SCALE);
+              dpvGroup.scale.setScalar(0.85 / VR_SCALE);
               dpvGroup.rotation.y = 0;
             }
             const p = renderer.xr.setSession(session);
