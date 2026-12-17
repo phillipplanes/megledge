@@ -9393,9 +9393,29 @@
             if (src.handedness === 'left') VR.inputs.left = src;
             else if (src.handedness === 'right') VR.inputs.right = src;
           }
+          // Some runtimes report handedness 'none' for a moment (or for good):
+          // claim any unassigned slot so both sticks come online immediately.
+          for (const src of VR.session.inputSources) {
+            if (src.handedness === 'none' && src.gamepad) {
+              if (!VR.inputs.left) VR.inputs.left = src;
+              else if (!VR.inputs.right) VR.inputs.right = src;
+            }
+          }
         }
-        const ls = vrReadStick(VR.inputs.left && VR.inputs.left.gamepad);
-        const rs = vrReadStick(VR.inputs.right && VR.inputs.right.gamepad);
+        let ls = vrReadStick(VR.inputs.left && VR.inputs.left.gamepad);
+        let rs = vrReadStick(VR.inputs.right && VR.inputs.right.gamepad);
+        // Robust stick mapping: if a hand's gamepad never appears, some Quest
+        // browser builds still expose that stick on the OTHER gamepad's upper
+        // axes (2/3). Fall back so TURN (right stick X) and ASC/DESC (right
+        // stick Y) keep working no matter which source the runtime exposes.
+        const lAx = (VR.inputs.left && VR.inputs.left.gamepad && VR.inputs.left.gamepad.axes) || [];
+        const rAx = (VR.inputs.right && VR.inputs.right.gamepad && VR.inputs.right.gamepad.axes) || [];
+        if (!(VR.inputs.right && VR.inputs.right.gamepad) && lAx.length >= 4) {
+          rs = { x: lAx[2] || 0, y: lAx[3] || 0 };
+        }
+        if (!(VR.inputs.left && VR.inputs.left.gamepad) && rAx.length >= 4) {
+          ls = { x: rAx[2] || 0, y: rAx[3] || 0 };
+        }
         if (Math.abs(ls.x) > 0.12) VR.moveX = ls.x;
         if (Math.abs(ls.y) > 0.12) VR.moveY = ls.y;
         const lb = VR.inputs.left && VR.inputs.left.gamepad;
