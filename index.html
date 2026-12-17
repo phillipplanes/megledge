@@ -9604,15 +9604,17 @@
         }
         // Right stick = LOOK: X yaws the world (~180 deg/s analog), Y pitches
         // it. Deflection sets the speed. Vertical travel is pitch + swim.
-        if (Math.abs(rs.x) > 0.15) {
+        // While the right GRIP is held the stick is the scooter throttle
+        // ONLY: look stays put, so riding never steers you off course.
+        if (!VR.gripHeld && Math.abs(rs.x) > 0.15) {
           VR.turnYaw -= rs.x * Math.PI * dt;
           VR.turning = true;
         }
-        if (Math.abs(rs.y) > 0.15) {
+        if (!VR.gripHeld && Math.abs(rs.y) > 0.15) {
           VR.turnPitch -= rs.y * 1.3 * dt;
           VR.turning = true;
         }
-        if (Math.abs(rs.x) <= 0.15 && Math.abs(rs.y) <= 0.15) VR.turning = false;
+        if (VR.gripHeld || (Math.abs(rs.x) <= 0.15 && Math.abs(rs.y) <= 0.15)) VR.turning = false;
         VR.turnPitch = Math.max(-1.3, Math.min(1.3, VR.turnPitch));
         xrRig.rotation.y = VR.turnYaw;
         xrRig.rotation.x = VR.turnPitch;
