@@ -9118,6 +9118,32 @@
         const n = gp && gp.buttons ? gp.buttons.length : 0;
         return n >= 6 ? { a: 4, b: 5 } : { a: 3, b: 4 };
       }
+      // Thumbstick-press button index per layout.
+      function vrThumbIdx(gp) {
+        const n = gp && gp.buttons ? gp.buttons.length : 0;
+        return n >= 6 ? 3 : 2;
+      }
+      // Stick-slot detection: this runtime has been observed parking the real
+      // thumbstick on axes 2/3 while 0/1 carry the thumbrest. Watch each
+      // source's pairs; the FIRST pair to move decisively is locked in as
+      // that controller's stick for the rest of the session.
+      const vrSlotCache = new Map();
+      function vrStickPair(src) {
+        const gp = src && src.gamepad;
+        if (!gp || !gp.axes || gp.axes.length < 2) return { x: 0, y: 0, slot: 0 };
+        const a = gp.axes;
+        const m01 = Math.hypot(a[0] || 0, a[1] || 0);
+        const m23 = a.length >= 4 ? Math.hypot(a[2] || 0, a[3] || 0) : 0;
+        let slot = vrSlotCache.get(src);
+        if (slot === undefined) {
+          if (m23 > 0.35 && m01 < 0.15) { slot = 2; vrSlotCache.set(src, slot); }
+          else if (m01 > 0.35 && m23 < 0.15) { slot = 0; vrSlotCache.set(src, slot); }
+          else slot = 0;
+        }
+        return slot === 2
+          ? { x: a[2] || 0, y: a[3] || 0, slot }
+          : { x: a[0] || 0, y: a[1] || 0, slot };
+      }
       const vrAimQ = new THREE.Quaternion();
       // WORLD SCALE: the sim's world units are FEET, but WebXR poses (IPD,
       // head height, hand motion) arrive in METERS. Rendering feet as meters
@@ -9229,7 +9255,7 @@
         c.font = 'bold 20px monospace';
         const rows = [
           ['L-STICK', 'SWIM'],
-          ['R-STICK X / Y', 'LOOK YAW / PITCH'],
+          ['R-STICK or CLICK+L-STICK', 'LOOK YAW / PITCH'],
           ['R-GRIP + R-STICK UP', 'SCOOTER FWD'],
           ['R-GRIP + R-STICK DOWN', 'SAND-BLOW'],
           ['R-TRIGGER / A BTN', 'COLLECT'],
@@ -9297,7 +9323,7 @@
         c.fillStyle = game.safetyStopActive ? '#ffb340' : '#94a3b8'; c.font = 'bold 21px monospace';
         c.fillText(stopTxt, 272, 254);
         c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 18px monospace';
-        c.fillText(game.targetedTooth ? 'R-TRIGGER: COLLECT' : 'L-STICK FLAT SWIM · R-STICK LOOKS · GRIP+R-STICK: SCOOTER', 24, 264);
+        c.fillText(game.targetedTooth ? 'R-TRIGGER: COLLECT' : 'L-STICK SWIM · R-STICK OR CLICK+L-STICK LOOKS', 24, 264);
         // TEMP CONTROLLER DEBUG ROWS (drop at stage polish): RAW per-source
         // data so any runtime mapping quirk is visible in-headset.
         const vrPressedIdx = (gp) => {
@@ -9443,26 +9469,29 @@
             }
           }
         }
-        // RAW stick pairs, NO upper-axes folding: on Quest the upper axes
-        // (2/3) of each gamepad are the thumbrest, not a second stick, and
-        // folding them in let swim EAT the right stick on some builds.
-        // Swim = LEFT source axes 0/1 ONLY.
-        // Look = RIGHT source axes 0/1; if that stays neutral, the strongest
-        // motion on any other pair wins (covers runtimes that park the right
-        // stick on axes 2/3 of a single gamepad).
-        let ls = (VR.inputs.left && VR.inputs.left.gamepad && VR.inputs.left.gamepad.axes)
-          ? { x: VR.inputs.left.gamepad.axes[0] || 0, y: VR.inputs.left.gamepad.axes[1] || 0 }
-          : { x: 0, y: 0 };
-        let rs = (VR.inputs.right && VR.inputs.right.gamepad && VR.inputs.right.gamepad.axes)
-          ? { x: VR.inputs.right.gamepad.axes[0] || 0, y: VR.inputs.right.gamepad.axes[1] || 0 }
-          : { x: 0, y: 0 };
-        if (Math.hypot(rs.x, rs.y) < 0.15 && VR.session && VR.session.inputSources) {
+        // Swim = LEFT source's detected stick pair (slot-locked, so a
+        // runtime that parks the stick on axes 2/3 works too).
+        const lpair = vrStickPair(VR.inputs.left);
+        let ls = { x: lpair.x, y: lpair.y };
+        // LOOK stick, three tiers:
+        //   1. RIGHT source's detected stick pair, if its gamepad exists.
+        //   2. HOLD LEFT THUMBSTICK-CLICK + left stick = look (this runtime
+        //      has never exposed the right gamepad; the click button works).
+        //   3. Strongest motion on any non-swim pair (future runtimes).
+        const lgp = VR.inputs.left && VR.inputs.left.gamepad;
+        const lClick = !!(lgp && lgp.buttons && lgp.buttons[vrThumbIdx(lgp)] && lgp.buttons[vrThumbIdx(lgp)].pressed);
+        let rs = VR.inputs.right ? { x: vrStickPair(VR.inputs.right).x, y: vrStickPair(VR.inputs.right).y } : { x: 0, y: 0 };
+        if (lClick) {
+          // Click held: the left stick becomes the LOOK stick; no swim.
+          rs = { x: ls.x, y: ls.y };
+          ls = { x: 0, y: 0 };
+        } else if (Math.hypot(rs.x, rs.y) < 0.15 && VR.session && VR.session.inputSources) {
           let best = null;
           for (const src of VR.session.inputSources) {
             const gp2 = src.gamepad;
             if (!gp2 || !gp2.axes) continue;
             for (let sl = 0; sl + 1 < gp2.axes.length; sl += 2) {
-              if (src === VR.inputs.left && sl === 0) continue;   // swim stick
+              if (src === VR.inputs.left && sl === lpair.slot) continue;  // swim stick
               const mag = Math.hypot(gp2.axes[sl] || 0, gp2.axes[sl + 1] || 0);
               if (mag > 0.3 && (!best || mag > best.mag)) {
                 best = { x: gp2.axes[sl] || 0, y: gp2.axes[sl + 1] || 0, mag };
@@ -9648,6 +9677,8 @@
           c.fillStyle = '#94a3b8'; c.font = 'bold 20px monospace';
           c.fillText('SWIM ' + ls.x.toFixed(2) + ',' + ls.y.toFixed(2) +
             '  LOOK ' + rs.x.toFixed(2) + ',' + rs.y.toFixed(2), 20, yy + 4);
+          c.fillText('SLOTS L' + lpair.slot + ' R' + (VR.inputs.right ? vrStickPair(VR.inputs.right).slot : '-') +
+            (lClick ? ' · CLICK-LOOK' : ''), 20, yy + 30);
           c.fillText('YAW ' + (VR.turnYaw * 57.3).toFixed(0) + 'DEG  PITCH ' + (VR.turnPitch * 57.3).toFixed(0) + 'DEG', 20, yy + 30);
           vrDbgTex.needsUpdate = true;
         }
@@ -9662,6 +9693,7 @@
 
       function vrOnSessionEnd() {
         if (vrWatchdogId) { clearInterval(vrWatchdogId); vrWatchdogId = 0; }
+        try { vrSlotCache.clear(); } catch (e) {}
         try { vrLogAdd('SESSION END: renders=' + vrRenderN); } catch (e) {}
         try { vrShowLog(); } catch (e) {}
         VR.active = false;
