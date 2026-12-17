@@ -9224,6 +9224,7 @@
           ['R-GRIP + R-STICK UP', 'SCOOTER FWD'],
           ['R-GRIP + R-STICK DOWN', 'SAND-BLOW'],
           ['R-TRIGGER / A BTN', 'COLLECT'],
+          ['L-BTN B / A', 'BCD INFLATE / VENT'],
           ['L-GRIP + L-STICK', 'WORLD SIZE'],
           ['R-BEAM', 'AIMS GRAB']
         ];
@@ -9482,6 +9483,11 @@
           player.keys['ShiftLeft'] = false;
           player.keys['KeyR'] = false;
         }
+        // BCD: LEFT controller upper button (B/Y, idx 4) = INFLATE, lower
+        // (A/X, idx 3) = VENT. Reuses the sim's own KeyQ/KeyZ rules as-is.
+        const lbc = VR.inputs.left && VR.inputs.left.gamepad;
+        player.keys['KeyQ'] = !!(lbc && lbc.buttons && lbc.buttons[4] && lbc.buttons[4].pressed);
+        player.keys['KeyZ'] = !!(lbc && lbc.buttons && lbc.buttons[3] && lbc.buttons[3].pressed);
         // Head-steered scooter: thrust and fin kicks both follow where you
         // LOOK (player.yaw/pitch track the head). Model faces body-forward.
         dpvGroup.rotation.y = player.keys['KeyR'] ? Math.PI : 0;
@@ -9525,7 +9531,9 @@
           if (!VR.session || !VR.session.inputSources) return false;
           for (const src of VR.session.inputSources) {
             const b = src.gamepad && src.gamepad.buttons;
-            if (b && ((b[0] && b[0].pressed) || (b[3] && b[3].pressed))) return true;
+            if (!b) continue;
+            if (b[0] && b[0].pressed) return true;                       // trigger
+            if (src !== VR.inputs.left && b[3] && b[3].pressed) return true;  // right A
           }
           return false;
         })();
@@ -9641,6 +9649,8 @@
         VR.dpvYaw = 0;
         player.keys['ShiftLeft'] = false;
         player.keys['KeyR'] = false;
+        player.keys['KeyQ'] = false;
+        player.keys['KeyZ'] = false;
         xrRig.rotation.y = 0;
         xrRig.rotation.x = 0;
         xrRig.scale.setScalar(1);
