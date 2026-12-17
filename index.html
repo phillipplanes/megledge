@@ -2875,6 +2875,21 @@
         return { x: (dx / d) * push, z: (dz / d) * push };
       }
 
+      // Diver-spook shifts used to shove an orbit center or body its FULL
+      // clear-distance in ONE frame (up to 9 ft instantly). The glide chase
+      // is distance-proportional, so that displacement multiplied into
+      // 30-60 ft/s lunges: fish "accelerating super fast" and sliding
+      // sideways while faceAlongMotion tried to catch up. Cap the per-frame
+      // shove to a realistic BURST speed instead: the push simply repeats
+      // each frame until the diver is cleared, so wildlife still gets out
+      // of your way, at fish speed.
+      function capSpook(pushX, pushZ, dt, maxFtSec) {
+        const mag = Math.hypot(pushX, pushZ);
+        if (mag < 1e-6) return { x: pushX, z: pushZ };
+        const k = Math.min(1, (maxFtSec * dt) / mag);
+        return { x: pushX * k, z: pushZ * k };
+      }
+
       function resolveWildlifeCollision(obj, radius, hideUnder, smoothK) {
         if (!rockColliders || !rockColliders.length) return;
         // smoothK: fraction of the push applied this frame (1 = snap).
@@ -8223,8 +8238,9 @@
           resolveWildlifeCollision(sh, 1.2, undefined, Math.min(1, dt * 6));
           const shRepel = diverRepel(sh.position.x, sh.position.z, sh.position.y, 9);
           if (shRepel) {
-            sh.position.x += shRepel.x; sh.position.z += shRepel.z;
-            sh.userData.centerX += shRepel.x; sh.userData.centerZ += shRepel.z;
+            const shSpook = capSpook(shRepel.x, shRepel.z, dt, 11.0);
+            sh.position.x += shSpook.x; sh.position.z += shSpook.z;
+            sh.userData.centerX += shSpook.x; sh.userData.centerZ += shSpook.z;
           }
           faceAlongMotion(sh, shPrevX, shPrevY, shPrevZ, dt, 4.0);
           const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
@@ -8260,8 +8276,9 @@
           resolveWildlifeCollision(bc, 0.45, undefined, Math.min(1, dt * 6));
           const bcRepel = diverRepel(bc.position.x, bc.position.z, bc.position.y, 7);
           if (bcRepel) {
-            bc.position.x += bcRepel.x; bc.position.z += bcRepel.z;
-            bc.userData.centerX += bcRepel.x; bc.userData.centerZ += bcRepel.z;
+            const bcSpook = capSpook(bcRepel.x, bcRepel.z, dt, 14.0);
+            bc.position.x += bcSpook.x; bc.position.z += bcSpook.z;
+            bc.userData.centerX += bcSpook.x; bc.userData.centerZ += bcSpook.z;
           }
           faceAlongMotion(bc, bcPrevX, bcPrevY, bcPrevZ, dt);
           if (bc.userData.tailPivot) {
@@ -8380,8 +8397,9 @@
           resolveWildlifeCollision(er, 1.3, undefined, Math.min(1, dt * 6));
           const erRepel = diverRepel(er.position.x, er.position.z, er.position.y, 8);
           if (erRepel) {
-            er.position.x += erRepel.x; er.position.z += erRepel.z;
-            er.userData.centerX += erRepel.x; er.userData.centerZ += erRepel.z;
+            const erSpook = capSpook(erRepel.x, erRepel.z, dt, 9.0);
+            er.position.x += erSpook.x; er.position.z += erSpook.z;
+            er.userData.centerX += erSpook.x; er.userData.centerZ += erSpook.z;
           }
           faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
           const wPos = er.userData.wingGeo.attributes.position;
@@ -8442,16 +8460,23 @@
           keepOrbitOutsideColliders(scOrbit, 2.2);
           const scRepel = diverRepel(scOrbit.centerX, scOrbit.centerZ, sy, 8);
           if (scRepel) {
-            scOrbit.centerX += scRepel.x; scOrbit.centerZ += scRepel.z;
-            scTargetX += scRepel.x; scTargetZ += scRepel.z;
+            const scSpook = capSpook(scRepel.x, scRepel.z, dt, 7.0);
+            scOrbit.centerX += scSpook.x; scOrbit.centerZ += scSpook.z;
+            scTargetX += scSpook.x; scTargetZ += scSpook.z;
           }
           sc.center.x = scOrbit.centerX; sc.center.z = scOrbit.centerZ;
           // Smooth pursuit of the orbit point: schools glide toward their
           // target instead of snapping, so diver spook-outs and orbit shifts
           // read as fish swimming, not teleporting.
+          // Glide toward the orbit point, but never faster than a spooked
+          // school can actually swim: no more runaway exponential chases.
           const scGlide = Math.min(1, dt * 3.0);
-          sc.group.position.x += (scTargetX - sc.group.position.x) * scGlide;
-          sc.group.position.z += (scTargetZ - sc.group.position.z) * scGlide;
+          let scGx = (scTargetX - sc.group.position.x) * scGlide;
+          let scGz = (scTargetZ - sc.group.position.z) * scGlide;
+          const scGmag = Math.hypot(scGx, scGz);
+          if (scGmag > 6.0 * dt) { const gk = (6.0 * dt) / scGmag; scGx *= gk; scGz *= gk; }
+          sc.group.position.x += scGx;
+          sc.group.position.z += scGz;
           sc.group.position.y = sy;
           resolveWildlifeCollision(sc.group, 1.4, undefined, Math.min(1, dt * 6));
           faceAlongMotion(sc.group, scPrevX, scPrevY, scPrevZ, dt);
@@ -8486,15 +8511,22 @@
           keepOrbitOutsideColliders(bsOrbit, 2.4);
           const bsRepel = diverRepel(bsOrbit.centerX, bsOrbit.centerZ, by, 8);
           if (bsRepel) {
-            bsOrbit.centerX += bsRepel.x; bsOrbit.centerZ += bsRepel.z;
-            bsTargetX += bsRepel.x; bsTargetZ += bsRepel.z;
+            const bsSpook = capSpook(bsRepel.x, bsRepel.z, dt, 9.0);
+            bsOrbit.centerX += bsSpook.x; bsOrbit.centerZ += bsSpook.z;
+            bsTargetX += bsSpook.x; bsTargetZ += bsSpook.z;
           }
           bs.center.x = bsOrbit.centerX; bs.center.z = bsOrbit.centerZ;
           // Same glide as the bigger schools: baitfish sweep away from the
           // diver in smooth arcs rather than blinking sideways.
+          // Same burst-speed cap as the big schools: baitfish sweep, they
+          // don't teleport or exponentially accelerate.
           const bsGlide = Math.min(1, dt * 3.4);
-          bs.group.position.x += (bsTargetX - bs.group.position.x) * bsGlide;
-          bs.group.position.z += (bsTargetZ - bs.group.position.z) * bsGlide;
+          let bsGx = (bsTargetX - bs.group.position.x) * bsGlide;
+          let bsGz = (bsTargetZ - bs.group.position.z) * bsGlide;
+          const bsGmag = Math.hypot(bsGx, bsGz);
+          if (bsGmag > 8.0 * dt) { const gk = (8.0 * dt) / bsGmag; bsGx *= gk; bsGz *= gk; }
+          bs.group.position.x += bsGx;
+          bs.group.position.z += bsGz;
           bs.group.position.y = by;
           resolveWildlifeCollision(bs.group, 1.6, undefined, Math.min(1, dt * 6));
           faceAlongMotion(bs.group, bsPrevX, bsPrevY, bsPrevZ, dt);
