@@ -9109,14 +9109,6 @@
         }
       }
 
-      // Wrist-card tilt (radians, grip-space X). Tunable in-headset with
-      // LEFT GRIP + LEFT STICK LEFT/RIGHT; persisted so it survives reloads.
-      let vrCardRotX = -Math.PI / 2;
-      try {
-        const v = parseFloat(localStorage.getItem('megledge_vrCardRotX'));
-        if (isFinite(v)) vrCardRotX = v;
-      } catch (e) {}
-
       // Comfort vignette: fades in while swimming so peripheral motion is masked.
       const vrVignette = (() => {
         const c = document.createElement('canvas');
@@ -9232,7 +9224,7 @@
         // Z), slid ~15 cm toward the elbow so the face and straps clear the
         // controller hand model instead of slicing through it.
         g.position.set(0, 0.05, 0.15);
-        g.rotation.set(vrCardRotX, 0, 0);
+        g.rotation.set(0, 0, 0);
         g.visible = true;
       }
 
@@ -9256,7 +9248,7 @@
         c.strokeRect(6, 6, 500, 340);
         if (VR.scaleShowT > 0) {
           c.fillStyle = '#ffb340'; c.font = 'bold 16px monospace';
-          c.fillText('SCALE ' + VR_SCALE.toFixed(2) + ' FT/M · CARD ' + Math.round(vrCardRotX * 180 / Math.PI) + 'DEG', 24, 336);
+          c.fillText('VR SCALE ' + VR_SCALE.toFixed(2) + ' FT/M · L-GRIP+L-STICK ADJUST', 24, 336);
         }
         c.textAlign = 'left';
         c.textBaseline = 'alphabetic';
@@ -9372,8 +9364,22 @@
         ctrl.addEventListener('selectstart', () => { VR.selEvt = true; });
         // Hands told apart by controller index (matches inputSources order);
         // a LEFT squeeze must not fire the right-hand scooter throttle.
-        ctrl.addEventListener('squeezestart', () => { if (i === VR.rightIdx) VR.gripEvt = true; else VR.lGripEvt = true; });
-        ctrl.addEventListener('squeezeend', () => { if (i === VR.rightIdx) VR.gripEvt = false; else VR.lGripEvt = false; });
+        // Handedness comes from the EVENT's input source, not from index
+        // guesses: on some runtimes controller order does not match hand.
+        ctrl.addEventListener('squeezestart', (e) => {
+          const h = (e.data && e.data.handedness) || '';
+          if (h === 'left') VR.lGripEvt = true;
+          else if (h === 'right') VR.gripEvt = true;
+          else if (i === VR.rightIdx) VR.gripEvt = true;
+          else VR.lGripEvt = true;
+        });
+        ctrl.addEventListener('squeezeend', (e) => {
+          const h = (e.data && e.data.handedness) || '';
+          if (h === 'left') VR.lGripEvt = false;
+          else if (h === 'right') VR.gripEvt = false;
+          else if (i === VR.rightIdx) VR.gripEvt = false;
+          else VR.lGripEvt = false;
+        });
       });
       // Thumbstick reading that tolerates runtimes reporting the stick on
       // axes 2/3 instead of the xr-standard 0/1.
@@ -9449,8 +9455,13 @@
         // Right grip (button 1) held: right stick becomes the scooter/blower
         // throttle — up = DPV forward cruise, down = reverse sand-blow.
         // The sim's own ShiftLeft / KeyR rules are reused untouched.
+        // If both hand slots report the SAME gamepad object, polled buttons
+        // are ambiguous (this is how a LEFT grip fired the right-hand
+        // throttle): trust the handedness-tagged squeeze events instead.
+        const sameGp = !!(VR.inputs.left && VR.inputs.right &&
+          VR.inputs.left.gamepad && VR.inputs.left.gamepad === VR.inputs.right.gamepad);
         VR.gripHeld = VR.gripEvt ||
-          !!(rb && rb.buttons && rb.buttons[1] && rb.buttons[1].pressed);
+          (!sameGp && !!(rb && rb.buttons && rb.buttons[1] && rb.buttons[1].pressed));
         if (VR.gripHeld) {
           player.keys['ShiftLeft'] = rs.y < -0.4;
           player.keys['KeyR'] = rs.y > 0.4;
@@ -9462,6 +9473,9 @@
         // Head-steered scooter: thrust and fin kicks both follow where you
         // LOOK (player.yaw/pitch track the head). Model faces body-forward.
         dpvGroup.rotation.y = player.keys['KeyR'] ? Math.PI : 0;
+        // In VR the scooter shows ONLY while riding/blowing: parked at torso
+        // height for the whole dive it reads as a random floating object.
+        dpvGroup.visible = !!game.hasDpv && (VR.gripHeld || player.keys['ShiftLeft'] || player.keys['KeyR']);
 
         // Right-controller aim: the beam shows where collect/grab acts.
         VR.aimOk = false;
@@ -9483,19 +9497,10 @@
         // or down (world larger). Value shows on the gauge while adjusting.
         const lGripHeld = VR.lGripEvt ||
           !!(lb && lb.buttons && lb.buttons[1] && lb.buttons[1].pressed);
-        if (lGripHeld) {
-          if (Math.abs(ls.y) > 0.4) {
-            vrSetScale(VR_SCALE + (-ls.y) * dt * 1.5);
-            VR.scaleShowT = 1.5;
-          }
-          if (Math.abs(ls.x) > 0.2) {
-            vrCardRotX += ls.x * dt * 1.2;
-            VR.scaleShowT = 1.5;
-            try { localStorage.setItem('megledge_vrCardRotX', String(vrCardRotX)); } catch (e) {}
-          }
-          if (Math.abs(ls.x) > 0.2 || Math.abs(ls.y) > 0.4) {
-            VR.moveX = 0; VR.moveY = 0;   // hold still while tuning
-          }
+        if (lGripHeld && Math.abs(ls.y) > 0.4) {
+          vrSetScale(VR_SCALE + (-ls.y) * dt * 1.5);
+          VR.scaleShowT = 1.5;
+          VR.moveX = 0; VR.moveY = 0;   // hold still while tuning
         }
         VR.scaleShowT = Math.max(0, VR.scaleShowT - dt);
         // Collect: right trigger (button 0) or A button (button 3), polled
@@ -9556,8 +9561,11 @@
         } else {
           vrVignette.visible = false;
         }
-        vrGaugeGroup.rotation.x = vrCardRotX;
-        vrSheetGroup.rotation.x = vrCardRotX;
+        // Watch-glance orientation: both cards turn to face the EYES every
+        // frame, so raising your wrist always shows a readable face no
+        // matter how the grip space is axed on this runtime.
+        if (vrGaugeGroup.parent) vrGaugeGroup.lookAt(vrTmpVec.setFromMatrixPosition(camera.matrixWorld));
+        if (vrSheetGroup.parent) vrSheetGroup.lookAt(vrTmpVec.setFromMatrixPosition(camera.matrixWorld));
         // Wrist gauge at 5 Hz — cheap on the mobile GPU
         VR.gaugeTimer -= dt;
         if (VR.gaugeTimer <= 0 && vrGaugeGroup.visible) {
@@ -9602,6 +9610,7 @@
           dpvGroup.position.set(0.54, -0.6, -1.04);
           dpvGroup.scale.setScalar(0.85);
           dpvGroup.rotation.y = 0;
+          dpvGroup.visible = game.hasDpv;
         }
         camera.position.set(player.pos.x, player.camY, player.pos.z);
         scene.remove(xrRig);
