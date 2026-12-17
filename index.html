@@ -9123,6 +9123,14 @@
         const n = gp && gp.buttons ? gp.buttons.length : 0;
         return n >= 6 ? 3 : 2;
       }
+      // inputSources is an XRInputSourceArray (Array-like, NO indexOf),
+      // which made every frame throw once the right controller connected.
+      function vrSrcIndex(src) {
+        if (!VR.session || !VR.session.inputSources) return -1;
+        const list = VR.session.inputSources;
+        for (let i = 0; i < list.length; i++) if (list[i] === src) return i;
+        return -1;
+      }
       // Stick-slot detection: this runtime has been observed parking the real
       // thumbstick on axes 2/3 while 0/1 carry the thumbrest. Watch each
       // source's pairs; the FIRST pair to move decisively is locked in as
@@ -9537,7 +9545,7 @@
         // Right-controller aim: the beam shows where collect/grab acts.
         VR.aimOk = false;
         if (VR.session && VR.session.inputSources && VR.inputs.right) {
-          const ri = VR.session.inputSources.indexOf(VR.inputs.right);
+          const ri = vrSrcIndex(VR.inputs.right);
           VR.rightIdx = ri === 0 ? 0 : 1;
           const rc = vrControllers[VR.rightIdx];
           if (rc && rc.visible) {
@@ -9587,11 +9595,11 @@
         // Wrist gauge fallback: if the connected-event attach never happened,
         // hang it off the grip matching the left hand's input-source index.
         if (!vrGaugeGroup.parent && VR.session && VR.session.inputSources && VR.inputs.left) {
-          const li = VR.session.inputSources.indexOf(VR.inputs.left);
+          const li = vrSrcIndex(VR.inputs.left);
           vrAttachWatch(vrGaugeGroup, vrGrips[li === 0 ? 0 : 1]);
         }
         if (!vrSheetGroup.parent && VR.session && VR.session.inputSources && VR.inputs.right) {
-          const ri = VR.session.inputSources.indexOf(VR.inputs.right);
+          const ri = vrSrcIndex(VR.inputs.right);
           drawVrSheet();
           vrAttachWatch(vrSheetGroup, vrGrips[ri === 0 ? 0 : 1]);
         }
