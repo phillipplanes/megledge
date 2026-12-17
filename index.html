@@ -6104,7 +6104,7 @@
           const resPct = Math.round(game.nitrogenLoad * 100);
           showToast(`DIVE #${game.diveNumber} • FRESH ${game.selectedTank.id} (${resPct}% RESIDUAL N2)`, 'cyan');
         } else {
-          showToast(`${game.site.name.toUpperCase()} • TURN @ ${game.turnPsi} PSI`, 'cyan');
+          showToast(`${game.site.name.toUpperCase()} • TURN @ ${game.turnPsi} PSI${vrXrSupported ? ' • ENTER VR: TOP-RIGHT' : ''}`, 'cyan');
         }
         showTip('startline', IS_TOUCH_DEVICE
           ? 'GRAB THE ANCHOR LINE TO PULL YOURSELF DOWN — AND TO HANG ON FOR THE RIDE BACK UP WHEN DONE'
@@ -8993,8 +8993,9 @@
       }
       function vrUpdateEnterButton() {
         if (!vrEnterBtn) return;
-        const show = vrXrSupported && (game.phase === 'playing' || VR.active);
-        vrEnterBtn.classList.toggle('hidden', !show);
+        // Always visible: it self-diagnoses on click instead of silently
+        // disappearing when WebXR is unsupported or the dive hasn't started.
+        vrEnterBtn.classList.toggle('hidden', false);
         vrEnterBtn.textContent = VR.active ? 'EXIT VR' : 'ENTER VR';
       }
       if (vrEnterBtn) vrEnterBtn.addEventListener('click', () => {
@@ -9199,7 +9200,15 @@
       }
 
       function vrEnter() {
-        if (VR.active || game.phase !== 'playing') return;
+        if (VR.active) { if (VR.session) VR.session.end(); return; }
+        if (!vrXrSupported) {
+          showToast(`WEBXR UNAVAILABLE (${navigator.xr ? 'NO IMMERSIVE-VR SESSION OFFERED' : 'NO navigator.xr'}${window.isSecureContext ? '' : ' · NOT A SECURE CONTEXT'})`, 'amber');
+          return;
+        }
+        if (game.phase !== 'playing') {
+          showToast('START YOUR DIVE FIRST — THEN ENTER VR', 'amber');
+          return;
+        }
         navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] })
           .then((session) => {
             renderer.xr.enabled = true;
