@@ -8990,6 +8990,7 @@
         inputs: { left: null, right: null },
         moveX: 0, moveY: 0,   // left stick: swim (x strafe, y fwd/back)
         vertY: 0,              // right stick y: ascend(+)/descend(-)
+        trigPressed: false,    // fallback trigger edge-detect (polled from gamepad)
         snapYaw: 0,            // accumulated snap-turn offset applied to the rig
         snapCooldown: 0,
         gaugeTimer: 0,
@@ -9148,13 +9149,26 @@
         c.fillText(formatTime(game.diveTimeSec), 272, 224);
         c.fillStyle = game.safetyStopActive ? '#ffb340' : '#94a3b8'; c.font = 'bold 21px monospace';
         c.fillText(stopTxt, 272, 254);
-        c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 20px monospace';
-        c.fillText(game.targetedTooth ? 'TRIGGER: COLLECT' : 'L-STICK SWIM · R-STICK ASC/SNAP', 24, 294);
+        c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 18px monospace';
+        c.fillText(game.targetedTooth ? 'TRIGGER: COLLECT' : 'L-STICK SWIM · R-STICK ASC/SNAP', 24, 264);
+        // TEMP CONTROLLER DEBUG ROWS (drop at stage polish)
+        const lgp = VR.inputs.left && VR.inputs.left.gamepad;
+        const rgp = VR.inputs.right && VR.inputs.right.gamepad;
+        const lA = lgp && lgp.axes ? lgp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
+        const rA = rgp && rgp.axes ? rgp.axes.map((v) => v.toFixed(2)).join(' ') : 'NO GAMEPAD';
+        const lT = lgp && lgp.buttons && lgp.buttons[0] && lgp.buttons[0].pressed ? ' T' : '';
+        const rT = rgp && rgp.buttons && rgp.buttons[0] && rgp.buttons[0].pressed ? ' T' : '';
+        c.fillStyle = '#64748b'; c.font = 'bold 16px monospace';
+        c.fillText('L ' + (VR.inputs.left ? 'Y' : 'N') + ' ' + lA + lT, 24, 288);
+        c.fillText('R ' + (VR.inputs.right ? 'Y' : 'N') + ' ' + rA + rT, 24, 310);
         vrGaugeTex.needsUpdate = true;
       }
 
-      // Controller spaces (r128): events give us the XRInputSource per hand.
+      // Controller spaces (r128). 'connected' events are used where
+      // available, but vrFrame ALSO polls session.inputSources directly every
+      // frame so input works even on runtimes with flaky event delivery.
       const vrGrips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
+      const vrControllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
       vrGrips.forEach((grip) => {
         grip.addEventListener('connected', (e) => {
           if (!e.data || !e.data.handedness) return;
@@ -9174,27 +9188,82 @@
           vrGaugeGroup.visible = false;
         });
       });
-      const vrControllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
+      // Grips and rays must live in the scene graph or nothing attached to
+      // them ever renders (r128 keeps their visibility off until connected).
+      vrGrips.forEach((g) => scene.add(g));
+      vrControllers.forEach((c) => scene.add(c));
+      // Small visible hand models: you should see both controllers tracking
+      // in-world. If you don't, poses aren't arriving at all.
+      vrGrips.forEach((grip) => {
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.016, 0.016, 0.105, 10),
+          new THREE.MeshStandardMaterial({ color: 0x232a33, roughness: 0.45, metalness: 0.35 })
+        );
+        body.rotation.x = Math.PI / 2 - 0.35;
+        grip.add(body);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.02, 0.004, 6, 14),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4, metalness: 0.4 })
+        );
+        ring.rotation.x = Math.PI / 2 - 0.35;
+        ring.position.y = 0.05;
+        grip.add(ring);
+      });
       vrControllers.forEach((ctrl) => {
         ctrl.addEventListener('selectstart', () => {
           if (!VR.active || game.phase !== 'playing') return;
           if (game.targetedTooth || game.targetedLobster) tryCollectTargetedTooth();
         });
       });
+      // Thumbstick reading that tolerates runtimes reporting the stick on
+      // axes 2/3 instead of the xr-standard 0/1.
+      function vrReadStick(gp) {
+        if (!gp || !gp.axes) return { x: 0, y: 0 };
+        const a = gp.axes;
+        let x = a[0] || 0, y = a[1] || 0;
+        if (Math.abs(a[2] || 0) > Math.abs(x) + 0.02 || Math.abs(a[3] || 0) > Math.abs(y) + 0.02) {
+          x = a[2]; y = a[3];
+        }
+        return { x, y };
+      }
 
       function vrFrame(dt) {
-        // Poll thumbsticks from the stored input sources
         VR.moveX = 0; VR.moveY = 0; VR.vertY = 0;
         let snapX = 0;
-        const lp = VR.inputs.left && VR.inputs.left.gamepad;
-        const rp = VR.inputs.right && VR.inputs.right.gamepad;
-        if (lp && lp.axes.length >= 2) {
-          VR.moveX = Math.abs(lp.axes[0]) > 0.12 ? lp.axes[0] : 0;
-          VR.moveY = Math.abs(lp.axes[1]) > 0.12 ? lp.axes[1] : 0;
+        // Poll input sources directly every frame — no dependence on
+        // 'connected' events having fired.
+        if (VR.session && VR.session.inputSources) {
+          for (const src of VR.session.inputSources) {
+            if (src.handedness === 'left') VR.inputs.left = src;
+            else if (src.handedness === 'right') VR.inputs.right = src;
+          }
         }
-        if (rp && rp.axes.length >= 2) {
-          VR.vertY = Math.abs(rp.axes[1]) > 0.35 ? rp.axes[1] : 0;
-          snapX = Math.abs(rp.axes[0]) > 0.65 ? rp.axes[0] : 0;
+        const ls = vrReadStick(VR.inputs.left && VR.inputs.left.gamepad);
+        const rs = vrReadStick(VR.inputs.right && VR.inputs.right.gamepad);
+        if (Math.abs(ls.x) > 0.12) VR.moveX = ls.x;
+        if (Math.abs(ls.y) > 0.12) VR.moveY = ls.y;
+        if (Math.abs(rs.y) > 0.35) VR.vertY = rs.y;
+        if (Math.abs(rs.x) > 0.65) snapX = rs.x;
+        // Fallback trigger: poll button 0 (xr-standard trigger) in case
+        // selectstart events don't fire on this runtime.
+        const lb = VR.inputs.left && VR.inputs.left.gamepad;
+        const rb = VR.inputs.right && VR.inputs.right.gamepad;
+        const lTrig = !!(lb && lb.buttons && lb.buttons[0] && lb.buttons[0].pressed);
+        const rTrig = !!(rb && rb.buttons && rb.buttons[0] && rb.buttons[0].pressed);
+        const anyTrig = lTrig || rTrig;
+        if (anyTrig && !VR.trigPressed && game.phase === 'playing' &&
+            (game.targetedTooth || game.targetedLobster)) {
+          tryCollectTargetedTooth();
+        }
+        VR.trigPressed = anyTrig;
+        // Wrist gauge fallback: if the connected-event attach never happened,
+        // hang it off the grip matching the left hand's input-source index.
+        if (!vrGaugeGroup.parent && VR.session && VR.session.inputSources && VR.inputs.left) {
+          const li = VR.session.inputSources.indexOf(VR.inputs.left);
+          const grip = vrGrips[li === 0 ? 0 : 1];
+          grip.add(vrGaugeGroup);
+          vrGaugeGroup.position.set(0, 0.02, 0.07);
+          vrGaugeGroup.rotation.set(-0.9, 0, Math.PI / 2);
         }
         // Snap turns: 30° steps, edge-triggered, both comfort defaults.
         VR.snapCooldown = Math.max(0, VR.snapCooldown - dt);
