@@ -7532,9 +7532,9 @@
 
         const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
         const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
-        // VR: level body-heading vector (rig yaw only, no head pitch/yaw).
-        // The scooter thrusts along this so looking around never steers it.
-        vrDpvFwd.set(0, 0, -1).applyEuler(vrDpvEuler.set(0, VR.turnYaw + VR.dpvYaw, 0, 'YXZ'));
+        // VR: scooter thrust follows the HEAD, exactly like fin kicks.
+        // vrDpvFwd is kept for future steering modes.
+        vrDpvFwd.copy(forward);
 
         const inputDir = new THREE.Vector3();
         // Fins drive you forward; backing up is a scull or reverse frog-kick
@@ -7725,7 +7725,7 @@
           const swimAccel = dpvMode === 1 ? 24.0 : (isSprintKick ? 16.5 : 10.5);
 
           if (dpvMode === 1) {
-            player.vel.addScaledVector(VR.active ? vrDpvFwd : forward, swimAccel * dt);
+            player.vel.addScaledVector(forward, swimAccel * dt);
             if (isMoving) {
               const extraDir = inputDir.clone().normalize();
               if (extraDir.y > 0) extraDir.y *= ascPreset.climbMult;
@@ -8624,6 +8624,10 @@
         }
 
         raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+        // In VR the right-controller beam aims the grab, not head-gaze.
+        const vrAiming = VR.active && VR.aimOk;
+        const aimOrigin = vrAiming ? VR.aimPos : camera.position;
+        const aimDir = vrAiming ? VR.aimDir : forward;
         let foundTooth = null;
         let bestDist = 4.5;   // generous arm's reach — easy pickup
 
@@ -8632,8 +8636,8 @@
           if (t.userData.decoyShard && t.userData.decoyShard.visible) continue;
           const d = player.pos.distanceTo(t.position);
           if (d < bestDist) {
-            const toTooth = t.position.clone().sub(camera.position).normalize();
-            if (toTooth.dot(forward) > 0.93) {
+            const toTooth = t.position.clone().sub(aimOrigin).normalize();
+            if (toTooth.dot(aimDir) > 0.93) {
               foundTooth = t;
               bestDist = d;
             }
@@ -8647,8 +8651,8 @@
           if (lob.userData.lobsterCollected) continue;
           const dl = player.pos.distanceTo(lob.position);
           if (dl < bestLobDist) {
-            const toLob = lob.position.clone().sub(camera.position).normalize();
-            if (toLob.dot(forward) > 0.82) { foundLobster = lob; bestLobDist = dl; }
+            const toLob = lob.position.clone().sub(aimOrigin).normalize();
+            if (toLob.dot(aimDir) > 0.82) { foundLobster = lob; bestLobDist = dl; }
           }
         }
         game.targetedLobster = foundLobster;
@@ -9003,9 +9007,13 @@
         turnYaw: 0,            // smooth-turn heading applied to the rig (radians)
         turning: false,        // right stick off-center (drives comfort vignette)
         gripHeld: false,       // right grip held: right stick becomes throttle
-        gripEvt: false,        // squeezestart/end event path (runtime fallback)
+        gripEvt: false,        // RIGHT squeeze event path (runtime fallback)
+        lGripEvt: false,       // LEFT squeeze event path
         selEvt: false,         // selectstart event path (runtime fallback)
-        dpvYaw: 0,             // scooter heading (rig-relative), stick-steered
+        dpvYaw: 0,             // kept 0: scooter is head-steered now
+        aimPos: null, aimDir: null, aimOk: false,
+        rightIdx: 0,
+        scaleShowT: 0,
         gaugeTimer: 0,
         vignetteTarget: 0
       };
@@ -9082,12 +9090,24 @@
       const vrTmpVec = new THREE.Vector3();
       const vrDpvEuler = new THREE.Euler(0, 0, 0, 'YXZ');
       const vrDpvFwd = new THREE.Vector3(0, 0, -1);
+      const vrAimQ = new THREE.Quaternion();
       // WORLD SCALE: the sim's world units are FEET, but WebXR poses (IPD,
       // head height, hand motion) arrive in METERS. Rendering feet as meters
       // makes the whole world read ~3.3x oversized. Scaling the rig by
       // ft-per-meter puts every depth cue (stereo disparity, parallax, eye
       // height) back on the foot scale the world was built for.
-      const VR_SCALE = 3.2808;
+      // 3.2808 is the physically-correct ft-per-meter value; the default sits
+      // above it because the world still reads large in-headset. Tune live:
+      // hold LEFT grip + push left stick up (world smaller) / down (larger).
+      let VR_SCALE = 4.5;
+      function vrSetScale(v) {
+        VR_SCALE = Math.min(9, Math.max(2.5, v));
+        xrRig.scale.setScalar(VR_SCALE);
+        if (dpvGroup.parent === xrRig) {
+          dpvGroup.position.set(0.34 / VR_SCALE, -0.48 / VR_SCALE, -0.72 / VR_SCALE);
+          dpvGroup.scale.setScalar(0.85 / VR_SCALE);
+        }
+      }
 
       // Comfort vignette: fades in while swimming so peripheral motion is masked.
       const vrVignette = (() => {
@@ -9117,7 +9137,7 @@
 
       // Wrist console: canvas texture showing the readouts that matter.
       const vrGaugeCanvas = document.createElement('canvas');
-      vrGaugeCanvas.width = 512; vrGaugeCanvas.height = 320;
+      vrGaugeCanvas.width = 512; vrGaugeCanvas.height = 352;
       const vrGaugeCtx = vrGaugeCanvas.getContext('2d');
       const vrGaugeTex = new THREE.CanvasTexture(vrGaugeCanvas);
       const vrGaugeGroup = new THREE.Group();
@@ -9126,7 +9146,7 @@
         new THREE.MeshStandardMaterial({ color: 0x14181e, roughness: 0.55, metalness: 0.4 })
       );
       const vrGaugeScreen = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.145, 0.091),
+        new THREE.PlaneGeometry(0.145, 0.099),
         new THREE.MeshBasicMaterial({ map: vrGaugeTex })
       );
       vrGaugeScreen.position.y = 0.0075;
@@ -9185,7 +9205,9 @@
           ['R-STICK Y', 'ASCEND / DESCEND'],
           ['R-GRIP + R-STICK UP', 'SCOOTER FWD'],
           ['R-GRIP + R-STICK DOWN', 'SAND-BLOW'],
-          ['R-TRIGGER / A BTN', 'COLLECT']
+          ['R-TRIGGER / A BTN', 'COLLECT'],
+          ['L-GRIP + L-STICK', 'WORLD SIZE'],
+          ['R-BEAM', 'AIMS GRAB']
         ];
         rows.forEach((r, i) => {
           c.fillStyle = '#94a3b8'; c.fillText(r[0], 24, 84 + i * 46);
@@ -9198,7 +9220,10 @@
       // so straps follow the arm and the face never intersects it.
       function vrAttachWatch(g, grip) {
         grip.add(g);
-        g.position.set(0, 0.045, 0.02);
+        // Flat watch face (screen normal = grip +Y, forearm runs along grip
+        // Z), slid ~15 cm toward the elbow so the face and straps clear the
+        // controller hand model instead of slicing through it.
+        g.position.set(0, 0.05, 0.15);
         g.rotation.set(-Math.PI / 2, 0, 0);
         g.visible = true;
       }
@@ -9217,10 +9242,14 @@
           (game.safetyStopActive ? `STOP ${formatTime(game.safetyStopRemaining)}` :
           (game.safetyStopArmed ? "STOP 3:00 @ 15'" : 'NO STOP ARMED'));
         c.fillStyle = '#04080c';
-        c.fillRect(0, 0, 512, 320);
+        c.fillRect(0, 0, 512, 352);
         c.strokeStyle = '#1c3242';
         c.lineWidth = 3;
-        c.strokeRect(6, 6, 500, 308);
+        c.strokeRect(6, 6, 500, 340);
+        if (VR.scaleShowT > 0) {
+          c.fillStyle = '#ffb340'; c.font = 'bold 18px monospace';
+          c.fillText('VR SCALE ' + VR_SCALE.toFixed(2) + ' FT/M · L-GRIP+L-STICK ADJUST', 24, 336);
+        }
         c.textAlign = 'left';
         c.textBaseline = 'alphabetic';
         c.fillStyle = '#38bdf8'; c.font = 'bold 24px monospace';
@@ -9240,7 +9269,7 @@
         c.fillStyle = game.safetyStopActive ? '#ffb340' : '#94a3b8'; c.font = 'bold 21px monospace';
         c.fillText(stopTxt, 272, 254);
         c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 18px monospace';
-        c.fillText(game.targetedTooth ? 'R-TRIGGER: COLLECT' : 'L-SWIM · R-TURN/ASC · GRIP+R-STICK: SCOOTER/BLOW', 24, 264);
+        c.fillText(game.targetedTooth ? 'R-TRIGGER: COLLECT' : 'R-BEAM AIMS · HEAD STEERS · GRIP+R-STICK: SCOOTER', 24, 264);
         // TEMP CONTROLLER DEBUG ROWS (drop at stage polish)
         const lgp = VR.inputs.left && VR.inputs.left.gamepad;
         const rgp = VR.inputs.right && VR.inputs.right.gamepad;
@@ -9309,14 +9338,33 @@
         ring.position.y = 0.05;
         grip.add(ring);
       });
+      // Right-hand pointer: faint beam + reticle on the target-ray space
+      // shows exactly where grab/collect will act.
+      const vrLaser = new THREE.Group();
+      const vrLaserBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0016, 0.0016, 1.2, 6),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5, depthWrite: false })
+      );
+      vrLaserBeam.rotation.x = Math.PI / 2;
+      vrLaserBeam.position.z = -0.6;
+      const vrLaserTip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.008, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+      );
+      vrLaserTip.position.z = -1.2;
+      vrLaser.add(vrLaserBeam);
+      vrLaser.add(vrLaserTip);
+      vrLaser.visible = false;
       // Belt and braces: some runtimes deliver select/squeeze EVENTS but keep
       // gamepad button state stale (or the reverse). vrFrame polls buttons
       // directly; these listeners only set flags that the poll consumes, so
       // both paths work and neither can double-fire a collect.
-      vrControllers.forEach((ctrl) => {
+      vrControllers.forEach((ctrl, i) => {
         ctrl.addEventListener('selectstart', () => { VR.selEvt = true; });
-        ctrl.addEventListener('squeezestart', () => { VR.gripEvt = true; });
-        ctrl.addEventListener('squeezeend', () => { VR.gripEvt = false; });
+        // Hands told apart by controller index (matches inputSources order);
+        // a LEFT squeeze must not fire the right-hand scooter throttle.
+        ctrl.addEventListener('squeezestart', () => { if (i === VR.rightIdx) VR.gripEvt = true; else VR.lGripEvt = true; });
+        ctrl.addEventListener('squeezeend', () => { if (i === VR.rightIdx) VR.gripEvt = false; else VR.lGripEvt = false; });
       });
       // Thumbstick reading that tolerates runtimes reporting the stick on
       // axes 2/3 instead of the xr-standard 0/1.
@@ -9359,20 +9407,36 @@
           player.keys['KeyR'] = false;
           if (Math.abs(rs.y) > 0.35) VR.vertY = rs.y;
         }
-        // Scooter steering: while riding, the LEFT stick points where the
-        // DPV goes (relative to the body). Head look stays independent, and
-        // a centered stick holds heading like a real scooter tracking straight.
-        const lMag = Math.hypot(VR.moveX, VR.moveY);
-        if (VR.gripHeld && player.keys['ShiftLeft'] && lMag > 0.3) {
-          const target = Math.atan2(VR.moveX, -VR.moveY);
-          let d = target - VR.dpvYaw;
-          while (d > Math.PI) d -= 2 * Math.PI;
-          while (d < -Math.PI) d += 2 * Math.PI;
-          const maxStep = 2.8 * dt;
-          VR.dpvYaw += Math.max(-maxStep, Math.min(maxStep, d));
+        // Head-steered scooter: thrust and fin kicks both follow where you
+        // LOOK (player.yaw/pitch track the head). Model faces body-forward.
+        dpvGroup.rotation.y = player.keys['KeyR'] ? Math.PI : 0;
+
+        // Right-controller aim: the beam shows where collect/grab acts.
+        VR.aimOk = false;
+        if (VR.session && VR.session.inputSources && VR.inputs.right) {
+          const ri = VR.session.inputSources.indexOf(VR.inputs.right);
+          VR.rightIdx = ri === 0 ? 0 : 1;
+          const rc = vrControllers[VR.rightIdx];
+          if (rc && rc.visible) {
+            if (!VR.aimPos) { VR.aimPos = new THREE.Vector3(); VR.aimDir = new THREE.Vector3(0, 0, -1); }
+            rc.getWorldPosition(VR.aimPos);
+            VR.aimDir.set(0, 0, -1).applyQuaternion(rc.getWorldQuaternion(vrAimQ));
+            VR.aimOk = true;
+            if (vrLaser.parent !== rc) rc.add(vrLaser);
+            vrLaser.visible = true;
+          }
         }
-        // The scooter MODEL always faces its travel heading (blow flips it).
-        dpvGroup.rotation.y = VR.dpvYaw + (player.keys['KeyR'] ? Math.PI : 0);
+
+        // World size tuner: hold LEFT grip + left stick up (world smaller)
+        // or down (world larger). Value shows on the gauge while adjusting.
+        const lGripHeld = VR.lGripEvt ||
+          !!(lb && lb.buttons && lb.buttons[1] && lb.buttons[1].pressed);
+        if (lGripHeld && Math.abs(ls.y) > 0.4) {
+          vrSetScale(VR_SCALE + (-ls.y) * dt * 1.5);
+          VR.scaleShowT = 1.5;
+          VR.moveX = 0; VR.moveY = 0;   // hold still while tuning
+        }
+        VR.scaleShowT = Math.max(0, VR.scaleShowT - dt);
         // Collect: right trigger (button 0) or A button (button 3), polled
         // with edge detection; the selectstart flag is consumed here too.
         const evtTrig = VR.selEvt;
@@ -9443,6 +9507,7 @@
         VR.turning = false;
         VR.gripHeld = false;
         VR.gripEvt = false;
+        VR.lGripEvt = false;
         VR.selEvt = false;
         VR.dpvYaw = 0;
         player.keys['ShiftLeft'] = false;
@@ -9451,6 +9516,7 @@
         xrRig.scale.setScalar(1);
         vrVignette.visible = false;
         vrVignette.material.opacity = 0;
+        vrLaser.visible = false;
         vrGaugeGroup.visible = false;
         vrSheetGroup.visible = false;
         if (camera.parent === xrRig) {
