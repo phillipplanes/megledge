@@ -9382,6 +9382,10 @@
 
       function vrFrame(dt) {
         VR.moveX = 0; VR.moveY = 0; VR.vertY = 0;
+        if (!vrPoseLogged && (Math.abs(camera.position.x) + Math.abs(camera.position.y) + Math.abs(camera.position.z) > 0.001)) {
+          vrPoseLogged = true;
+          vrLogAdd('FIRST HEAD POSE RECEIVED');
+        }
         // Poll input sources directly every frame — no dependence on
         // 'connected' events having fired.
         if (VR.session && VR.session.inputSources) {
@@ -9500,6 +9504,9 @@
       }
 
       function vrOnSessionEnd() {
+        if (vrWatchdogId) { clearInterval(vrWatchdogId); vrWatchdogId = 0; }
+        try { vrLogAdd('SESSION END: renders=' + vrRenderN); } catch (e) {}
+        try { vrShowLog(); } catch (e) {}
         VR.active = false;
         VR.session = null;
         VR.inputs.left = null;
@@ -9554,6 +9561,8 @@
           showToast('START YOUR DIVE FIRST — THEN ENTER VR', 'amber');
           return;
         }
+        vrLog.length = 0; vrPoseLogged = false; vrEnterT = 0;
+        vrLogAdd('REQUEST immersive-vr');
         navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] })
           .then((session) => {
             renderer.xr.enabled = true;
@@ -9566,6 +9575,7 @@
             renderer.setPixelRatio(1);
             VR.session = session;
             VR.active = true;
+            vrLogAdd('SESSION GRANTED');
             session.addEventListener('end', vrOnSessionEnd);
             scene.add(xrRig);
             scene.add(vrVignette);
@@ -9588,6 +9598,10 @@
             const p = renderer.xr.setSession(session);
             const onStart = () => {
               renderer.setAnimationLoop(animate);
+              vrEnterT = performance.now(); vrRenderN = 0;
+              vrLogAdd('RENDER LOOP ATTACHED');
+              if (vrWatchdogId) clearInterval(vrWatchdogId);
+              vrWatchdogId = setInterval(vrWatchdog, 1500);
               vrGaugeGroup.visible = true;
               drawVrSheet();
               vrSheetGroup.visible = true;
@@ -9596,7 +9610,9 @@
             if (p && p.then) p.then(onStart).catch(() => {}); else onStart();
             vrUpdateEnterButton();
           })
-          .catch(() => {
+          .catch((err) => {
+            vrLogAdd('REQUEST FAILED: ' + ((err && err.message) || err));
+            vrShowLog();
             showToast('COULD NOT START THE VR SESSION', 'amber');
           });
       }
@@ -9612,10 +9628,40 @@
       function vrTrap(e) {
         vrErrCount++;
         vrErrMsg = String((e && e.message) || e).slice(0, 90);
+        try { vrLogAdd('ERROR: ' + vrErrMsg); } catch (_) {}
         try { console.error(e); } catch (_) {}
         try { showToast('SIM ERROR (recovered): ' + vrErrMsg, 'red'); } catch (_) {}
       }
       window.addEventListener('error', (e) => { vrTrap(e.error || (e && e.message) || 'unknown'); });
+      // VR flight recorder: milestone log with timestamps so a black-screen
+      // session can be diagnosed AFTER the headset comes off — the flat page's
+      // diagnostics panel shows the whole log when the session ends. If the
+      // session is alive but nothing has rendered for 6s the watchdog ends it
+      // automatically instead of leaving the user trapped in black.
+      const vrLog = [];
+      let vrEnterT = 0, vrRenderN = 0, vrWatchdogId = 0, vrPoseLogged = false;
+      function vrLogAdd(msg) {
+        vrLog.push((vrEnterT ? ((performance.now() - vrEnterT) / 1000).toFixed(1) + 's ' : 'pre ') + msg);
+        if (vrLog.length > 40) vrLog.shift();
+      }
+      function vrWatchdog() {
+        if (!VR.active || !VR.session) return;
+        vrLogAdd('tick: renders=' + vrRenderN + ' fps=' + (vrFpsVal || 0) +
+          ' srcs=' + (VR.session.inputSources ? VR.session.inputSources.length : 0) +
+          ' cam=(' + camera.position.x.toFixed(2) + ',' + camera.position.y.toFixed(2) + ',' + camera.position.z.toFixed(2) + ')');
+        if (performance.now() - vrEnterT > 6000 && vrRenderN === 0) {
+          vrLogAdd('WATCHDOG: session alive but ZERO frames rendered — auto-exit so the log is readable');
+          try { VR.session.end(); } catch (e) {}
+        }
+      }
+      function vrShowLog() {
+        const panel = document.getElementById('vr-diag-panel');
+        const body = document.getElementById('vr-diag-body');
+        if (!panel || !body) return;
+        body.innerHTML = '<div class="text-amber-300 font-bold mb-1">VR SESSION LOG</div>' +
+          vrLog.map((l) => '<div>' + l.replace(/</g, '&lt;') + '</div>').join('');
+        panel.classList.remove('hidden');
+      }
       function animate(now) {
         if (!renderer.xr || !renderer.xr.isPresenting) requestAnimationFrame(animate);
         const rawDt = Math.max(0.0001, (now - lastTime) / 1000);
@@ -9667,6 +9713,7 @@
         }
 
         renderer.render(scene, camera);
+        vrRenderN++;
         } catch (e) { vrTrap(e); }
       }
 
