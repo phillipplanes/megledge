@@ -7532,6 +7532,9 @@
 
         const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
         const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, player.yaw, 0, 'YXZ'));
+        // VR: level body-heading vector (rig yaw only, no head pitch/yaw).
+        // The scooter thrusts along this so looking around never steers it.
+        vrDpvFwd.set(0, 0, -1).applyEuler(vrDpvEuler.set(0, VR.turnYaw, 0, 'YXZ'));
 
         const inputDir = new THREE.Vector3();
         // Fins drive you forward; backing up is a scull or reverse frog-kick
@@ -7722,7 +7725,7 @@
           const swimAccel = dpvMode === 1 ? 24.0 : (isSprintKick ? 16.5 : 10.5);
 
           if (dpvMode === 1) {
-            player.vel.addScaledVector(forward, swimAccel * dt);
+            player.vel.addScaledVector(VR.active ? vrDpvFwd : forward, swimAccel * dt);
             if (isMoving) {
               const extraDir = inputDir.clone().normalize();
               if (extraDir.y > 0) extraDir.y *= ascPreset.climbMult;
@@ -8990,9 +8993,10 @@
         inputs: { left: null, right: null },
         moveX: 0, moveY: 0,   // left stick: swim (x strafe, y fwd/back)
         vertY: 0,              // right stick y: ascend(+)/descend(-)
-        trigPressed: false,    // fallback trigger edge-detect (polled from gamepad)
-        snapYaw: 0,            // accumulated snap-turn offset applied to the rig
-        snapCooldown: 0,
+        trigPressed: false,    // right-trigger edge-detect (polled from gamepad)
+        turnYaw: 0,            // smooth-turn heading applied to the rig (radians)
+        turning: false,        // right stick off-center (drives comfort vignette)
+        gripHeld: false,       // right grip held: right stick becomes throttle
         gaugeTimer: 0,
         vignetteTarget: 0
       };
@@ -9067,6 +9071,8 @@
       const xrRig = new THREE.Group();
       const vrTmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
       const vrTmpVec = new THREE.Vector3();
+      const vrDpvEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const vrDpvFwd = new THREE.Vector3(0, 0, -1);
 
       // Comfort vignette: fades in while swimming so peripheral motion is masked.
       const vrVignette = (() => {
@@ -9150,7 +9156,7 @@
         c.fillStyle = game.safetyStopActive ? '#ffb340' : '#94a3b8'; c.font = 'bold 21px monospace';
         c.fillText(stopTxt, 272, 254);
         c.fillStyle = game.targetedTooth ? '#ffb340' : '#475569'; c.font = 'bold 18px monospace';
-        c.fillText(game.targetedTooth ? 'TRIGGER: COLLECT' : 'L-STICK SWIM · R-STICK ASC/SNAP', 24, 264);
+        c.fillText(game.targetedTooth ? 'R-TRIGGER: COLLECT' : 'L-SWIM · R-TURN/ASC · GRIP+R-STICK: SCOOTER/BLOW', 24, 264);
         // TEMP CONTROLLER DEBUG ROWS (drop at stage polish)
         const lgp = VR.inputs.left && VR.inputs.left.gamepad;
         const rgp = VR.inputs.right && VR.inputs.right.gamepad;
@@ -9209,12 +9215,8 @@
         ring.position.y = 0.05;
         grip.add(ring);
       });
-      vrControllers.forEach((ctrl) => {
-        ctrl.addEventListener('selectstart', () => {
-          if (!VR.active || game.phase !== 'playing') return;
-          if (game.targetedTooth || game.targetedLobster) tryCollectTargetedTooth();
-        });
-      });
+      // Collect is edge-detected from the polled RIGHT trigger in vrFrame —
+      // keeping it in one place means no double-collect from selectstart.
       // Thumbstick reading that tolerates runtimes reporting the stick on
       // axes 2/3 instead of the xr-standard 0/1.
       function vrReadStick(gp) {
@@ -9229,7 +9231,6 @@
 
       function vrFrame(dt) {
         VR.moveX = 0; VR.moveY = 0; VR.vertY = 0;
-        let snapX = 0;
         // Poll input sources directly every frame — no dependence on
         // 'connected' events having fired.
         if (VR.session && VR.session.inputSources) {
@@ -9242,20 +9243,28 @@
         const rs = vrReadStick(VR.inputs.right && VR.inputs.right.gamepad);
         if (Math.abs(ls.x) > 0.12) VR.moveX = ls.x;
         if (Math.abs(ls.y) > 0.12) VR.moveY = ls.y;
-        if (Math.abs(rs.y) > 0.35) VR.vertY = rs.y;
-        if (Math.abs(rs.x) > 0.65) snapX = rs.x;
-        // Fallback trigger: poll button 0 (xr-standard trigger) in case
-        // selectstart events don't fire on this runtime.
         const lb = VR.inputs.left && VR.inputs.left.gamepad;
         const rb = VR.inputs.right && VR.inputs.right.gamepad;
-        const lTrig = !!(lb && lb.buttons && lb.buttons[0] && lb.buttons[0].pressed);
+        // Right grip (button 1) held: right stick becomes the scooter/blower
+        // throttle — up = DPV forward cruise, down = reverse sand-blow.
+        // The sim's own ShiftLeft / KeyR rules are reused untouched.
+        VR.gripHeld = !!(rb && rb.buttons && rb.buttons[1] && rb.buttons[1].pressed);
+        if (VR.gripHeld) {
+          player.keys['ShiftLeft'] = rs.y < -0.4;
+          player.keys['KeyR'] = rs.y > 0.4;
+        } else {
+          player.keys['ShiftLeft'] = false;
+          player.keys['KeyR'] = false;
+          if (Math.abs(rs.y) > 0.35) VR.vertY = rs.y;
+        }
+        // Collect: RIGHT TRIGGER only (button 0). Edge-detected poll — no
+        // dependence on selectstart firing on this runtime.
         const rTrig = !!(rb && rb.buttons && rb.buttons[0] && rb.buttons[0].pressed);
-        const anyTrig = lTrig || rTrig;
-        if (anyTrig && !VR.trigPressed && game.phase === 'playing' &&
+        if (rTrig && !VR.trigPressed && game.phase === 'playing' &&
             (game.targetedTooth || game.targetedLobster)) {
           tryCollectTargetedTooth();
         }
-        VR.trigPressed = anyTrig;
+        VR.trigPressed = rTrig;
         // Wrist gauge fallback: if the connected-event attach never happened,
         // hang it off the grip matching the left hand's input-source index.
         if (!vrGaugeGroup.parent && VR.session && VR.session.inputSources && VR.inputs.left) {
@@ -9265,19 +9274,22 @@
           vrGaugeGroup.position.set(0, 0.02, 0.07);
           vrGaugeGroup.rotation.set(-0.9, 0, Math.PI / 2);
         }
-        // Snap turns: 30° steps, edge-triggered, both comfort defaults.
-        VR.snapCooldown = Math.max(0, VR.snapCooldown - dt);
-        if (snapX !== 0 && VR.snapCooldown <= 0) {
-          VR.snapYaw -= Math.sign(snapX) * Math.PI / 6;
-          VR.snapCooldown = 0.3;
+        // Smooth turn: right stick X yaws at ~180 deg/s, analog and
+        // vignette-masked for comfort.
+        if (Math.abs(rs.x) > 0.15) {
+          VR.turnYaw -= rs.x * Math.PI * dt;
+          VR.turning = true;
+        } else {
+          VR.turning = false;
         }
-        xrRig.rotation.y = VR.snapYaw;
+        xrRig.rotation.y = VR.turnYaw;
         // Head orientation steers the swim direction (body yaw/pitch follow it)
         vrTmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
-        player.yaw = VR.snapYaw + vrTmpEuler.y;
+        player.yaw = VR.turnYaw + vrTmpEuler.y;
         player.pitch = Math.max(-1.45, Math.min(1.45, vrTmpEuler.x));
         // Comfort vignette tied to locomotion magnitude
-        const mag = Math.min(1, Math.hypot(VR.moveX, VR.moveY) + Math.abs(VR.vertY) * 0.5);
+        const mag = Math.min(1, Math.hypot(VR.moveX, VR.moveY) + Math.abs(VR.vertY) * 0.5
+          + (VR.turning ? 0.6 : 0));
         VR.vignetteTarget = mag;
         const vo = vrVignette.material.opacity;
         vrVignette.material.opacity = vo + (Math.min(0.85, VR.vignetteTarget) - vo) * Math.min(1, dt * 8);
@@ -9305,7 +9317,11 @@
         VR.inputs.left = null;
         VR.inputs.right = null;
         VR.moveX = 0; VR.moveY = 0; VR.vertY = 0;
-        VR.snapYaw = 0;
+        VR.turnYaw = 0;
+        VR.turning = false;
+        VR.gripHeld = false;
+        player.keys['ShiftLeft'] = false;
+        player.keys['KeyR'] = false;
         xrRig.rotation.y = 0;
         vrVignette.visible = false;
         vrVignette.material.opacity = 0;
@@ -9313,6 +9329,12 @@
         if (camera.parent === xrRig) {
           xrRig.remove(camera);
           scene.add(camera);
+        }
+        if (dpvGroup.parent === xrRig) {
+          xrRig.remove(dpvGroup);
+          camera.add(dpvGroup);
+          dpvGroup.position.set(0.54, -0.6, -1.04);
+          dpvGroup.rotation.y = 0;
         }
         camera.position.set(player.pos.x, player.camY, player.pos.z);
         scene.remove(xrRig);
@@ -9352,11 +9374,19 @@
             camera.position.set(0, 0, 0);
             camera.rotation.set(0, 0, 0);
             xrRig.add(camera);
+            // Scooter rides the rig torso, not the headset: head motion must
+            // not swing the DPV model around your view.
+            if (dpvGroup.parent === camera) {
+              camera.remove(dpvGroup);
+              xrRig.add(dpvGroup);
+              dpvGroup.position.set(0.34, -0.48, -0.72);
+              dpvGroup.rotation.y = 0;
+            }
             const p = renderer.xr.setSession(session);
             const onStart = () => {
               renderer.setAnimationLoop(animate);
               vrGaugeGroup.visible = true;
-              showToast('VR DIVE MODE — LEFT STICK SWIMS, RIGHT STICK ASCENDS & SNAP-TURNS, TRIGGER COLLECTS', 'cyan');
+              showToast('VR DIVE MODE: L-STICK SWIMS · R-STICK TURNS & ASCENDS · HOLD R-GRIP + STICK: SCOOTER/BLOW · R-TRIGGER COLLECTS', 'cyan');
             };
             if (p && p.then) p.then(onStart).catch(() => {}); else onStart();
             vrUpdateEnterButton();
