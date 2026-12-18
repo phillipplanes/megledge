@@ -1,0 +1,16 @@
+{
+  "root": true,
+  "env": { "browser": true, "es2022": true },
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "script" },
+  "globals": {
+    "THREE": "readonly",
+    "MEG_SHARK_G64": "readonly",
+    "MEG_BAIT_G64": "readonly",
+    "MEG_YELLOW_G64": "readonly",
+    "MEG_CUDA_G64": "readonly",
+    "MEG_STINGRAY_G64": "readonly"
+  },
+  "rules": {
+    "no-undef": "error"
+  }
+}

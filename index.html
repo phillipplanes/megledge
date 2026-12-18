@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v176 · cd53a53',
+        buildTag: 'v179 · ba6d9db',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -6418,13 +6418,16 @@
         let grade = 'A+';
         let gradeSub = 'MASTER DIVER';
         let gradeColor = 'oled-green';
+        // v179 fix: the pony-bailout line used to sit INSIDE this chain, which
+        // made the C branch an else of the pony check — every pony-free dive
+        // scoring 60+ was stamped down to C "RISKY PROFILE" no matter what.
         if (game.incidentCause) { grade = 'F'; gradeSub = 'INCIDENT'; gradeColor = 'oled-red'; }
         else if (score >= 95) { grade = 'A+'; gradeSub = game.boardedAtLadder ? 'LADDER BONUS' : 'EXEMPLARY'; }
         else if (score >= 85) { grade = 'A'; gradeSub = 'SAFE DIVE'; }
         else if (score >= 75) { grade = 'B'; gradeSub = 'MINOR ERRORS'; gradeColor = 'oled-cyan'; }
-        if (!game.incidentCause && game.ponyUsed) gradeSub = 'GAS MARGINS EXCEEDED — BAILOUT USED';
         else if (score >= 60) { grade = 'C'; gradeSub = 'RISKY PROFILE'; gradeColor = 'oled-amber'; }
         else { grade = 'D'; gradeSub = 'UNSAFE DIVE'; gradeColor = 'oled-red'; }
+        if (!game.incidentCause && game.ponyUsed) gradeSub = 'GAS MARGINS EXCEEDED — BAILOUT USED';
 
         const tagEl = document.getElementById('debrief-status-tag');
         const titleEl = document.getElementById('debrief-title');
@@ -8097,7 +8100,11 @@
           return;
         }
 
-        if (!game.dcsRolled && game.maxDepth > 25 && depth < 25) {
+        // The DCS roll happens once the diver SURFACES (depth < 5), after the
+        // safety stop at 10-21 ft. The old check (depth < 25) rolled the die
+        // BEFORE the stop was even possible, so the +0.15 armed-but-not-done
+        // penalty always applied and the -0.15 stop credit was dead code.
+        if (!game.dcsRolled && game.maxDepth > 25 && depth < 5) {
           game.dcsRolled = true;
           let bendRisk = 0;
           if (game.ndlViolated) bendRisk += 0.35;
@@ -8145,8 +8152,15 @@
           const rawFpm = (oldest.d - depth) / spanMin;
           game.ascentRateFpm += (rawFpm - game.ascentRateFpm) * Math.min(1, dt * 3.0);
         }
-        const fastAscent = game.ascentRateFpm > 40 && depth > 12;
-        if (fastAscent) game.fastAscentViolations += dt;
+        // Each fast-ascent second is weighted by how far the 40 ft/min limit
+        // was exceeded: a brief 55-65 ft/min blip barely registers, while a
+        // sustained rocket ascent adds up quickly. The old flat +1.0/s made a
+        // couple of momentary blips count the same as blasting to the surface.
+        const fastAscent = game.ascentRateFpm > 40 && depth > 12; // HUD alarm also reads this
+        if (fastAscent) {
+          const excess = Math.min(2.5, (game.ascentRateFpm - 40) / 40);
+          game.fastAscentViolations += dt * excess;
+        }
 
         if (game.safetyStopArmed && !game.safetyStopDone) {
           if (depth >= 10.5 && depth <= 21.5) {
