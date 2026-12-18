@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v177 · 8217a84',
+        buildTag: 'v178 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -8153,7 +8153,8 @@
         // was exceeded: a brief 55-65 ft/min blip barely registers, while a
         // sustained rocket ascent adds up quickly. The old flat +1.0/s made a
         // couple of momentary blips count the same as blasting to the surface.
-        if (game.ascentRateFpm > 40 && depth > 12) {
+        const fastAscent = game.ascentRateFpm > 40 && depth > 12; // HUD alarm also reads this
+        if (fastAscent) {
           const excess = Math.min(2.5, (game.ascentRateFpm - 40) / 40);
           game.fastAscentViolations += dt * excess;
         }
