@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v170 · 4d39711',
+        buildTag: 'v171 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -2883,6 +2883,63 @@
         if (mx * mx + mz * mz < 0.000004) return;
         smoothFaceTowards(obj, obj.position.x + mx * 8, obj.position.y + my * 8, obj.position.z + mz * 8, dt, rate);
       }
+
+      /* =====================================================================
+       * SWIM CORE (protected module) — every swimming creature moves through
+       * these primitives. Nothing else in the game advances creature motion.
+       *
+       * Contract for the rest of the codebase:
+       *   - Outside code may CALL SwimCore.* and set spawn-time userData
+       *     (centerX/centerZ/radius/y/speed/angle), but must never mutate
+       *     motion fields mid-dive or reimplement orbit logic elsewhere.
+       *   - The module is frozen: no monkey-patching, no field injection.
+       *
+       * Natural-swimming behaviors inside:
+       *   kickGlide  — fish don't hold one speed; every tail beat surges and
+       *                every between-beat is a glide (speed +-20% sine).
+       *   bank       — creatures roll INTO turns proportional to turn rate,
+       *                the way real fish hold a banked arc through a circle.
+       *   orbitCruise — the shared orbit path (sharks, barracudas): floor
+       *                clearance, vertical swell, rock avoidance, diver spook,
+       *                turn-limited facing, banking, kick-and-glide speed.
+       * ===================================================================== */
+      const SwimCore = (() => {
+        function kickGlide(t, seed, freq = 1.7) {
+          return 0.8 + 0.4 * (0.5 + 0.5 * Math.sin(t * freq + seed));
+        }
+        function bank(obj, angVel, maxRoll, dt, k = 3.0) {
+          const target = THREE.MathUtils.clamp(angVel * -2.2, -maxRoll, maxRoll);
+          obj.rotation.z += (target - obj.rotation.z) * Math.min(1, dt * k);
+          return obj.rotation.z;
+        }
+        function orbitCruise(obj, dt, cfg) {
+          const o = obj.userData;
+          const kick = kickGlide(game.realTimeSec, o.angle || 0, cfg.beat || 1.6);
+          const angVel = (o.speed || 0.2) * kick;
+          o.angle += angVel * dt;
+          const px = obj.position.x, py = obj.position.y, pz = obj.position.z;
+          const nx = o.centerX + Math.cos(o.angle) * o.radius;
+          const nz = o.centerZ + Math.sin(o.angle) * o.radius;
+          let rawY = o.y + Math.sin(o.angle * 2) * cfg.sineAmp;
+          const fy = getRenderedFloorY(nx, nz);
+          if (rawY < fy + cfg.floorClear) rawY = fy + cfg.floorClear;
+          const ny = easedY(o, rawY, dt);
+          obj.position.set(nx, ny, nz);
+          keepOrbitOutsideColliders(o, cfg.orbitClear);
+          resolveWildlifeCollision(obj, cfg.bodyR, undefined, Math.min(1, dt * 6));
+          const rep = diverRepel(obj.position.x, obj.position.z, obj.position.y, cfg.repelR);
+          if (rep) {
+            obj.position.x += rep.x;
+            obj.position.z += rep.z;
+            o.centerX += rep.x;
+            o.centerZ += rep.z;
+          }
+          faceAlongMotion(obj, px, py, pz, dt, cfg.faceRate || 6.0);
+          if (cfg.maxRoll) bank(obj, angVel * Math.sign(o.speed || 1), cfg.maxRoll, dt);
+          return kick;
+        }
+        return Object.freeze({ kickGlide, bank, orbitCruise });
+      })();
 
       // Horizontal push vector that carries a point `clearR` ft away from the
       // diver (ignored when far above/below him). Returned as {x, z} or null.
@@ -8225,33 +8282,13 @@
         });
 
         sharks.forEach((sh) => {
-          sh.userData.angle += sh.userData.speed * dt;
-          const nx = sh.userData.centerX + Math.cos(sh.userData.angle) * sh.userData.radius;
-          const nz = sh.userData.centerZ + Math.sin(sh.userData.angle) * sh.userData.radius;
-          let rawY = sh.userData.y + Math.sin(sh.userData.angle * 2) * 0.9;
-          const sharkFloorY = getRenderedFloorY(nx, nz);
-          if (rawY < sharkFloorY + 1.6) rawY = sharkFloorY + 1.6;
-          const ny = easedY(sh.userData, rawY, dt);
-          const lookAhead = sh.userData.angle + Math.sign(sh.userData.speed || 1) * 0.08;
-          const lx = sh.userData.centerX + Math.cos(lookAhead) * sh.userData.radius;
-          const lz = sh.userData.centerZ + Math.sin(lookAhead) * sh.userData.radius;
-          const ly = Math.max(ny, sh.userData.y + Math.sin(lookAhead * 2) * 0.9);
-          const shPrevX = sh.position.x, shPrevY = sh.position.y, shPrevZ = sh.position.z;
-          sh.position.set(nx, ny, nz);
-          keepOrbitOutsideColliders(sh.userData, 1.4);
-          resolveWildlifeCollision(sh, 1.2, undefined, Math.min(1, dt * 6));
-          const shRepel = diverRepel(sh.position.x, sh.position.z, sh.position.y, 9);
-          if (shRepel) {
-            sh.position.x += shRepel.x; sh.position.z += shRepel.z;
-            sh.userData.centerX += shRepel.x; sh.userData.centerZ += shRepel.z;
-          }
-          faceAlongMotion(sh, shPrevX, shPrevY, shPrevZ, dt, 4.0);
-          const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
+          const kick = SwimCore.orbitCruise(sh, dt, { sineAmp: 0.9, floorClear: 1.6, orbitClear: 1.4, bodyR: 1.2, repelR: 9, faceRate: 4.0, maxRoll: 0.06, beat: 1.5 });
+          // Tail beat frequency and sweep both scale with the kick-glide surge.
+          const beatT = game.realTimeSec * (1.6 + kick * 1.6) + sh.userData.angle;
           const swayK = Math.min(1, dt * 4);
           sh.rotateY(Math.sin(beatT) * -0.045 * swayK);
-          sh.rotateZ(Math.sin(sh.userData.angle * 2) * 0.07 * swayK);
           if (sh.userData.tailPivot) {
-            sh.userData.tailPivot.rotation.y = Math.sin(beatT - 0.9) * 0.24;
+            sh.userData.tailPivot.rotation.y = Math.sin(beatT - 0.9) * (0.16 + kick * 0.16);
             sh.userData.tailPivot.rotation.z = Math.sin(beatT) * 0.05;
           }
           if (sh.userData.pectPivots) {
@@ -8262,29 +8299,9 @@
         });
 
         barracudas.forEach((bc) => {
-          bc.userData.angle += bc.userData.speed * dt;
-          const nx = bc.userData.centerX + Math.cos(bc.userData.angle) * bc.userData.radius;
-          const nz = bc.userData.centerZ + Math.sin(bc.userData.angle) * bc.userData.radius;
-          let rawY = bc.userData.y + Math.sin(bc.userData.angle * 2) * 0.35;
-          const cudaFloorY = getRenderedFloorY(nx, nz);
-          if (rawY < cudaFloorY + 1.4) rawY = cudaFloorY + 1.4;
-          const ny = easedY(bc.userData, rawY, dt);
-          const lookAhead = bc.userData.angle + Math.sign(bc.userData.speed || 1) * 0.08;
-          const lx = bc.userData.centerX + Math.cos(lookAhead) * bc.userData.radius;
-          const lz = bc.userData.centerZ + Math.sin(lookAhead) * bc.userData.radius;
-          const ly = Math.max(ny, bc.userData.y + Math.sin(lookAhead * 2) * 0.35);
-          const bcPrevX = bc.position.x, bcPrevY = bc.position.y, bcPrevZ = bc.position.z;
-          bc.position.set(nx, ny, nz);
-          keepOrbitOutsideColliders(bc.userData, 0.7);
-          resolveWildlifeCollision(bc, 0.45, undefined, Math.min(1, dt * 6));
-          const bcRepel = diverRepel(bc.position.x, bc.position.z, bc.position.y, 7);
-          if (bcRepel) {
-            bc.position.x += bcRepel.x; bc.position.z += bcRepel.z;
-            bc.userData.centerX += bcRepel.x; bc.userData.centerZ += bcRepel.z;
-          }
-          faceAlongMotion(bc, bcPrevX, bcPrevY, bcPrevZ, dt);
+          const kick = SwimCore.orbitCruise(bc, dt, { sineAmp: 0.35, floorClear: 1.4, orbitClear: 0.7, bodyR: 0.45, repelR: 7, faceRate: 6.0, maxRoll: 0.04, beat: 2.2 });
           if (bc.userData.tailPivot) {
-            bc.userData.tailPivot.rotation.y = Math.sin(game.realTimeSec * 7.5 + bc.userData.angle) * 0.25;
+            bc.userData.tailPivot.rotation.y = Math.sin(game.realTimeSec * (5.5 + kick * 4.5) + bc.userData.angle) * 0.25;
           }
         });
 
@@ -8517,7 +8534,8 @@
         }
 
         fishSchools.forEach((sc) => {
-          sc.angle += sc.speed * dt;
+          const scKick = SwimCore.kickGlide(game.realTimeSec, sc.angle, 1.9);
+          sc.angle += sc.speed * scKick * dt;
           const sx = sc.center.x + Math.cos(sc.angle) * sc.radius;
           const sz = sc.center.z + Math.sin(sc.angle) * sc.radius;
           let rawY = sc.center.y + Math.sin(sc.angle * 2) * 1.2;
@@ -8547,6 +8565,7 @@
           sc.group.position.y = sy;
           resolveWildlifeCollision(sc.group, 1.4, undefined, Math.min(1, dt * 6));
           faceAlongMotion(sc.group, scPrevX, scPrevY, scPrevZ, dt);
+          SwimCore.bank(sc.group, (sc.speed || 0.2) * scKick, 0.05, dt);
           sc.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
@@ -8556,12 +8575,13 @@
               m.position.z = off.z + Math.cos(t * 0.8 + m.userData.phase * 1.1) * 0.55;
             }
             keepSchoolMemberClear(m, sc.group.position.x, sc.group.position.y, sc.group.position.z, 0.45, sc.group);
-            if (m.userData.tail) m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + m.userData.phase) * 0.35;
+            if (m.userData.tail) m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + m.userData.phase) * (0.22 + scKick * 0.18);
           });
         });
 
         baitSchools.forEach((bs) => {
-          bs.angle += bs.speed * dt;
+          const bsKick = SwimCore.kickGlide(game.realTimeSec, bs.angle, 2.3);
+          bs.angle += bs.speed * bsKick * dt;
           const bx = bs.center.x + Math.cos(bs.angle) * bs.radius;
           const bz = bs.center.z + Math.sin(bs.angle) * bs.radius;
           let rawY = bs.center.y + Math.sin(bs.angle * 2) * 1.7;
@@ -8590,6 +8610,7 @@
           bs.group.position.y = by;
           resolveWildlifeCollision(bs.group, 1.6, undefined, Math.min(1, dt * 6));
           faceAlongMotion(bs.group, bsPrevX, bsPrevY, bsPrevZ, dt);
+          SwimCore.bank(bs.group, (bs.speed || 0.2) * bsKick, 0.04, dt);
           bs.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
@@ -8599,7 +8620,7 @@
               m.position.z = off.z + Math.cos(t * 1.0 + m.userData.phase * 0.9) * 0.42;
             }
             keepSchoolMemberClear(m, bx, by, bz, 0.4, bs.group);
-            m.rotation.z = Math.sin(game.realTimeSec * 14 + m.userData.phase) * 0.18;
+            m.rotation.z = Math.sin(game.realTimeSec * 14 + m.userData.phase) * (0.12 + bsKick * 0.1);
           });
         });
 
