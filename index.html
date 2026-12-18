@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v171 · 77da9d0',
+        buildTag: 'v172 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -2878,10 +2878,15 @@
       // reversed swimmers glide sideways or backwards for seconds at a time.
       function faceAlongMotion(obj, prevX, prevY, prevZ, dt, rate = 6.0) {
         const mx = obj.position.x - prevX;
-        const my = obj.position.y - prevY;
         const mz = obj.position.z - prevZ;
-        if (mx * mx + mz * mz < 0.000004) return;
-        smoothFaceTowards(obj, obj.position.x + mx * 8, obj.position.y + my * 8, obj.position.z + mz * 8, dt, rate);
+        const mxz = Math.hypot(mx, mz);
+        if (mxz * mxz < 0.000004) return;
+        const my = obj.position.y - prevY;
+        // Clamp the vertical share of the look target (~40° pitch max).
+        // Near-vertical motion vectors make lookAt roll degenerately, which
+        // is what made sharks swim on their side after a big position pop.
+        const myc = THREE.MathUtils.clamp(my, -mxz * 0.85, mxz * 0.85);
+        smoothFaceTowards(obj, obj.position.x + mx * 8, obj.position.y + myc * 8, obj.position.z + mz * 8, dt, rate);
       }
 
       /* =====================================================================
@@ -2943,6 +2948,7 @@
 
       // Horizontal push vector that carries a point `clearR` ft away from the
       // diver (ignored when far above/below him). Returned as {x, z} or null.
+      let _repelLastT = null, _repelDt = 0.016;
       function diverRepel(px, pz, py, clearR) {
         const dx = px - player.pos.x;
         const dz = pz - player.pos.z;
@@ -2951,7 +2957,19 @@
         if (dSq >= clearR * clearR || dSq < 0.000001) return null;
         const d = Math.sqrt(dSq);
         const push = clearR - d;
-        return { x: (dx / d) * push, z: (dz / d) * push };
+        // Gentle avoidance: apply a fraction of the remaining gap each frame
+        // (an exponential ease over ~half a second) instead of teleporting the
+        // creature out of the diver's bubble in one frame. The avoidance now
+        // reads as a smooth swimming curve, not a spooked sideways shove.
+        // One dt is shared per frame, whatever creature asks first.
+        const now = game.realTimeSec;
+        if (_repelLastT === null) { _repelLastT = now; _repelDt = 0.016; }
+        else if (now !== _repelLastT) {
+          _repelDt = Math.min(0.1, Math.max(0.001, now - _repelLastT));
+          _repelLastT = now;
+        }
+        const ease = Math.min(1, _repelDt * 2.0);
+        return { x: (dx / d) * push * ease, z: (dz / d) * push * ease };
       }
 
       function resolveWildlifeCollision(obj, radius, hideUnder, smoothK) {
