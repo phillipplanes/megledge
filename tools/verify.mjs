@@ -1,0 +1,54 @@
+// Regression guard for Meg Ledge. Run with: node tools/verify.mjs
+// Checks hard-won invariants so a bad edit cannot silently ship.
+import { readFileSync, existsSync } from 'node:fs';
+import { Script, createContext } from 'node:vm';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+const failures = [];
+const ok = (name, cond) => { if (!cond) failures.push(name); console.log((cond ? 'PASS' : 'FAIL') + '  ' + name); };
+
+// 1. Syntax: every inline <script> must compile (skip the giant base64 model payloads).
+const modelB64 = /MEG_(SHARK|BAIT|YELLOW|CUDA|STINGRAY)_G64/;
+let scripts = [], m, re = /<script>([\s\S]*?)<\/script>/g;
+while ((m = re.exec(html))) scripts.push(m[1]);
+scripts = scripts.filter(s => !modelB64.test(s.slice(0, 200)) || s.length < 5000);
+let syntaxOk = true;
+for (const s of scripts) {
+  try { new Script(s, { importAssertions: undefined }); } catch (e) { syntaxOk = false; console.log('  syntax error: ' + e.message); }
+}
+ok('all inline scripts compile', syntaxOk);
+
+// 2. Verified model orientations. These yaw constants were verified against
+//    the GLB geometry; flipping one silently turns a species backwards.
+ok('YELLOW_MODEL_YAW === 0 (nose verified at +z)', /const YELLOW_MODEL_YAW = 0;/.test(html));
+ok('SHARK_MODEL_YAW === 0', /const SHARK_MODEL_YAW = 0;/.test(html));
+ok('CUDA_MODEL_YAW === 0', /const CUDA_MODEL_YAW = 0;/.test(html));
+ok('BAIT_MODEL_YAW === 0', /const BAIT_MODEL_YAW = 0;/.test(html));
+ok('STINGRAY_MODEL_YAW === 0', /const STINGRAY_MODEL_YAW = 0;/.test(html));
+
+// 3. Upright swimming: SwimCore.bank must hold roll at 0 (v174). Any Euler
+//    rotation.z write on a quaternion-driven creature reintroduces the
+//    sideways-shark bug (v173).
+ok('SwimCore.bank is a no-op returning 0', /function bank\(obj, angVel, maxRoll, dt, k = 3\.0\) \{\s*\/\/[\s\S]*?return 0;/.test(html));
+ok('bank body has no rotation.z write', !/function bank[\s\S]{0,600}?rotation\.z/.test(html));
+ok('ray update has no rotation.z roll write', !/er\.rotation\.z \+=/.test(html));
+
+// 4. Facing: pitch clamp in faceAlongMotion (v172) and smooth diver repel (v172).
+ok('faceAlongMotion clamps vertical look share', /const myc = THREE\.MathUtils\.clamp\(my, -mxz \* 0\.85, mxz \* 0\.85\);/.test(html));
+ok('diverRepel eases over time (no teleport)', /const ease = Math\.min\(1, _repelDt \* 2\.0\);/.test(html));
+
+// 5. SwimCore module is frozen; orbitCruise is the only orbit path.
+ok('SwimCore module is Object.freeze-d', /return Object\.freeze\(\{ kickGlide, bank, orbitCruise \}\);/.test(html));
+
+// 6. Structure: repo index.html must load the sibling model file, which must exist.
+ok('index.html loads stingray-model.js', /<script src="stingray-model\.js"><\/script>/.test(html));
+ok('stingray-model.js present in repo', existsSync(join(root, 'stingray-model.js')));
+
+// 7. Build tag stamped with a commit sha (never left 'pending').
+ok('buildTag is stamped (not pending)', /buildTag: 'v\d+ · (?!commit pending)[0-9a-f]{7}'/.test(html));
+
+console.log(failures.length ? '\n' + failures.length + ' CHECK(S) FAILED' : '\nALL CHECKS PASSED');
+process.exit(failures.length ? 1 : 0);
