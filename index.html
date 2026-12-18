@@ -2391,7 +2391,7 @@
       })();
 
       const YELLOW_MODEL_TARGET_LEN = 1.2;   // world units, matches the old sphere-body school fish
-      const YELLOW_MODEL_YAW = 0;            // if yellowtails swim backwards, set to Math.PI
+      const YELLOW_MODEL_YAW = Math.PI;      // the GLB's nose points down -z; flip it so schools swim nose-first
       (function loadYellowtailModel() {
         try {
           if (!window.MEG_YELLOW_G64 || typeof THREE.GLTFLoader === 'undefined') return;
@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v174 · 605b359',
+        buildTag: 'v175 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -8455,7 +8455,7 @@
             }
           } else if (ud.state === 'cruise') {
             ud.cruiseT -= dt;
-            ud.cruiseAng += dt * 0.22 * ud.cruiseDir;
+            ud.cruiseAng += dt * 0.08 * ud.cruiseDir; // ~0.8-1.5 ft/s on a 10-19 ft circle: a slow, bird-like glide
             er.position.set(
               ud.cruiseCx + Math.cos(ud.cruiseAng) * ud.cruiseR,
               ud.cruiseBaseY + Math.sin(ud.cruiseAng * 2.5) * 1.3,
@@ -8468,7 +8468,7 @@
             }
           } else if (ud.state === 'flee') {
             ud.fleeT -= dt;
-            const fSpd = ud.fleeT > 5.5 ? 4.4 : 2.4;   // burst first, then settle into a glide
+            const fSpd = ud.fleeT > 5.5 ? 2.6 : 1.4;   // short burst, then a relaxed glide away
             er.position.x += ud.fleeVec.x * fSpd * dt;
             er.position.z += ud.fleeVec.z * fSpd * dt;
             er.position.y += (getRenderedFloorY(er.position.x, er.position.z) + 2.2 - er.position.y) * Math.min(1, dt * 1.6);
@@ -8492,7 +8492,7 @@
                 wFlat.needsUpdate = true;
               }
             } else {
-              const step = Math.min(distL, dt * 5.5);
+              const step = Math.min(distL, dt * 2.5);
               er.position.x += (toX / distL) * step;
               er.position.z += (toZ / distL) * step;
               er.position.y += (getRenderedFloorY(er.position.x, er.position.z) + 0.16 - er.position.y) * Math.min(1, dt * 1.5);
@@ -8508,9 +8508,10 @@
             }
             faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
             if (ud.isModel) {
-              // GLB ray: single static mesh, so no per-vertex wing flap — instead
-              // give it a slow banking roll, the way gliding rays oscillate.
-              er.rotation.z += (Math.sin(game.realTimeSec * 3.2 + ud.seed) * 0.07 - er.rotation.z) * Math.min(1, dt * 4);
+              // GLB ray: single static mesh, so no per-vertex wing flap.
+              // The old slow-bank oscillation wrote rotation.z (a world-frame
+              // Euler component) on a quaternion-driven object, the same
+              // corruption that put sharks on their side. Rays stay upright.
             } else if (ud.wingGeo && ud.wingGeo.attributes) {
               const wPos = ud.wingGeo.attributes.position;
               for (let i = 0; i < wPos.count; i++) {
