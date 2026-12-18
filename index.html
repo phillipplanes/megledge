@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v176 · cd53a53',
+        buildTag: 'v177 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -8097,7 +8097,11 @@
           return;
         }
 
-        if (!game.dcsRolled && game.maxDepth > 25 && depth < 25) {
+        // The DCS roll happens once the diver SURFACES (depth < 5), after the
+        // safety stop at 10-21 ft. The old check (depth < 25) rolled the die
+        // BEFORE the stop was even possible, so the +0.15 armed-but-not-done
+        // penalty always applied and the -0.15 stop credit was dead code.
+        if (!game.dcsRolled && game.maxDepth > 25 && depth < 5) {
           game.dcsRolled = true;
           let bendRisk = 0;
           if (game.ndlViolated) bendRisk += 0.35;
@@ -8145,8 +8149,14 @@
           const rawFpm = (oldest.d - depth) / spanMin;
           game.ascentRateFpm += (rawFpm - game.ascentRateFpm) * Math.min(1, dt * 3.0);
         }
-        const fastAscent = game.ascentRateFpm > 40 && depth > 12;
-        if (fastAscent) game.fastAscentViolations += dt;
+        // Each fast-ascent second is weighted by how far the 40 ft/min limit
+        // was exceeded: a brief 55-65 ft/min blip barely registers, while a
+        // sustained rocket ascent adds up quickly. The old flat +1.0/s made a
+        // couple of momentary blips count the same as blasting to the surface.
+        if (game.ascentRateFpm > 40 && depth > 12) {
+          const excess = Math.min(2.5, (game.ascentRateFpm - 40) / 40);
+          game.fastAscentViolations += dt * excess;
+        }
 
         if (game.safetyStopArmed && !game.safetyStopDone) {
           if (depth >= 10.5 && depth <= 21.5) {
