@@ -2391,7 +2391,7 @@
       })();
 
       const YELLOW_MODEL_TARGET_LEN = 1.2;   // world units, matches the old sphere-body school fish
-      const YELLOW_MODEL_YAW = Math.PI;      // the GLB's nose points down -z; flip it so schools swim nose-first
+      const YELLOW_MODEL_YAW = 0;            // verified: GLB nose is at +z (snout bones/shape), matches lookAt; keep 0
       (function loadYellowtailModel() {
         try {
           if (!window.MEG_YELLOW_G64 || typeof THREE.GLTFLoader === 'undefined') return;
@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v175 · 03adb4a',
+        buildTag: 'v176 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
