@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v173 · f579d42',
+        buildTag: 'v174 · commit pending',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -2913,19 +2913,12 @@
           return 0.8 + 0.4 * (0.5 + 0.5 * Math.sin(t * freq + seed));
         }
         function bank(obj, angVel, maxRoll, dt, k = 3.0) {
-          // Roll about the model's LOCAL forward axis. The old version wrote
-          // obj.rotation.z (a world-frame Euler component); once a creature's
-          // yaw passed near 90 degrees the XYZ decomposition of its slerped
-          // quaternion put non-roll values in that component, so `+=` twisted
-          // the body onto its side instead of banking it. The eased roll now
-          // lives in userData and is applied with rotateZ after facing, so
-          // it composes cleanly with the quaternion slerp in faceAlongMotion.
-          const o = obj.userData;
-          const target = THREE.MathUtils.clamp(angVel * -2.2, -maxRoll, maxRoll);
-          if (o._bankRoll === undefined) o._bankRoll = 0;
-          o._bankRoll += (target - o._bankRoll) * Math.min(1, dt * k);
-          if (Math.abs(o._bankRoll) > 0.0001) obj.rotateZ(o._bankRoll);
-          return o._bankRoll;
+          // ALL creatures swim UPRIGHT. Banked turns read as a roll on these
+          // models, so bank() is now a no-op that actively holds roll at 0:
+          // faceAlongMotion's quaternion slerp already converges on a level
+          // orientation, so no rotateZ is applied. Signature kept so the
+          // SwimCore contract and all callers stay untouched.
+          return 0;
         }
         function orbitCruise(obj, dt, cfg) {
           const o = obj.userData;
