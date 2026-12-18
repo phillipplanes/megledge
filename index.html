@@ -2460,7 +2460,7 @@
         } catch (e) { console.warn('Barracuda model load failed:', e); }
       })();
 
-      const STINGRAY_MODEL_TARGET_SPAN = 5.5; // ft wingspan, matches the procedural ray scale
+      const STINGRAY_MODEL_TARGET_SPAN = 5.5; // ft fin-tip-to-fin-tip wingspan: a big adult female
       const STINGRAY_MODEL_YAW = 0;           // if the ray swims backwards, set to Math.PI
       (function loadStingrayModel() {
         try {
@@ -2481,9 +2481,11 @@
               baked.add(rayMesh);
               const box = new THREE.Box3().setFromObject(baked);
               const size = box.getSize(new THREE.Vector3());
-              const span = Math.max(size.x, size.z);          // wings are the wide axis
-              baked.scale.setScalar(STINGRAY_MODEL_TARGET_SPAN / span);
-              if (span === size.z) baked.rotation.y = Math.PI / 2; // wings onto X, travel along Z
+              // This model's wings lie on X; the Z axis runs longer only because
+              // of the whip tail. Scaling by the longest axis shrank the disc by
+              // ~40% and the yaw swap made the ray glide sideways, so scale by
+              // the wing span and keep the nose-tail axis on travel (Z).
+              baked.scale.setScalar(STINGRAY_MODEL_TARGET_SPAN / size.x);
               const box2 = new THREE.Box3().setFromObject(baked);
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (STINGRAY_MODEL_YAW) baked.rotation.y += STINGRAY_MODEL_YAW;
@@ -2523,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v169 · commit pending',
+        buildTag: 'v170 · 4d39711',
 
         hudPrefs: {
           sizeIdx: 0,
