@@ -1,7 +1,7 @@
 // Regression guard for Meg Ledge. Run with: node tools/verify.mjs
 // Checks hard-won invariants so a bad edit cannot silently ship.
 import { readFileSync, existsSync } from 'node:fs';
-import { Script, createContext } from 'node:vm';
+import { Script } from 'node:vm';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,7 +17,7 @@ while ((m = re.exec(html))) scripts.push(m[1]);
 scripts = scripts.filter(s => !modelB64.test(s.slice(0, 200)) || s.length < 5000);
 let syntaxOk = true;
 for (const s of scripts) {
-  try { new Script(s, { importAssertions: undefined }); } catch (e) { syntaxOk = false; console.log('  syntax error: ' + e.message); }
+  try { new Script(s); } catch (e) { syntaxOk = false; console.log('  syntax error: ' + e.message); }
 }
 ok('all inline scripts compile', syntaxOk);
 
@@ -49,6 +49,16 @@ ok('stingray-model.js present in repo', existsSync(join(root, 'stingray-model.js
 
 // 7. Build tag stamped with a commit sha (never left 'pending').
 ok('buildTag is stamped (not pending)', /buildTag: 'v\d+ · (?!commit pending)[0-9a-f]{7}'/.test(html));
+
+// 8. Grade ladder (v179): the pony gradeSub line must come AFTER the full
+//    A/B/C/D else-if chain, not in the middle of it. When it sat mid-chain,
+//    the C branch became an else of the pony check and every pony-free dive
+//    scoring 60+ was stamped down to a C.
+ok('grade ladder is one contiguous chain', /grade = 'B'; gradeSub = 'MINOR ERRORS'; gradeColor = 'oled-cyan'; \}\s*else if \(score >= 60\) \{ grade = 'C';/.test(html));
+
+// 9. Deco calculator (v177/v178): DCS roll at the surface, fastAscent defined.
+ok('DCS roll fires at the surface', /depth < 5\) \{\s*\n\s*game\.dcsRolled = true;/.test(html));
+ok('fastAscent declared before use', /const fastAscent = game\.ascentRateFpm > 40 && depth > 12; \/\/ HUD alarm also reads this/.test(html));
 
 console.log(failures.length ? '\n' + failures.length + ' CHECK(S) FAILED' : '\nALL CHECKS PASSED');
 process.exit(failures.length ? 1 : 0);
