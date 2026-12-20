@@ -5362,7 +5362,7 @@
            with count, a few thousand float ops/frame at 2500 particles).
            Density up ~3x, with per-particle size, shape-kind, tint and alpha
            so the water reads "full" instead of a uniform speck field. */
-        const snowCount = IS_TOUCH_DEVICE ? 900 : 2400;
+        const snowCount = IS_TOUCH_DEVICE ? 1080 : 2880;   // +20% density per user request
         const snowPositions = new Float32Array(snowCount * 3);
         const snowSizes = new Float32Array(snowCount);
         const snowAlphas = new Float32Array(snowCount);
