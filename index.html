@@ -8392,6 +8392,9 @@
             er.position.y = getRenderedFloorY(er.position.x, er.position.z) + 0.16;
             ud.heading += Math.sin(game.realTimeSec * 0.18 + ud.seed) * dt * 0.06;
             er.rotation.y = ud.heading;
+            // Settle fully level: leftover pitch/roll from a descent would
+            // otherwise leave a landed ray lying on its back.
+            er.rotation.x *= 1 - Math.min(1, dt * 4);
             er.rotation.z *= 1 - Math.min(1, dt * 4);
             ud.nextCruise -= dt;
             if (ud.nextCruise <= 0) {
@@ -8445,7 +8448,11 @@
               ud.state = 'rest';
               ud.heading = Math.random() * Math.PI * 2;
               ud.nextCruise = 45 + Math.random() * 75;
-              er.rotation.y = ud.heading;
+              // Touch down LEVEL. The final stretch of a descent is nearly
+              // straight down, and facing along that motion degenerates the
+              // up-vector so the ray can flip belly-up; freezing that into
+              // the rest state left rays lying on their backs.
+              er.rotation.set(0, ud.heading, 0);
               if (!ud.isModel && ud.wingGeo && ud.wingGeo.attributes) {
                 const wFlat = ud.wingGeo.attributes.position;   // sit flat again
                 for (let i = 0; i < wFlat.count; i++) wFlat.setY(i, 0);
@@ -8466,7 +8473,20 @@
               er.position.x += erRepel.x; er.position.z += erRepel.z;
               if (ud.state === 'cruise') { ud.cruiseCx += erRepel.x; ud.cruiseCz += erRepel.z; }
             }
-            faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
+            if (ud.state === 'descend') {
+              // Descend: face the landing spot, LEVEL, instead of along the
+              // (mostly downward) motion. Near-vertical look targets are what
+              // flipped rays onto their backs in the first place.
+              const dLand = Math.hypot(ud.landX - er.position.x, ud.landZ - er.position.z);
+              if (dLand > 2.5) {
+                smoothFaceTowards(er, ud.landX, er.position.y, ud.landZ, dt, 3.0);
+              } else {
+                er.rotation.x *= 1 - Math.min(1, dt * 2.5);
+                er.rotation.z *= 1 - Math.min(1, dt * 2.5);
+              }
+            } else {
+              faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
+            }
             if (ud.isModel) {
               // GLB ray: single static mesh, so no per-vertex wing flap — instead
               // give it a slow banking roll, the way gliding rays oscillate.
