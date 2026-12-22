@@ -3045,6 +3045,164 @@
         return new THREE.Vector3(x, y, z);
       }
 
+      // =====================================================================
+      // Deployable reel line (dark/murky-water navigation aid).
+      // Clipped to the anchor with [L]; pays out along the diver's ACTUAL
+      // collision-resolved path, so it bends around every boulder and ledge
+      // the diver went around and can never cross solid rock. A follow-line
+      // HUD arrow guides the diver back along it (or back to it if lost).
+      // =====================================================================
+      const REEL_CAPACITY_FT = 150;
+      let reelAnchorPos = null;   // set per site in buildUnderwaterWorld
+      let reelState = null;       // { pts, length, mesh, warned, rebuildT, hudT }
+      let reelHudEl = null, reelHudArrow = null, reelHudText = null;
+
+      function reelReset() {
+        if (reelState && reelState.mesh) {
+          if (reelState.mesh.parent) reelState.mesh.parent.remove(reelState.mesh);
+          reelState.mesh.geometry.dispose();
+        }
+        reelState = null;
+        if (reelHudEl) reelHudEl.style.display = 'none';
+      }
+
+      function reelEnsureHud() {
+        if (reelHudEl) { reelHudEl.style.display = 'flex'; return; }
+        reelHudEl = document.createElement('div');
+        reelHudEl.id = 'reel-hud';
+        reelHudEl.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:rgba(2,6,23,0.82);border:1px solid rgba(163,230,53,0.55);font-family:monospace;font-size:12px;color:#d9f99d;pointer-events:none;white-space:nowrap;';
+        reelHudArrow = document.createElement('span');
+        reelHudArrow.textContent = '➤';
+        reelHudArrow.style.cssText = 'display:inline-block;font-size:14px;color:#a3e635;';
+        reelHudText = document.createElement('span');
+        reelHudEl.appendChild(reelHudArrow);
+        reelHudEl.appendChild(reelHudText);
+        document.body.appendChild(reelHudEl);
+      }
+
+      function toggleReelLine() {
+        if (!reelAnchorPos) return;
+        const dAnchor = Math.hypot(player.pos.x - reelAnchorPos.x, player.pos.z - reelAnchorPos.z);
+        if (!reelState) {
+          if (dAnchor > 8 || Math.abs(player.pos.y - reelAnchorPos.y) > 6) {
+            showToast('REEL: SWIM TO THE ANCHOR TO CLIP OFF [L]', 'amber');
+            return;
+          }
+          reelState = { pts: [reelAnchorPos.clone()], length: 0, mesh: null, warned: false, rebuildT: 0, hudT: 0 };
+          reelEnsureHud();
+          showToast('REEL CLIPPED TO ANCHOR — LINE PAYS OUT AS YOU SWIM', 'emerald');
+        } else {
+          if (dAnchor > 8) { showToast('REEL: RETURN TO THE ANCHOR TO REWIND [L]', 'amber'); return; }
+          reelReset();
+          showToast('REEL REWOUND — LINE RECOVERED', 'cyan');
+        }
+      }
+
+      // Safety net: the diver already collides with solids so the recorded
+      // path normally clears them; nudge any point that ends up inside rock.
+      function reelPushClearOfSolids(p) {
+        for (let pass = 0; pass < 2; pass++) {
+          for (const rc of rockColliders) {
+            if (rc.isCoral) continue;
+            if (p.y > rc.y + rc.height + 0.3) continue;
+            const dx = p.x - rc.x, dz = p.z - rc.z;
+            const d = Math.hypot(dx, dz);
+            const need = rc.radius + 0.3;
+            if (d < need) {
+              const dUse = d < 0.001 ? 1 : d;
+              p.x = rc.x + (dx / dUse) * need;
+              p.z = rc.z + (dz / dUse) * need;
+            }
+          }
+        }
+        const fy = getRenderedFloorY(p.x, p.z) + 0.25;
+        if (p.y < fy) p.y = fy;
+      }
+
+      function reelBuildMesh() {
+        if (!reelState || reelState.pts.length < 2) return;
+        const curve = new THREE.CatmullRomCurve3(reelState.pts);
+        const geo = new THREE.TubeGeometry(curve, Math.min(240, reelState.pts.length * 3), 0.05, 5, false);
+        if (reelState.mesh) {
+          reelState.mesh.geometry.dispose();
+          reelState.mesh.geometry = geo;
+        } else {
+          // High-vis yellow-green with slight emissive: readable in murk and
+          // picks up the dive light without needing to be lit directly.
+          const mat = new THREE.MeshStandardMaterial({ color: 0xa3e635, emissive: 0x365314, emissiveIntensity: 0.55, roughness: 0.6 });
+          reelState.mesh = new THREE.Mesh(geo, mat);
+          worldGroup.add(reelState.mesh);
+        }
+      }
+
+      function reelUpdateHud(dt) {
+        if (!reelHudEl) return;
+        reelState.hudT -= dt;
+        if (reelState.hudT > 0) return;
+        reelState.hudT = 0.12;
+        const pts = reelState.pts;
+        let bestI = 0, bestD = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const dx = pts[i].x - player.pos.x, dz = pts[i].z - player.pos.z;
+          const d = dx * dx + dz * dz;
+          if (d < bestD) { bestD = d; bestI = i; }
+        }
+        const distLine = Math.sqrt(bestD);
+        let tx, tz, label;
+        if (distLine > 12 && pts.length > 1) {
+          // Off the line: guide back to the nearest point on it.
+          tx = pts[bestI].x - player.pos.x;
+          tz = pts[bestI].z - player.pos.z;
+          label = 'RETURN TO LINE ' + distLine.toFixed(0) + ' FT';
+        } else {
+          // On/near the line: point along it toward the anchor.
+          const j = Math.max(0, bestI - 1);
+          tx = pts[j].x - player.pos.x;
+          tz = pts[j].z - player.pos.z;
+          let homeFt = 0;
+          for (let i = bestI; i > 0; i--) homeFt += pts[i].distanceTo(pts[i - 1]);
+          label = 'REEL ' + reelState.length.toFixed(0) + '/' + REEL_CAPACITY_FT + ' FT — HOME ' + homeFt.toFixed(0) + ' FT';
+        }
+        // player forward = (-sin yaw, -cos yaw); positive yaw turns left.
+        const worldYaw = Math.atan2(-tx, -tz);
+        let rel = worldYaw - player.yaw;
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel < -Math.PI) rel += Math.PI * 2;
+        reelHudArrow.style.transform = 'rotate(' + (-90 - rel * 180 / Math.PI).toFixed(1) + 'deg)';
+        reelHudText.textContent = label;
+      }
+
+      function reelUpdate(dt) {
+        const pts = reelState.pts;
+        const last = pts[pts.length - 1];
+        const dist = Math.hypot(player.pos.x - last.x, player.pos.y - last.y, player.pos.z - last.z);
+        if (dist > 1.5) {
+          if (reelState.length + dist <= REEL_CAPACITY_FT) {
+            const p = new THREE.Vector3(player.pos.x, player.pos.y, player.pos.z);
+            reelPushClearOfSolids(p);
+            reelState.length += p.distanceTo(last);
+            pts.push(p);
+          } else if (!reelState.warned) {
+            reelState.warned = true;
+            showToast('REEL EMPTY — 150 FT LIMIT. FOLLOW THE LINE BACK', 'amber');
+          }
+        }
+        // Soft tether at capacity: past the last paid-out point, ease back
+        // toward it so the line stays taut instead of stretching invisibly.
+        if (reelState.length >= REEL_CAPACITY_FT - 0.01 && dist > 2.0) {
+          const k = Math.min(1, dt * 2.5);
+          player.pos.x += (last.x - player.pos.x) * k;
+          player.pos.y += (last.y - player.pos.y) * k;
+          player.pos.z += (last.z - player.pos.z) * k;
+        }
+        reelState.rebuildT -= dt;
+        if (reelState.rebuildT <= 0) {
+          reelState.rebuildT = 0.25;
+          reelBuildMesh();
+        }
+        reelUpdateHud(dt);
+      }
+
       let ropeHitProxy = null;
       const grabRaycaster = new THREE.Raycaster();
       const grabRayVec = new THREE.Vector2();
@@ -4029,6 +4187,7 @@
         baitSchools = [];
         rockColliders = [];
         overheadColliders = [];
+        reelReset();
         bubbleParticles = [];
         siltParticles = [];
         sparkleParticles = [];
@@ -4361,6 +4520,7 @@
 
         const anchorPos = getAnchorLinePointAtY(seabedAtAnchor);
         const anchorFloorY = getRenderedFloorY(anchorPos.x, anchorPos.z);
+        reelAnchorPos = new THREE.Vector3(anchorPos.x, anchorFloorY + 0.4, anchorPos.z);
         const anchorGroup = new THREE.Group();
         // Real ledge anchor: ~2 ft across the stock/flukes (halved model).
         anchorGroup.scale.setScalar(0.5);
@@ -6199,6 +6359,7 @@
         dpvGroup.visible = false;
         handRig.visible = false;
         grabHaloMesh.visible = false;
+        if (reelHudEl) reelHudEl.style.display = 'none';
 
         if (document.pointerLockElement === canvas && document.exitPointerLock) {
           document.exitPointerLock();
@@ -6631,6 +6792,7 @@
         if (game.phase !== 'playing') return;
 
         if (code === 'KeyF') toggleDiveLight();
+        if (code === 'KeyL') toggleReelLine();
         if (code === 'KeyE') tryCollectTargetedTooth();
         if (code === 'KeyP') switchToPony();
         if (code === 'KeyV') openHudModal();
@@ -7882,6 +8044,10 @@
           if (player.vel.y < 0) player.vel.y = 0;
         }
         if (player.pos.y > -0.5) player.pos.y = -0.5;
+
+        // Reel line payout runs after all collision response, so recorded
+        // points reflect where the diver actually is, never inside rock.
+        if (reelState) reelUpdate(dt);
 
         if (game.maxDepth >= 20) {
           const distToLadder = Math.hypot(player.pos.x - 0, player.pos.z - 19.8);
