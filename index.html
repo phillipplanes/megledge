@@ -752,6 +752,16 @@
       #briefing-screen #economy-shop .apex-shop-item { padding: 7px 9px; }
     }
 
+    /* Breathing-mode selector: visible when CCR equipment or certification is owned. */
+    #breathing-mode-panel .breathing-mode-btn { transition: border-color 120ms, background 120ms, color 120ms; }
+    #breathing-mode-panel .breathing-mode-btn.active {
+      color: #6ee7b7 !important;
+      background: rgba(6, 78, 59, 0.72) !important;
+      border-color: rgba(52, 211, 153, 0.9) !important;
+      box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.22);
+    }
+    #breathing-mode-panel .breathing-mode-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
     /* Experimental CCR mode: compact loop instruments and pre-dive checklist. */
     #ccr-hud { border-color: rgba(52, 211, 153, 0.55); }
     #ccr-hud.ccr-critical { border-color: rgba(248, 113, 113, 0.95); }
@@ -1251,6 +1261,28 @@
         <button id="btn-reroll" class="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider transition flex items-center justify-center gap-2 cursor-pointer">
           <span>↻</span> NEW DIVE SITE
         </button>
+      </div>
+
+      <!-- Certified divers can choose their breathing system before every launch. -->
+      <div id="breathing-mode-panel" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Breathing Mode</div>
+            <div class="text-[10px] text-slate-400">Switch before launch • your choice is saved with your career</div>
+          </div>
+          <span id="breathing-mode-status" class="font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-600 text-slate-300">OPEN CIRCUIT</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" data-breathing-mode="oc" aria-pressed="true" class="breathing-mode-btn active px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
+            <span class="block font-mono-tech text-xs font-extrabold tracking-wider">OPEN CIRCUIT</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Primary regulator • normal gas use • no CCR consumables</span>
+          </button>
+          <button type="button" data-breathing-mode="ccr" aria-pressed="false" class="breathing-mode-btn px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
+            <span class="block font-mono-tech text-xs font-extrabold tracking-wider">REBREATHER / CCR</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Constant PPO₂ • scrubber and bailout checks • $45/dive</span>
+          </button>
+        </div>
+        <div id="breathing-mode-help" class="text-[10px] text-slate-400 mt-1.5">Open circuit selected.</div>
       </div>
 
       <!-- Difficulty Level -->
@@ -9972,7 +10004,58 @@
         function ownsMix(id) { return id === 'AIR' || hasCert('nitrox'); }
         function ownsTier(id) { return id === 'beginner' || career.tiers.indexOf(id) >= 0; }
         function cond(id) { return career.condition[id] == null ? 100 : career.condition[id]; }
-        function rebreatherActive() { return owns('rebreather') && hasCert('rebreather') && career.useRebreather; }
+
+        // Both purchases are required for CCR. Open circuit always remains available.
+        function rebreatherAvailable() { return owns('rebreather') && hasCert('rebreather'); }
+        function rebreatherActive() { return rebreatherAvailable() && career.useRebreather === true; }
+        function renderBreathingModeSelector() {
+          const panel = document.getElementById('breathing-mode-panel');
+          if (!panel) return;
+          const available = rebreatherAvailable();
+          const active = rebreatherActive();
+          const visible = available || owns('rebreather') || hasCert('rebreather');
+          panel.classList.toggle('hidden', !visible);
+          const ocBtn = document.querySelector('[data-breathing-mode="oc"]');
+          const ccrBtn = document.querySelector('[data-breathing-mode="ccr"]');
+          if (ocBtn) {
+            ocBtn.classList.toggle('active', !active);
+            ocBtn.setAttribute('aria-pressed', String(!active));
+          }
+          if (ccrBtn) {
+            ccrBtn.classList.toggle('active', active);
+            ccrBtn.setAttribute('aria-pressed', String(active));
+            ccrBtn.disabled = !available;
+            ccrBtn.title = available ? 'Dive the CCR rebreather' : 'Requires both Rebreather Diver certification and CCR equipment';
+          }
+          const status = document.getElementById('breathing-mode-status');
+          if (status) {
+            status.textContent = !available ? 'CCR LOCKED' : (active ? 'CCR SELECTED' : 'OPEN CIRCUIT');
+            status.className = 'font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full border ' +
+              (active ? 'border-emerald-400/70 bg-emerald-950 text-emerald-300' : 'border-slate-600 bg-slate-900 text-slate-300');
+          }
+          const help = document.getElementById('breathing-mode-help');
+          if (help) {
+            help.textContent = !available
+              ? 'CCR requires both the Rebreather Diver certification and the CCR Rebreather equipment. Open circuit remains available.'
+              : (active
+                ? (game.hasPony ? 'CCR selected • complete all four loop checks before launch • $45 consumables.' : 'CCR selected • equip the Pony 20 bailout and complete all four loop checks before launch.')
+                : 'Open circuit selected • standard regulator, gas consumption and audio • no $45 CCR charge or loop checklist.');
+          }
+        }
+        function setRebreatherMode(useCcr) {
+          const requested = useCcr === true;
+          if (requested && !rebreatherAvailable()) {
+            showToast('CCR REQUIRES BOTH THE REBREATHER CERTIFICATION AND EQUIPMENT', 'amber');
+            renderBreathingModeSelector();
+            return false;
+          }
+          career.useRebreather = requested;
+          save();
+          renderBreathingModeSelector();
+          updateBriefingUI();
+          showToast(requested ? 'REBREATHER SELECTED — COMPLETE CCR PRE-DIVE CHECKS' : 'OPEN CIRCUIT SELECTED — CCR CHARGES AND CHECKS OFF', requested ? 'cyan' : 'emerald');
+          return true;
+        }
         function maxDepthFt() { return hasCert('deep') ? 125 : 100; }
         function siteIdx() { const i = DIVE_SITES.indexOf(game.site); return i < 0 ? 0 : i; }
         function siteInfo(i) { return SITE_INFO[i] || SITE_INFO[0]; }
@@ -10153,6 +10236,7 @@
           refreshLocks();
           refreshDepthLimit();
           refreshWalletUI();
+          updateBriefingUI();
           save();
         }
 
@@ -10253,17 +10337,6 @@
             }
             shopList.appendChild(itemRow(g.name, sub, right));
           });
-          if (owns('rebreather')) {
-            const row = el('label', 'apex-rebreather-row');
-            const cb = document.createElement('input');
-            cb.type = 'checkbox';
-            cb.checked = career.useRebreather;
-            cb.className = 'apex-rebreather-check';
-            cb.addEventListener('change', function () { career.useRebreather = cb.checked; save(); renderGearSelectors(); updateBriefingUI(); });
-            row.appendChild(cb);
-            row.appendChild(el('span', null, 'Dive CCR (setpoints, scrubber and bailout) — uncheck for open-circuit and skip $45 consumables'));
-            shopList.appendChild(row);
-          }
         }
 
         function renderCerts() {
@@ -10417,6 +10490,7 @@
             b.classList.toggle('opacity-40', !ok);
             b.title = ok ? m.name : m.name + ' — requires Nitrox Diver cert';
           });
+          renderBreathingModeSelector();
         }
         function refreshDepthLimit() {
           const cap = maxDepthFt();
@@ -10439,6 +10513,10 @@
           if (panel) panel.insertBefore(shopEl, footer);
           const reroll = document.getElementById('btn-reroll');
           if (reroll && reroll.parentNode) reroll.parentNode.appendChild(walletBrief);
+          document.querySelectorAll('[data-breathing-mode]').forEach(function (btn) {
+            btn.addEventListener('click', function () { setRebreatherMode(btn.dataset.breathingMode === 'ccr'); });
+          });
+          renderBreathingModeSelector();
         }
 
         injectUI();
@@ -10458,7 +10536,9 @@
           maxDepthFt: maxDepthFt,
           comfortF: comfortF,
           sacMultiplier: sacMultiplier,
+          rebreatherAvailable: rebreatherAvailable,
           rebreatherActive: rebreatherActive,
+          setRebreatherMode: setRebreatherMode,
           rebreatherCondition: function () { return cond('rebreather'); },
           dpvDrainMult: dpvDrainMult,
           applyOwnership: applyOwnership,
