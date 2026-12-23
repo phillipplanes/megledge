@@ -198,18 +198,17 @@
     }
     .brief-section-sub { font-size: 11px; color: #7f9598; }
 
-    /* Keep the diver-down stripe in a separate badge so it never crosses text. */
+    /* Full diver-down flag with a dark label that stays readable over the stripe. */
     .btn-diver-down {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
       width: 100%;
       min-height: 56px;
       padding: 12px 24px;
       border-radius: 12px;
-      border: 1px solid #d75b66;
-      background: #781c29;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: linear-gradient(to top right, transparent 40%, #ffffff 40%, #ffffff 60%, transparent 60%), #b51d2b;
       color: #ffffff;
       font-family: 'Barlow Condensed', sans-serif;
       font-size: 20px;
@@ -218,20 +217,21 @@
       line-height: 1.2;
       text-shadow: none;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      transition: background 0.12s ease, border-color 0.12s ease;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn-diver-down::before {
-      content: '';
-      flex: 0 0 36px;
-      height: 26px;
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      border-radius: 3px;
-      background: linear-gradient(36deg, transparent 40%, #ffffff 41%, #ffffff 59%, transparent 60%), #c81e2b;
+    .btn-diver-down .flag-button-label {
+      display: block;
+      padding: 7px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 6px;
+      background: #291018;
+      color: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
     }
-    .btn-diver-down:hover { background: #922638; border-color: #f39aa3; }
-    .btn-diver-down:active { background: #611521; }
+    .btn-diver-down:hover { border-color: #ffffff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.3); }
+    .btn-diver-down:active .flag-button-label { background: #16080d; }
     .btn-diver-down:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
 
     /* Semi-transparent dark glass card for the opening splash — the animated
@@ -908,7 +908,7 @@
 
       <!-- Launch CTA: diver-down flag -->
       <button id="btn-enter-briefing" class="btn-diver-down sm:w-auto">
-        GO&nbsp;DIVE!
+        <span class="flag-button-label">GO&nbsp;DIVE!</span>
       </button>
 
       <div class="font-mono-tech text-[9px] text-slate-500 tracking-wider pt-1">© 2026 PHILLIP PLANES</div>
@@ -1712,7 +1712,7 @@
           ABOUT
         </button>
         <button id="btn-splash-in" class="btn-diver-down sm:w-auto" title="Diver down — enter the water">
-          SPLASH IN
+          <span class="flag-button-label">SPLASH IN</span>
         </button>
       </div>
     </div>
