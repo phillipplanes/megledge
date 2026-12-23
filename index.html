@@ -1484,16 +1484,17 @@
 
           <!-- Fresh Cylinder Selector -->
           <div class="bg-slate-900/85 rounded-xl p-2.5 border border-slate-700/80 flex flex-col justify-between">
-            <label for="select-debrief-tank" class="text-[10px] font-mono-tech uppercase text-slate-300">Swap Fresh Cylinder</label>
+            <label for="select-debrief-tank" class="text-[10px] font-mono-tech uppercase text-slate-300">Cylinder — locked for this trip</label>
             <select id="select-debrief-tank" class="my-1.5 w-full bg-slate-950 border border-cyan-500/40 rounded-lg px-2 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer focus:outline-none"></select>
             <div id="debrief-tank-info" class="text-[10px] font-mono-tech text-cyan-300">Fresh 3442 PSI • Pony topped off</div>
           </div>
 
           <!-- Gas Mix & Repetitive NDL Preview -->
           <div class="bg-slate-900/85 rounded-xl p-2.5 border border-slate-700/80 flex flex-col justify-between">
-            <label for="select-debrief-mix" class="text-[10px] font-mono-tech uppercase text-slate-300">Swap Breathing Gas</label>
+            <label for="select-debrief-mix" class="text-[10px] font-mono-tech uppercase text-slate-300">Breathing gas — locked for this trip</label>
             <select id="select-debrief-mix" class="my-1.5 w-full bg-slate-950 border border-cyan-500/40 rounded-lg px-2 py-1.5 font-mono-tech text-xs font-bold text-white cursor-pointer focus:outline-none"></select>
             <div id="debrief-rep-ndl" class="text-[10px] font-mono-tech text-emerald-300 font-bold">Dive #2 NDL @ 98': 20 min</div>
+            <div class="text-[10px] font-mono-tech text-slate-500 mt-1">Tank &amp; gas stay as loaded for this trip. Upgrades and purchases happen on the next dive plan (new site).</div>
           </div>
         </div>
 
@@ -1506,7 +1507,7 @@
             END EXPEDITION (NEW SITE)
           </button>
           <button id="btn-swap-redive" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-mono-tech font-extrabold text-sm tracking-wider shadow-[0_0_20px_rgba(52,211,153,0.4)] cursor-pointer">
-            SWAP TANK &amp; DROP BACK DOWN ▼
+            DROP BACK DOWN — SAME TRIP ▼
           </button>
         </div>
       </div>
@@ -3477,13 +3478,13 @@
       }
 
       const FOSSIL_VARIANTS = [
-        { id: 'mako',      label: 'BENEDENI MAKO',  kind: 'tooth', w: 0.30, size: [2.0, 3.4], slender: 1.75, curved: 0.06, cusps: 0, serr: 0.05, value: 260 },
-        { id: 'sandtiger', label: 'SAND TIGER',     kind: 'tooth', w: 0.24, size: [1.2, 2.4], slender: 2.3,  curved: 0.34, cusps: 1, serr: 0,    value: 150 },
-        { id: 'snaggle',   label: 'SNAGGLETOOTH',   kind: 'tooth', w: 0.22, size: [1.0, 2.1], slender: 1.15, curved: 0.12, cusps: 0, serr: 1,    value: 170 },
-        { id: 'lemon',     label: 'LEMON SHARK',    kind: 'tooth', w: 0.13, size: [0.8, 1.7], slender: 1.35, curved: 0.08, cusps: 0, serr: 0.4,  value: 95 },
-        { id: 'whalerib',  label: 'WHALE RIB',      kind: 'bone',  w: 0.06, size: [5.0, 9.0], value: 140 },
-        { id: 'whalevert', label: 'WHALE VERTEBRA', kind: 'bone', w: 0.035,size: [2.5, 4.0], value: 180 },
-        { id: 'earbone',   label: 'WHALE EAR BONE', kind: 'bone',  w: 0.015,size: [1.5, 2.5], value: 320 }
+        { id: 'mako',      label: 'BENEDENI MAKO',  kind: 'tooth', w: 0.30, size: [2.0, 3.4], slender: 1.75, curved: 0.06, cusps: 0, serr: 0.05, value: 130 },
+        { id: 'sandtiger', label: 'SAND TIGER',     kind: 'tooth', w: 0.24, size: [1.2, 2.4], slender: 2.3,  curved: 0.34, cusps: 1, serr: 0,    value: 75 },
+        { id: 'snaggle',   label: 'SNAGGLETOOTH',   kind: 'tooth', w: 0.22, size: [1.0, 2.1], slender: 1.15, curved: 0.12, cusps: 0, serr: 1,    value: 85 },
+        { id: 'lemon',     label: 'LEMON SHARK',    kind: 'tooth', w: 0.13, size: [0.8, 1.7], slender: 1.35, curved: 0.08, cusps: 0, serr: 0.4,  value: 48 },
+        { id: 'whalerib',  label: 'WHALE RIB',      kind: 'bone',  w: 0.06, size: [5.0, 9.0], value: 70 },
+        { id: 'whalevert', label: 'WHALE VERTEBRA', kind: 'bone', w: 0.035,size: [2.5, 4.0], value: 90 },
+        { id: 'earbone',   label: 'WHALE EAR BONE', kind: 'bone',  w: 0.015,size: [1.5, 2.5], value: 160 }
       ];
       function pickFossilVariant() {
         let r = Math.random(), acc = 0;
@@ -6548,7 +6549,7 @@
               iconSvg = t.fossilKind === 'bone' ? createBoneSvg(t.fossilType) : createToothSvg(t.sizeInches, t.isBroken, t.colorName);
               subLine = t.fossilKind === 'bone' ? 'fossil whale bone' : `${t.colorName} enamel`;
             } else {
-              rawVal = Math.pow(t.sizeInches, 2.75) * 18;
+              rawVal = Math.pow(t.sizeInches, 2.75) * 9;   // wholesale: 50% of retail
               color = 'text-cyan-300';
               if (t.isBroken) { tier = 'Broken Crown/Root'; color = 'text-slate-400'; }
               else if (t.sizeInches >= 6.0) { tier = '6"+ MONSTER!'; color = 'text-amber-300 font-bold'; }
@@ -6719,28 +6720,29 @@
 
           const tankSel = document.getElementById('select-debrief-tank');
           tankSel.innerHTML = '';
-          TANKS.forEach((tk) => {
-            const opt = document.createElement('option');
-            opt.value = tk.id;
-            opt.textContent = `${tk.name} (${tk.maxPsi} PSI)`;
-            if (tk.id === game.selectedTank.id) opt.selected = true;
-            tankSel.appendChild(opt);
-          });
+          // Trip loadout is locked: only the cylinder brought on this trip.
+          const curTk = game.selectedTank;
+          const optTk = document.createElement('option');
+          optTk.value = curTk.id;
+          optTk.textContent = `${curTk.name} (${curTk.maxPsi} PSI)`;
+          optTk.selected = true;
+          tankSel.appendChild(optTk);
+          tankSel.disabled = true;
 
           const mixSel = document.getElementById('select-debrief-mix');
           mixSel.innerHTML = '';
-          GAS_MIXES.forEach((mx) => {
-            const opt = document.createElement('option');
-            opt.value = mx.id;
-            opt.textContent = `${mx.name} (MOD ${mx.mod}')`;
-            if (mx.id === game.selectedMix.id) opt.selected = true;
-            mixSel.appendChild(opt);
-          });
+          const curMx = game.selectedMix;
+          const optMx = document.createElement('option');
+          optMx.value = curMx.id;
+          optMx.textContent = `${curMx.name} (MOD ${curMx.mod}')`;
+          optMx.selected = true;
+          mixSel.appendChild(optMx);
+          mixSel.disabled = true;
 
           const swapBtn = document.getElementById('btn-swap-redive');
           swapBtn.textContent = remainingTeeth > 0
-            ? `SWAP TANK & DROP BACK DOWN (${remainingTeeth} TEETH LEFT) ▼`
-            : 'SWAP TANK & DROP BACK DOWN ▼';
+            ? `DROP BACK DOWN — SAME TRIP (${remainingTeeth} TEETH LEFT) ▼`
+            : 'DROP BACK DOWN — SAME TRIP ▼';
 
           updateRepetitiveDivePreview();
         }
@@ -9661,6 +9663,7 @@
         }
         function affordable(n) { return career.wallet - n >= MIN_RESERVE; }
         function spend(amount, what) {
+          if (game.phase !== 'briefing') { showToast('Upgrades & purchases happen on the dive plan for a new site.', 'amber'); return false; }
           if (career.wallet - amount < MIN_RESERVE) {
             showToast('Keep at least ' + money(MIN_RESERVE) + ' reserved for charters & fills.', 'amber');
             return false;
