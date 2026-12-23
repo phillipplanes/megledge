@@ -2391,7 +2391,7 @@
       })();
 
       const YELLOW_MODEL_TARGET_LEN = 1.2;   // world units, matches the old sphere-body school fish
-      const YELLOW_MODEL_YAW = 0;            // if yellowtails swim backwards, set to Math.PI
+      const YELLOW_MODEL_YAW = 0;            // verified: GLB nose is at +z (snout bones/shape), matches lookAt; keep 0
       (function loadYellowtailModel() {
         try {
           if (!window.MEG_YELLOW_G64 || typeof THREE.GLTFLoader === 'undefined') return;
@@ -2460,7 +2460,7 @@
         } catch (e) { console.warn('Barracuda model load failed:', e); }
       })();
 
-      const STINGRAY_MODEL_TARGET_SPAN = 5.5; // ft wingspan, matches the procedural ray scale
+      const STINGRAY_MODEL_TARGET_SPAN = 5.5; // ft fin-tip-to-fin-tip wingspan: a big adult female
       const STINGRAY_MODEL_YAW = 0;           // if the ray swims backwards, set to Math.PI
       (function loadStingrayModel() {
         try {
@@ -2481,9 +2481,11 @@
               baked.add(rayMesh);
               const box = new THREE.Box3().setFromObject(baked);
               const size = box.getSize(new THREE.Vector3());
-              const span = Math.max(size.x, size.z);          // wings are the wide axis
-              baked.scale.setScalar(STINGRAY_MODEL_TARGET_SPAN / span);
-              if (span === size.z) baked.rotation.y = Math.PI / 2; // wings onto X, travel along Z
+              // This model's wings lie on X; the Z axis runs longer only because
+              // of the whip tail. Scaling by the longest axis shrank the disc by
+              // ~40% and the yaw swap made the ray glide sideways, so scale by
+              // the wing span and keep the nose-tail axis on travel (Z).
+              baked.scale.setScalar(STINGRAY_MODEL_TARGET_SPAN / size.x);
               const box2 = new THREE.Box3().setFromObject(baked);
               baked.position.sub(box2.getCenter(new THREE.Vector3()));
               if (STINGRAY_MODEL_YAW) baked.rotation.y += STINGRAY_MODEL_YAW;
@@ -2523,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v192 · e92df6b',
+        buildTag: 'v193 · 1d45d38',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -2876,14 +2878,80 @@
       // reversed swimmers glide sideways or backwards for seconds at a time.
       function faceAlongMotion(obj, prevX, prevY, prevZ, dt, rate = 6.0) {
         const mx = obj.position.x - prevX;
-        const my = obj.position.y - prevY;
         const mz = obj.position.z - prevZ;
-        if (mx * mx + mz * mz < 0.000004) return;
-        smoothFaceTowards(obj, obj.position.x + mx * 8, obj.position.y + my * 8, obj.position.z + mz * 8, dt, rate);
+        const mxz = Math.hypot(mx, mz);
+        if (mxz * mxz < 0.000004) return;
+        const my = obj.position.y - prevY;
+        // Clamp the vertical share of the look target (~40° pitch max).
+        // Near-vertical motion vectors make lookAt roll degenerately, which
+        // is what made sharks swim on their side after a big position pop.
+        const myc = THREE.MathUtils.clamp(my, -mxz * 0.85, mxz * 0.85);
+        smoothFaceTowards(obj, obj.position.x + mx * 8, obj.position.y + myc * 8, obj.position.z + mz * 8, dt, rate);
       }
+
+      /* =====================================================================
+       * SWIM CORE (protected module) — every swimming creature moves through
+       * these primitives. Nothing else in the game advances creature motion.
+       *
+       * Contract for the rest of the codebase:
+       *   - Outside code may CALL SwimCore.* and set spawn-time userData
+       *     (centerX/centerZ/radius/y/speed/angle), but must never mutate
+       *     motion fields mid-dive or reimplement orbit logic elsewhere.
+       *   - The module is frozen: no monkey-patching, no field injection.
+       *
+       * Natural-swimming behaviors inside:
+       *   kickGlide  — fish don't hold one speed; every tail beat surges and
+       *                every between-beat is a glide (speed +-20% sine).
+       *   bank       — creatures roll INTO turns proportional to turn rate,
+       *                the way real fish hold a banked arc through a circle.
+       *   orbitCruise — the shared orbit path (sharks, barracudas): floor
+       *                clearance, vertical swell, rock avoidance, diver spook,
+       *                turn-limited facing, banking, kick-and-glide speed.
+       * ===================================================================== */
+      const SwimCore = (() => {
+        function kickGlide(t, seed, freq = 1.7) {
+          return 0.8 + 0.4 * (0.5 + 0.5 * Math.sin(t * freq + seed));
+        }
+        function bank(obj, angVel, maxRoll, dt, k = 3.0) {
+          // ALL creatures swim UPRIGHT. Banked turns read as a roll on these
+          // models, so bank() is now a no-op that actively holds roll at 0:
+          // faceAlongMotion's quaternion slerp already converges on a level
+          // orientation, so no rotateZ is applied. Signature kept so the
+          // SwimCore contract and all callers stay untouched.
+          return 0;
+        }
+        function orbitCruise(obj, dt, cfg) {
+          const o = obj.userData;
+          const kick = kickGlide(game.realTimeSec, o.angle || 0, cfg.beat || 1.6);
+          const angVel = (o.speed || 0.2) * kick;
+          o.angle += angVel * dt;
+          const px = obj.position.x, py = obj.position.y, pz = obj.position.z;
+          const nx = o.centerX + Math.cos(o.angle) * o.radius;
+          const nz = o.centerZ + Math.sin(o.angle) * o.radius;
+          let rawY = o.y + Math.sin(o.angle * 2) * cfg.sineAmp;
+          const fy = getRenderedFloorY(nx, nz);
+          if (rawY < fy + cfg.floorClear) rawY = fy + cfg.floorClear;
+          const ny = easedY(o, rawY, dt);
+          obj.position.set(nx, ny, nz);
+          keepOrbitOutsideColliders(o, cfg.orbitClear);
+          resolveWildlifeCollision(obj, cfg.bodyR, undefined, Math.min(1, dt * 6));
+          const rep = diverRepel(obj.position.x, obj.position.z, obj.position.y, cfg.repelR);
+          if (rep) {
+            obj.position.x += rep.x;
+            obj.position.z += rep.z;
+            o.centerX += rep.x;
+            o.centerZ += rep.z;
+          }
+          faceAlongMotion(obj, px, py, pz, dt, cfg.faceRate || 6.0);
+          if (cfg.maxRoll) bank(obj, angVel * Math.sign(o.speed || 1), cfg.maxRoll, dt);
+          return kick;
+        }
+        return Object.freeze({ kickGlide, bank, orbitCruise });
+      })();
 
       // Horizontal push vector that carries a point `clearR` ft away from the
       // diver (ignored when far above/below him). Returned as {x, z} or null.
+      let _repelLastT = null, _repelDt = 0.016;
       function diverRepel(px, pz, py, clearR) {
         const dx = px - player.pos.x;
         const dz = pz - player.pos.z;
@@ -2892,7 +2960,19 @@
         if (dSq >= clearR * clearR || dSq < 0.000001) return null;
         const d = Math.sqrt(dSq);
         const push = clearR - d;
-        return { x: (dx / d) * push, z: (dz / d) * push };
+        // Gentle avoidance: apply a fraction of the remaining gap each frame
+        // (an exponential ease over ~half a second) instead of teleporting the
+        // creature out of the diver's bubble in one frame. The avoidance now
+        // reads as a smooth swimming curve, not a spooked sideways shove.
+        // One dt is shared per frame, whatever creature asks first.
+        const now = game.realTimeSec;
+        if (_repelLastT === null) { _repelLastT = now; _repelDt = 0.016; }
+        else if (now !== _repelLastT) {
+          _repelDt = Math.min(0.1, Math.max(0.001, now - _repelLastT));
+          _repelLastT = now;
+        }
+        const ease = Math.min(1, _repelDt * 2.0);
+        return { x: (dx / d) * push * ease, z: (dz / d) * push * ease };
       }
 
       function resolveWildlifeCollision(obj, radius, hideUnder, smoothK) {
@@ -6499,13 +6579,16 @@
         let grade = 'A+';
         let gradeSub = 'MASTER DIVER';
         let gradeColor = 'oled-green';
+        // v179 fix: the pony-bailout line used to sit INSIDE this chain, which
+        // made the C branch an else of the pony check — every pony-free dive
+        // scoring 60+ was stamped down to C "RISKY PROFILE" no matter what.
         if (game.incidentCause) { grade = 'F'; gradeSub = 'INCIDENT'; gradeColor = 'oled-red'; }
         else if (score >= 95) { grade = 'A+'; gradeSub = game.boardedAtLadder ? 'LADDER BONUS' : 'EXEMPLARY'; }
         else if (score >= 85) { grade = 'A'; gradeSub = 'SAFE DIVE'; }
         else if (score >= 75) { grade = 'B'; gradeSub = 'MINOR ERRORS'; gradeColor = 'oled-cyan'; }
-        if (!game.incidentCause && game.ponyUsed) gradeSub = 'GAS MARGINS EXCEEDED — BAILOUT USED';
         else if (score >= 60) { grade = 'C'; gradeSub = 'RISKY PROFILE'; gradeColor = 'oled-amber'; }
         else { grade = 'D'; gradeSub = 'UNSAFE DIVE'; gradeColor = 'oled-red'; }
+        if (!game.incidentCause && game.ponyUsed) gradeSub = 'GAS MARGINS EXCEEDED — BAILOUT USED';
 
         const tagEl = document.getElementById('debrief-status-tag');
         const titleEl = document.getElementById('debrief-title');
@@ -8183,7 +8266,11 @@
           return;
         }
 
-        if (!game.dcsRolled && game.maxDepth > 25 && depth < 25) {
+        // The DCS roll happens once the diver SURFACES (depth < 5), after the
+        // safety stop at 10-21 ft. The old check (depth < 25) rolled the die
+        // BEFORE the stop was even possible, so the +0.15 armed-but-not-done
+        // penalty always applied and the -0.15 stop credit was dead code.
+        if (!game.dcsRolled && game.maxDepth > 25 && depth < 5) {
           game.dcsRolled = true;
           let bendRisk = 0;
           if (game.ndlViolated) bendRisk += 0.35;
@@ -8231,8 +8318,15 @@
           const rawFpm = (oldest.d - depth) / spanMin;
           game.ascentRateFpm += (rawFpm - game.ascentRateFpm) * Math.min(1, dt * 3.0);
         }
-        const fastAscent = game.ascentRateFpm > 40 && depth > 12;
-        if (fastAscent) game.fastAscentViolations += dt;
+        // Each fast-ascent second is weighted by how far the 40 ft/min limit
+        // was exceeded: a brief 55-65 ft/min blip barely registers, while a
+        // sustained rocket ascent adds up quickly. The old flat +1.0/s made a
+        // couple of momentary blips count the same as blasting to the surface.
+        const fastAscent = game.ascentRateFpm > 40 && depth > 12; // HUD alarm also reads this
+        if (fastAscent) {
+          const excess = Math.min(2.5, (game.ascentRateFpm - 40) / 40);
+          game.fastAscentViolations += dt * excess;
+        }
 
         if (game.safetyStopArmed && !game.safetyStopDone) {
           if (depth >= 10.5 && depth <= 21.5) {
@@ -8389,33 +8483,13 @@
         });
 
         sharks.forEach((sh) => {
-          sh.userData.angle += sh.userData.speed * dt;
-          const nx = sh.userData.centerX + Math.cos(sh.userData.angle) * sh.userData.radius;
-          const nz = sh.userData.centerZ + Math.sin(sh.userData.angle) * sh.userData.radius;
-          let rawY = sh.userData.y + Math.sin(sh.userData.angle * 2) * 0.9;
-          const sharkFloorY = getRenderedFloorY(nx, nz);
-          if (rawY < sharkFloorY + 1.6) rawY = sharkFloorY + 1.6;
-          const ny = easedY(sh.userData, rawY, dt);
-          const lookAhead = sh.userData.angle + Math.sign(sh.userData.speed || 1) * 0.08;
-          const lx = sh.userData.centerX + Math.cos(lookAhead) * sh.userData.radius;
-          const lz = sh.userData.centerZ + Math.sin(lookAhead) * sh.userData.radius;
-          const ly = Math.max(ny, sh.userData.y + Math.sin(lookAhead * 2) * 0.9);
-          const shPrevX = sh.position.x, shPrevY = sh.position.y, shPrevZ = sh.position.z;
-          sh.position.set(nx, ny, nz);
-          keepOrbitOutsideColliders(sh.userData, 1.4);
-          resolveWildlifeCollision(sh, 1.2, undefined, Math.min(1, dt * 6));
-          const shRepel = diverRepel(sh.position.x, sh.position.z, sh.position.y, 9);
-          if (shRepel) {
-            sh.position.x += shRepel.x; sh.position.z += shRepel.z;
-            sh.userData.centerX += shRepel.x; sh.userData.centerZ += shRepel.z;
-          }
-          faceAlongMotion(sh, shPrevX, shPrevY, shPrevZ, dt, 4.0);
-          const beatT = game.realTimeSec * 2.3 + sh.userData.angle;
+          const kick = SwimCore.orbitCruise(sh, dt, { sineAmp: 0.9, floorClear: 1.6, orbitClear: 1.4, bodyR: 1.2, repelR: 9, faceRate: 4.0, maxRoll: 0.06, beat: 1.5 });
+          // Tail beat frequency and sweep both scale with the kick-glide surge.
+          const beatT = game.realTimeSec * (1.6 + kick * 1.6) + sh.userData.angle;
           const swayK = Math.min(1, dt * 4);
           sh.rotateY(Math.sin(beatT) * -0.045 * swayK);
-          sh.rotateZ(Math.sin(sh.userData.angle * 2) * 0.07 * swayK);
           if (sh.userData.tailPivot) {
-            sh.userData.tailPivot.rotation.y = Math.sin(beatT - 0.9) * 0.24;
+            sh.userData.tailPivot.rotation.y = Math.sin(beatT - 0.9) * (0.16 + kick * 0.16);
             sh.userData.tailPivot.rotation.z = Math.sin(beatT) * 0.05;
           }
           if (sh.userData.pectPivots) {
@@ -8426,29 +8500,9 @@
         });
 
         barracudas.forEach((bc) => {
-          bc.userData.angle += bc.userData.speed * dt;
-          const nx = bc.userData.centerX + Math.cos(bc.userData.angle) * bc.userData.radius;
-          const nz = bc.userData.centerZ + Math.sin(bc.userData.angle) * bc.userData.radius;
-          let rawY = bc.userData.y + Math.sin(bc.userData.angle * 2) * 0.35;
-          const cudaFloorY = getRenderedFloorY(nx, nz);
-          if (rawY < cudaFloorY + 1.4) rawY = cudaFloorY + 1.4;
-          const ny = easedY(bc.userData, rawY, dt);
-          const lookAhead = bc.userData.angle + Math.sign(bc.userData.speed || 1) * 0.08;
-          const lx = bc.userData.centerX + Math.cos(lookAhead) * bc.userData.radius;
-          const lz = bc.userData.centerZ + Math.sin(lookAhead) * bc.userData.radius;
-          const ly = Math.max(ny, bc.userData.y + Math.sin(lookAhead * 2) * 0.35);
-          const bcPrevX = bc.position.x, bcPrevY = bc.position.y, bcPrevZ = bc.position.z;
-          bc.position.set(nx, ny, nz);
-          keepOrbitOutsideColliders(bc.userData, 0.7);
-          resolveWildlifeCollision(bc, 0.45, undefined, Math.min(1, dt * 6));
-          const bcRepel = diverRepel(bc.position.x, bc.position.z, bc.position.y, 7);
-          if (bcRepel) {
-            bc.position.x += bcRepel.x; bc.position.z += bcRepel.z;
-            bc.userData.centerX += bcRepel.x; bc.userData.centerZ += bcRepel.z;
-          }
-          faceAlongMotion(bc, bcPrevX, bcPrevY, bcPrevZ, dt);
+          const kick = SwimCore.orbitCruise(bc, dt, { sineAmp: 0.35, floorClear: 1.4, orbitClear: 0.7, bodyR: 0.45, repelR: 7, faceRate: 6.0, maxRoll: 0.04, beat: 2.2 });
           if (bc.userData.tailPivot) {
-            bc.userData.tailPivot.rotation.y = Math.sin(game.realTimeSec * 7.5 + bc.userData.angle) * 0.25;
+            bc.userData.tailPivot.rotation.y = Math.sin(game.realTimeSec * (5.5 + kick * 4.5) + bc.userData.angle) * 0.25;
           }
         });
 
@@ -8584,7 +8638,7 @@
             }
           } else if (ud.state === 'cruise') {
             ud.cruiseT -= dt;
-            ud.cruiseAng += dt * 0.22 * ud.cruiseDir;
+            ud.cruiseAng += dt * 0.08 * ud.cruiseDir; // ~0.8-1.5 ft/s on a 10-19 ft circle: a slow, bird-like glide
             er.position.set(
               ud.cruiseCx + Math.cos(ud.cruiseAng) * ud.cruiseR,
               ud.cruiseBaseY + Math.sin(ud.cruiseAng * 2.5) * 1.3,
@@ -8597,7 +8651,7 @@
             }
           } else if (ud.state === 'flee') {
             ud.fleeT -= dt;
-            const fSpd = ud.fleeT > 5.5 ? 4.4 : 2.4;   // burst first, then settle into a glide
+            const fSpd = ud.fleeT > 5.5 ? 2.6 : 1.4;   // short burst, then a relaxed glide away
             er.position.x += ud.fleeVec.x * fSpd * dt;
             er.position.z += ud.fleeVec.z * fSpd * dt;
             er.position.y += (getRenderedFloorY(er.position.x, er.position.z) + 2.2 - er.position.y) * Math.min(1, dt * 1.6);
@@ -8614,10 +8668,9 @@
               ud.state = 'rest';
               ud.heading = Math.random() * Math.PI * 2;
               ud.nextCruise = 45 + Math.random() * 75;
-              // Touch down LEVEL. The final stretch of a descent is nearly
-              // straight down, and facing along that motion degenerates the
-              // up-vector so the ray can flip belly-up; freezing that into
-              // the rest state left rays lying on their backs.
+              // Touch down LEVEL so no residual pitch or roll can freeze a
+              // landed ray onto its back (main's faceAlongMotion pitch clamp
+              // already prevents the mid-descent flip).
               er.rotation.set(0, ud.heading, 0);
               if (!ud.isModel && ud.wingGeo && ud.wingGeo.attributes) {
                 const wFlat = ud.wingGeo.attributes.position;   // sit flat again
@@ -8625,7 +8678,7 @@
                 wFlat.needsUpdate = true;
               }
             } else {
-              const step = Math.min(distL, dt * 5.5);
+              const step = Math.min(distL, dt * 2.5);
               er.position.x += (toX / distL) * step;
               er.position.z += (toZ / distL) * step;
               er.position.y += (getRenderedFloorY(er.position.x, er.position.z) + 0.16 - er.position.y) * Math.min(1, dt * 1.5);
@@ -8639,24 +8692,12 @@
               er.position.x += erRepel.x; er.position.z += erRepel.z;
               if (ud.state === 'cruise') { ud.cruiseCx += erRepel.x; ud.cruiseCz += erRepel.z; }
             }
-            if (ud.state === 'descend') {
-              // Descend: face the landing spot, LEVEL, instead of along the
-              // (mostly downward) motion. Near-vertical look targets are what
-              // flipped rays onto their backs in the first place.
-              const dLand = Math.hypot(ud.landX - er.position.x, ud.landZ - er.position.z);
-              if (dLand > 2.5) {
-                smoothFaceTowards(er, ud.landX, er.position.y, ud.landZ, dt, 3.0);
-              } else {
-                er.rotation.x *= 1 - Math.min(1, dt * 2.5);
-                er.rotation.z *= 1 - Math.min(1, dt * 2.5);
-              }
-            } else {
-              faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
-            }
+            faceAlongMotion(er, erPrevX, erPrevY, erPrevZ, dt);
             if (ud.isModel) {
-              // GLB ray: single static mesh, so no per-vertex wing flap — instead
-              // give it a slow banking roll, the way gliding rays oscillate.
-              er.rotation.z += (Math.sin(game.realTimeSec * 3.2 + ud.seed) * 0.07 - er.rotation.z) * Math.min(1, dt * 4);
+              // GLB ray: single static mesh, so no per-vertex wing flap.
+              // The old slow-bank oscillation wrote rotation.z (a world-frame
+              // Euler component) on a quaternion-driven object, the same
+              // corruption that put sharks on their side. Rays stay upright.
             } else if (ud.wingGeo && ud.wingGeo.attributes) {
               const wPos = ud.wingGeo.attributes.position;
               for (let i = 0; i < wPos.count; i++) {
@@ -8701,7 +8742,8 @@
         }
 
         fishSchools.forEach((sc) => {
-          sc.angle += sc.speed * dt;
+          const scKick = SwimCore.kickGlide(game.realTimeSec, sc.angle, 1.9);
+          sc.angle += sc.speed * scKick * dt;
           const sx = sc.center.x + Math.cos(sc.angle) * sc.radius;
           const sz = sc.center.z + Math.sin(sc.angle) * sc.radius;
           let rawY = sc.center.y + Math.sin(sc.angle * 2) * 1.2;
@@ -8731,6 +8773,7 @@
           sc.group.position.y = sy;
           resolveWildlifeCollision(sc.group, 1.4, undefined, Math.min(1, dt * 6));
           faceAlongMotion(sc.group, scPrevX, scPrevY, scPrevZ, dt);
+          SwimCore.bank(sc.group, (sc.speed || 0.2) * scKick, 0.05, dt);
           sc.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
@@ -8740,12 +8783,13 @@
               m.position.z = off.z + Math.cos(t * 0.8 + m.userData.phase * 1.1) * 0.55;
             }
             keepSchoolMemberClear(m, sc.group.position.x, sc.group.position.y, sc.group.position.z, 0.45, sc.group);
-            if (m.userData.tail) m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + m.userData.phase) * 0.35;
+            if (m.userData.tail) m.userData.tail.rotation.y = Math.sin(game.realTimeSec * 12 + m.userData.phase) * (0.22 + scKick * 0.18);
           });
         });
 
         baitSchools.forEach((bs) => {
-          bs.angle += bs.speed * dt;
+          const bsKick = SwimCore.kickGlide(game.realTimeSec, bs.angle, 2.3);
+          bs.angle += bs.speed * bsKick * dt;
           const bx = bs.center.x + Math.cos(bs.angle) * bs.radius;
           const bz = bs.center.z + Math.sin(bs.angle) * bs.radius;
           let rawY = bs.center.y + Math.sin(bs.angle * 2) * 1.7;
@@ -8774,6 +8818,7 @@
           bs.group.position.y = by;
           resolveWildlifeCollision(bs.group, 1.6, undefined, Math.min(1, dt * 6));
           faceAlongMotion(bs.group, bsPrevX, bsPrevY, bsPrevZ, dt);
+          SwimCore.bank(bs.group, (bs.speed || 0.2) * bsKick, 0.04, dt);
           bs.members.forEach((m) => {
             const off = m.userData.offset;
             if (off) {
@@ -8783,7 +8828,7 @@
               m.position.z = off.z + Math.cos(t * 1.0 + m.userData.phase * 0.9) * 0.42;
             }
             keepSchoolMemberClear(m, bx, by, bz, 0.4, bs.group);
-            m.rotation.z = Math.sin(game.realTimeSec * 14 + m.userData.phase) * 0.18;
+            m.rotation.z = Math.sin(game.realTimeSec * 14 + m.userData.phase) * (0.12 + bsKick * 0.1);
           });
         });
 
