@@ -2391,7 +2391,7 @@
       })();
 
       const YELLOW_MODEL_TARGET_LEN = 1.2;   // world units, matches the old sphere-body school fish
-      const YELLOW_MODEL_YAW = Math.PI;     // GLB nose ends up at -z after the long-axis bake; flip 180 so schools swim nose-first
+      const YELLOW_MODEL_YAW = 0;            // GLB nose is at +z after the long-axis bake; matches lookAt (v197 flip reverted)
       (function loadYellowtailModel() {
         try {
           if (!window.MEG_YELLOW_G64 || typeof THREE.GLTFLoader === 'undefined') return;
@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v197 · 7e3e883',
+        buildTag: 'v198 · 35177b4',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -8906,6 +8906,9 @@
             }
           } else {
             v.m.position.addScaledVector(v.leaveDir, dt * 2.6);
+            // Face where the fish is actually going: leaving visitors used to
+            // drift away tail-first while still staring at the plume.
+            v.m.lookAt(v.m.position.x + v.leaveDir.x, v.m.position.y, v.m.position.z + v.leaveDir.z);
             if (t > v.leaveUntil) done = true;
           }
 
