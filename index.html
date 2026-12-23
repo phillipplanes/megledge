@@ -1268,21 +1268,38 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div>
             <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Breathing Mode</div>
-            <div class="text-[10px] text-slate-400">Switch before launch • your choice is saved with your career</div>
+            <div class="text-[10px] text-slate-400">Select one • only its options appear below • saved with your career</div>
           </div>
           <span id="breathing-mode-status" class="font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-600 text-slate-300">OPEN CIRCUIT</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" data-breathing-mode="oc" aria-pressed="true" class="breathing-mode-btn active px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
+          <button type="button" data-breathing-mode="oc" aria-pressed="true" aria-controls="opencircuit-options" aria-expanded="true" class="breathing-mode-btn active px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
             <span class="block font-mono-tech text-xs font-extrabold tracking-wider">OPEN CIRCUIT</span>
             <span class="block text-[10px] text-slate-400 mt-0.5">Primary regulator • normal gas use • no CCR consumables</span>
           </button>
-          <button type="button" data-breathing-mode="ccr" aria-pressed="false" class="breathing-mode-btn px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
+          <button type="button" data-breathing-mode="ccr" aria-pressed="false" aria-controls="rebreather-options" aria-expanded="false" class="breathing-mode-btn px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
             <span class="block font-mono-tech text-xs font-extrabold tracking-wider">REBREATHER / CCR</span>
             <span class="block text-[10px] text-slate-400 mt-0.5">Constant PPO₂ • scrubber and bailout checks • $45/dive</span>
           </button>
         </div>
         <div id="breathing-mode-help" class="text-[10px] text-slate-400 mt-1.5">Open circuit selected.</div>
+      </div>
+
+      <!-- Exactly one of these regions is visible. Shared controls move between slots. -->
+      <div id="opencircuit-options" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-cyan-500/35" role="region" aria-label="Open circuit options" aria-hidden="true">
+        <div class="mb-2">
+          <div class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 font-bold">Open Circuit Options</div>
+          <div class="text-[10px] text-slate-400">Primary cylinder and breathing gas • turn pressure and MOD apply</div>
+        </div>
+        <div id="opencircuit-loadout-slot"></div>
+      </div>
+      <div id="rebreather-options" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35" role="region" aria-label="Rebreather options" aria-hidden="true">
+        <div class="mb-2">
+          <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Rebreather Options</div>
+          <div class="text-[10px] text-slate-400">Diluent and bailout gas • loop setpoint and pre-dive checks</div>
+        </div>
+        <div id="rebreather-loadout-slot"></div>
+        <div id="rebreather-checklist-slot"></div>
       </div>
 
       <!-- Difficulty Level -->
@@ -1453,6 +1470,7 @@
         </div>
       </div>
 
+      <div id="breathing-loadout-section">
       <!-- Gear Selection Grid -->
       <div class="flex items-center gap-2 mb-1.5 mt-1">
         <span class="w-1.5 h-4 rounded bg-slate-400"></span>
@@ -1587,6 +1605,7 @@
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       <!-- Experimental CCR pre-dive checklist -->
@@ -10008,11 +10027,34 @@
         // Both purchases are required for CCR. Open circuit always remains available.
         function rebreatherAvailable() { return owns('rebreather') && hasCert('rebreather'); }
         function rebreatherActive() { return rebreatherAvailable() && career.useRebreather === true; }
+        function renderSelectedModeOptions(ccrSelected) {
+          const ocPanel = document.getElementById('opencircuit-options');
+          const ccrPanel = document.getElementById('rebreather-options');
+          const ocSlot = document.getElementById('opencircuit-loadout-slot');
+          const ccrSlot = document.getElementById('rebreather-loadout-slot');
+          const checklistSlot = document.getElementById('rebreather-checklist-slot');
+          const loadout = document.getElementById('breathing-loadout-section');
+          if (!ocPanel || !ccrPanel || !ocSlot || !ccrSlot || !loadout) return;
+
+          // Move the existing controls instead of cloning them: IDs and listeners stay unique.
+          const target = ccrSelected ? ccrSlot : ocSlot;
+          if (loadout.parentNode !== target) target.appendChild(loadout);
+          const modWarning = document.getElementById('brief-mod-warning');
+          if (modWarning && modWarning.parentNode !== target) target.appendChild(modWarning);
+          const checklist = document.getElementById('ccr-briefing');
+          if (checklist && checklistSlot && checklist.parentNode !== checklistSlot) checklistSlot.appendChild(checklist);
+
+          ocPanel.classList.toggle('hidden', ccrSelected);
+          ccrPanel.classList.toggle('hidden', !ccrSelected);
+          ocPanel.setAttribute('aria-hidden', String(ccrSelected));
+          ccrPanel.setAttribute('aria-hidden', String(!ccrSelected));
+        }
         function renderBreathingModeSelector() {
           const panel = document.getElementById('breathing-mode-panel');
           if (!panel) return;
           const available = rebreatherAvailable();
           const active = rebreatherActive();
+          renderSelectedModeOptions(active);
           const visible = available || owns('rebreather') || hasCert('rebreather');
           panel.classList.toggle('hidden', !visible);
           const ocBtn = document.querySelector('[data-breathing-mode="oc"]');
@@ -10020,10 +10062,12 @@
           if (ocBtn) {
             ocBtn.classList.toggle('active', !active);
             ocBtn.setAttribute('aria-pressed', String(!active));
+            ocBtn.setAttribute('aria-expanded', String(!active));
           }
           if (ccrBtn) {
             ccrBtn.classList.toggle('active', active);
             ccrBtn.setAttribute('aria-pressed', String(active));
+            ccrBtn.setAttribute('aria-expanded', String(active));
             ccrBtn.disabled = !available;
             ccrBtn.title = available ? 'Dive the CCR rebreather' : 'Requires both Rebreather Diver certification and CCR equipment';
           }
