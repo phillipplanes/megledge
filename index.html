@@ -1588,10 +1588,10 @@
               <div id="opt-pony-card" class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
                 <svg width="22" height="46" viewBox="0 0 22 46" class="mx-auto mb-1 drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]"><rect x="8" y="0" width="6" height="4" rx="1" fill="#3f82a6"/><rect x="4" y="6" width="14" height="26" rx="2.5" fill="rgba(148,163,184,0.3)" stroke="#94a3b8" stroke-width="1.4"/><rect x="6" y="6" width="3" height="26" fill="#e7edf2" opacity="0.3"/><rect x="3" y="32" width="16" height="4" rx="2" fill="#1e293b"/><path d="M2 42 L20 38" stroke="#f8fafc" stroke-width="1.6"/></svg>
                 <div class="flex items-center justify-between">
-                  <strong class="text-xs text-white">Pony 20 Tank</strong>
+                  <strong id="opt-pony-name" class="text-xs text-white">Pony 20 Tank</strong>
                   <span id="opt-pony-badge" class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>
                 </div>
-                <div class="text-[10px] text-slate-400 mt-1">Bailout air [P]</div>
+                <div id="opt-pony-desc" class="text-[10px] text-slate-400 mt-1">Bailout air [P]</div>
               </div>
 
               <div id="opt-dpv-card" class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
@@ -1635,6 +1635,24 @@
             <span><strong class="text-cyan-200">Bailout ready</strong><br />Analyzed, open and breathable at depth</span>
           </label>
         </div>
+        <div class="mb-2.5 p-2 rounded-lg bg-slate-900/80 border border-slate-700">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10px] font-mono-tech uppercase tracking-wider text-cyan-200 font-bold">Independent Bailout Cylinder</span>
+            <span id="ccr-bailout-spec" class="font-mono-tech text-[10px] text-cyan-300">20 cu ft @ 3000 psi</span>
+          </div>
+          <div id="ccr-bailout-row" class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" data-bailout="BAIL13" class="loadout-slot slot-emerald px-2 py-1.5" title="Compact aluminum 13 bailout">
+              <span class="slot-name">AL 13</span><span class="slot-sub">13 CU FT</span>
+            </button>
+            <button type="button" data-bailout="BAIL19" class="loadout-slot slot-emerald px-2 py-1.5" title="Compact aluminum 19 bailout">
+              <span class="slot-name">AL 19</span><span class="slot-sub">19 CU FT</span>
+            </button>
+            <button type="button" data-bailout="BAIL20" class="loadout-slot slot-emerald px-2 py-1.5" title="Pony 20 bailout">
+              <span class="slot-name">PONY 20</span><span class="slot-sub">20 CU FT</span>
+            </button>
+          </div>
+          <div class="text-[10px] text-slate-500 mt-1.5">Compact game options. Real bailout volume must be planned for depth, workload and decompression.</div>
+        </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[10px] font-mono-tech text-slate-400 mr-1">SETPOINT [T]</span>
           <button data-ccr-sp="0" class="ccr-sp-btn active px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-mono-tech text-[11px] font-bold cursor-pointer">AUTO</button>
@@ -1643,7 +1661,7 @@
           <button data-ccr-sp="3" class="ccr-sp-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-mono-tech text-[11px] font-bold cursor-pointer">1.3</button>
           <span id="ccr-brief-sp-help" class="text-[10px] text-slate-400 ml-1">AUTO: 0.7 below 30 ft / 1.2 on the ledge</span>
         </div>
-        <div id="ccr-brief-warning" class="text-[11px] text-amber-300 mt-2">Pony 20 is your independent open-circuit bailout. [P] switches to it and ends the CCR dive.</div>
+        <div id="ccr-brief-warning" class="text-[11px] text-amber-300 mt-2">Selected compact cylinder is your independent open-circuit bailout. [P] switches to it and ends the CCR dive.</div>
         <div class="text-[10px] text-slate-500 mt-1.5">In dive: [T] setpoint • [P] bail out • hold [O] manual O₂ flush • hold [U] diluent flush. Training approximation only, not a dive planner.</div>
       </div>
 
@@ -1919,10 +1937,28 @@
       // =========================================================================
       // =========================================================================
       const TANKS = [
-        { id: 'AL80',  name: 'Aluminum 80 (AL80)', cuft: 77.4,  maxPsi: 3000, buoyEmpty: 4.4, desc: 'Standard aluminum cylinder — lighter trim, shorter bottom reserve. Swings ~6 lb buoyant as it empties.' },
-        { id: 'HP100', name: 'Steel 100 (HP100)',  cuft: 100.0, maxPsi: 3442, buoyEmpty: -1.0, desc: 'High-pressure steel — ideal balance for 80–120 ft fossil ledges. Stays negative empty: less lead needed.' },
-        { id: 'HP120', name: 'Steel 120 (HP120)',  cuft: 120.0, maxPsi: 3442, buoyEmpty: -2.0, desc: 'Heavy expedition steel — maximum bottom gas in stiff current. Sinks even when empty.' }
+        { id: 'AL80',  name: 'Aluminum 80 (AL80)', label: 'Aluminum 80', short: 'AL 80', slotSpec: '77 CU FT', cuft: 77.4,  maxPsi: 3000, buoyEmpty: 4.4, desc: 'Standard aluminum cylinder — lighter trim, shorter bottom reserve. Swings ~6 lb buoyant as it empties.' },
+        { id: 'HP100', name: 'Steel 100 (HP100)', label: 'HP Steel 100', short: 'HP 100', slotSpec: '100 CU FT', cuft: 100.0, maxPsi: 3442, buoyEmpty: -1.0, desc: 'High-pressure steel — ideal balance for 80–120 ft fossil ledges. Stays negative empty: less lead needed.' },
+        { id: 'HP120', name: 'Steel 120 (HP120)', label: 'HP Steel 120', short: 'HP 120', slotSpec: '120 CU FT', cuft: 120.0, maxPsi: 3442, buoyEmpty: -2.0, desc: 'Heavy expedition steel — maximum bottom gas in stiff current. Sinks even when empty.' }
       ];
+
+      // CCR onboard diluent cylinders are small because the loop recycles gas.
+      // The 3 L FX23 is the default and is included with the rebreather.
+      const CCR_TANKS = [
+        { id: 'DIL2L', name: 'Steel 2L diluent (FX15)', label: 'Steel 2L (FX15)', short: '2L FX15', slotSpec: '15 CU FT', cuft: 15.0, maxPsi: 3442, buoyEmpty: -1.1, desc: 'Compact 2 L diluent cylinder for the CCR loop.' },
+        { id: 'DIL3L', name: 'Steel 3L diluent (FX23)', label: 'Steel 3L (FX23)', short: '3L FX23', slotSpec: '23 CU FT', cuft: 23.0, maxPsi: 3442, buoyEmpty: -1.2, desc: 'Common 3 L diluent cylinder, included with the CCR package.' }
+      ];
+
+      // Independent open-circuit bailout choices. These are game-scale options,
+      // not a substitute for a real dive-specific bailout gas plan.
+      const BAILOUT_TANKS = [
+        { id: 'BAIL13', name: 'Aluminum 13 bailout', label: 'AL 13', cuft: 13.0, maxPsi: 3000 },
+        { id: 'BAIL19', name: 'Aluminum 19 bailout', label: 'AL 19', cuft: 19.0, maxPsi: 3000 },
+        { id: 'BAIL20', name: 'Pony 20 bailout', label: 'PONY 20', cuft: 20.0, maxPsi: 3000 }
+      ];
+      function activeBailoutTank() { return game.selectedBailout || BAILOUT_TANKS[2]; }
+      function briefingBailoutTank() { return Economy.rebreatherActive() ? activeBailoutTank() : BAILOUT_TANKS[2]; }
+      function diveBailoutTank() { return game.ccrActive ? activeBailoutTank() : BAILOUT_TANKS[2]; }
 
       const GAS_MIXES = [
         { id: 'AIR',   name: 'Air (21% O2)',     fO2: 0.21, mod: 187, badge: 'AIR 21%', desc: 'Deepest MOD, shortest NDL.' },
@@ -2958,6 +2994,9 @@
         site: DIVE_SITES[0],
 
         selectedTank: TANKS[1],
+        selectedOcTank: TANKS[1],
+        selectedCcrTank: CCR_TANKS[1],
+        selectedBailout: BAILOUT_TANKS[2],
         selectedMix: GAS_MIXES[2],
         hasPony: true,
         hasDpv: true,
@@ -6440,25 +6479,37 @@
       };
 
       function renderGearSelectors() {
-        const tank = game.selectedTank;
-        inputBriefTank.value = TANKS.findIndex(t => t.id === tank.id);
-        document.getElementById('tank-snap-label').textContent = tank.id === 'AL80' ? 'Aluminum 80' : `HP Steel ${Math.round(tank.cuft)}`;
-        document.getElementById('tank-snap-spec').textContent = `${Math.round(tank.cuft)} cu ft @ ${tank.maxPsi} psi`;
         const ccrOn = Economy.rebreatherActive();
+        const options = ccrOn ? CCR_TANKS : TANKS;
+        const tank = game.selectedTank;
+        inputBriefTank.max = String(options.length - 1);
+        inputBriefTank.value = Math.max(0, options.findIndex(t => t.id === tank.id));
+        document.getElementById('tank-snap-label').textContent = tank.label;
+        document.getElementById('tank-snap-spec').textContent = `${tank.cuft} cu ft @ ${tank.maxPsi} psi`;
         document.getElementById('brief-tank-heading').textContent = ccrOn ? 'CCR Diluent Cylinder' : 'Primary Cylinder';
         document.getElementById('brief-mix-heading').textContent = ccrOn ? 'Diluent + Bailout Gas' : 'Breathing Gas';
         document.getElementById('brief-turn-tile').classList.toggle('hidden', ccrOn);
         document.getElementById('tank-blurb').textContent = ccrOn
-          ? 'Metered for loop volume on descent, not open-circuit breathing. Watch DIL PSI.'
+          ? (tank.id === 'DIL3L' ? '3 L diluent included with the CCR. Metered for loop volume; watch DIL PSI.' : 'Compact 2 L diluent option. Metered for loop volume; watch DIL PSI.')
           : (TANK_BLURBS[tank.id] || '');
         const bodyH = 30 + tank.cuft * 0.42;
-        const fill = tank.id !== 'AL80' ? '#5a6f81' : '#a3aeb8';
+        const fill = tank.id === 'AL80' ? '#a3aeb8' : (ccrOn ? '#7b8fa3' : '#5a6f81');
         const bodyEl = document.getElementById('tank-body');
         bodyEl.setAttribute('height', bodyH);
         bodyEl.setAttribute('fill', fill);
         document.getElementById('tank-shoulder').setAttribute('fill', fill);
         document.getElementById('tank-sheen').setAttribute('height', bodyH);
         document.getElementById('tank-boot').setAttribute('y', 26 + bodyH);
+        document.querySelectorAll('#tank-pick-row [data-tank]').forEach((btn, idx) => {
+          const option = options[idx];
+          btn.classList.toggle('hidden', !option);
+          if (!option) return;
+          const owned = Economy.ownsTank(option.id);
+          btn.classList.toggle('opacity-40', !owned);
+          btn.title = owned ? option.name : option.name + ' — buy it in the dive shop';
+          btn.querySelector('.slot-name').textContent = option.short;
+          btn.querySelector('.slot-sub').textContent = option.slotSpec;
+        });
 
         const mix = game.selectedMix;
         inputBriefMix.value = GAS_MIXES.findIndex(m => m.id === mix.id);
@@ -6472,11 +6523,19 @@
           : mix.desc;
 
         renderLoadoutSlots();
+        const bailout = activeBailoutTank();
+        document.querySelectorAll('#ccr-bailout-row [data-bailout]').forEach(btn => {
+          btn.classList.toggle('slot-on', btn.dataset.bailout === bailout.id);
+        });
+        document.getElementById('ccr-bailout-spec').textContent = `${bailout.cuft} cu ft @ ${bailout.maxPsi} psi`;
+
         const ponyCard = document.getElementById('opt-pony-card');
         const ponyBadge = document.getElementById('opt-pony-badge');
         ponyCard.classList.toggle('selected', game.hasPony);
         ponyBadge.textContent = game.hasPony ? 'EQUIPPED' : 'OFF';
         ponyBadge.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${game.hasPony ? 'bg-cyan-950 text-cyan-300 border border-cyan-400/50' : 'bg-slate-800 text-slate-400'}`;
+        document.getElementById('opt-pony-name').textContent = ccrOn ? bailout.label + ' Bailout' : 'Pony 20 Tank';
+        document.getElementById('opt-pony-desc').textContent = ccrOn ? `${bailout.cuft} cu ft • independent [P]` : 'Bailout air [P]';
 
         const dpvCard = document.getElementById('opt-dpv-card');
         const dpvBadge = document.getElementById('opt-dpv-badge');
@@ -6507,8 +6566,9 @@
         });
       });
       function renderLoadoutSlots() {
+        const options = Economy.rebreatherActive() ? CCR_TANKS : TANKS;
         document.querySelectorAll('#tank-pick-row [data-tank]').forEach(btn => {
-          btn.classList.toggle('slot-on', TANKS[Number(btn.dataset.tank)] && TANKS[Number(btn.dataset.tank)].id === game.selectedTank.id);
+          btn.classList.toggle('slot-on', options[Number(btn.dataset.tank)] && options[Number(btn.dataset.tank)].id === game.selectedTank.id);
         });
         document.querySelectorAll('#gas-pick-row [data-mix]').forEach(btn => {
           btn.classList.toggle('slot-on', GAS_MIXES[Number(btn.dataset.mix)] && GAS_MIXES[Number(btn.dataset.mix)].id === game.selectedMix.id);
@@ -6516,16 +6576,35 @@
       }
 
       inputBriefTank.addEventListener('input', () => {
-        const idx = Math.min(TANKS.length - 1, Math.max(0, parseInt(inputBriefTank.value, 10) || 0));
-        if (!Economy.ownsTank(TANKS[idx].id)) {
-          inputBriefTank.value = TANKS.findIndex(t => t.id === game.selectedTank.id);
-          showToast(TANKS[idx].name + ' not owned — buy it in the dive shop', 'amber');
+        const ccrOn = Economy.rebreatherActive();
+        const options = ccrOn ? CCR_TANKS : TANKS;
+        const idx = Math.min(options.length - 1, Math.max(0, parseInt(inputBriefTank.value, 10) || 0));
+        const chosen = options[idx];
+        if (!Economy.ownsTank(chosen.id)) {
+          inputBriefTank.value = Math.max(0, options.findIndex(t => t.id === game.selectedTank.id));
+          showToast(chosen.name + ' not owned — buy it in the dive shop', 'amber');
           return;
         }
-        game.selectedTank = TANKS[idx];
+        game.selectedTank = chosen;
+        if (ccrOn) game.selectedCcrTank = chosen;
+        else game.selectedOcTank = chosen;
         game.leadWeightLbs = recommendedLeadLbs();
         renderGearSelectors();
         updateBriefingUI();
+      });
+
+      document.querySelectorAll('#ccr-bailout-row [data-bailout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!Economy.ownsTank('pony')) {
+            showToast('Bailout cylinder not owned — buy the Pony package in the dive shop', 'amber');
+            return;
+          }
+          const chosen = BAILOUT_TANKS.find(t => t.id === btn.dataset.bailout);
+          if (!chosen) return;
+          game.selectedBailout = chosen;
+          renderGearSelectors();
+          updateBriefingUI();
+        });
       });
 
       inputBriefMix.addEventListener('input', () => {
@@ -6765,7 +6844,7 @@
         Economy.applyOwnership();
         if (Economy.rebreatherActive()) {
           if (!game.hasPony) {
-            showToast('CCR REQUIRES AN INDEPENDENT PONY 20 BAILOUT — EQUIP IT FIRST', 'red');
+            showToast('CCR REQUIRES AN INDEPENDENT ' + activeBailoutTank().label + ' BAILOUT — EQUIP IT FIRST', 'red');
             return;
           }
           if (CCR && !CCR.preflightComplete()) {
@@ -6795,7 +6874,7 @@
         game.turnBlown = false;
         game.psi = game.selectedTank.maxPsi;
         game.turnPsi = computeTurnPressure(game.bottomDepth, game.selectedTank);
-        game.ponyPsi = 3000;
+        game.ponyPsi = briefingBailoutTank().maxPsi;
         game.ponyUsed = false;
         game.dpvBattery = 100;
         game.dpvDeadNotified = false;
@@ -7257,13 +7336,18 @@
         afterEl.className = afterN2 > 0.45 ? 'text-amber-300 font-bold' : 'text-emerald-300 font-bold';
 
         const tankId = document.getElementById('select-debrief-tank').value;
-        const foundTank = TANKS.find(t => t.id === tankId);
+        const tankOptions = Economy.rebreatherActive() ? CCR_TANKS : TANKS;
+        const foundTank = tankOptions.find(t => t.id === tankId);
         if (foundTank && !Economy.ownsTank(foundTank.id)) {
           document.getElementById('select-debrief-tank').value = game.selectedTank.id;
           showToast(foundTank.name + ' not owned — dive shop', 'amber');
-        } else if (foundTank) game.selectedTank = foundTank;
+        } else if (foundTank) {
+          game.selectedTank = foundTank;
+          if (Economy.rebreatherActive()) game.selectedCcrTank = foundTank;
+          else game.selectedOcTank = foundTank;
+        }
         document.getElementById('debrief-tank-info').textContent = game.hasPony
-          ? `Fresh ${game.selectedTank.maxPsi} PSI • Pony 20 refilled`
+          ? `Fresh ${game.selectedTank.maxPsi} PSI • ${briefingBailoutTank().label} refilled`
           : `Fresh ${game.selectedTank.maxPsi} PSI (${game.selectedTank.cuft} cu ft)`;
 
         const mixId = document.getElementById('select-debrief-mix').value;
@@ -7864,12 +7948,13 @@
       }
 
       function switchToPony() {
+        const bailout = diveBailoutTank();
         if (!game.hasPony) {
-          showToast('NO PONY TANK EQUIPPED ON THIS DIVE', 'amber');
+          showToast('NO BAILOUT TANK EQUIPPED ON THIS DIVE', 'amber');
           return;
         }
         if (game.usingPony) {
-          showToast(game.ccrActive ? 'ALREADY ON OPEN-CIRCUIT BAILOUT — ABORT THE DIVE' : 'ALREADY BREATHING PONY 20 BAILOUT', 'cyan');
+          showToast(game.ccrActive ? 'ALREADY ON OPEN-CIRCUIT BAILOUT — ABORT THE DIVE' : `ALREADY BREATHING ${bailout.label} BAILOUT`, 'cyan');
           return;
         }
         game.usingPony = true;
@@ -7878,15 +7963,15 @@
           game.ccr.bailout = true;
           game.breathingO2 = false;
           game.exertion = Math.max(game.exertion, 65);
-          document.getElementById('hud-tank-label').textContent = 'BAILOUT 20';
+          document.getElementById('hud-tank-label').textContent = 'BAILOUT ' + bailout.label;
           showGasSwitch('CCR LOOP', 'OPEN-CIRCUIT BAILOUT — ABORT DIVE');
           showToast('CCR BAILOUT — OPEN-CIRCUIT GAS ON • END THE DIVE', 'red');
           spawnExhaleBubbles();
           if (CCR) CCR.updateHud();
           return;
         }
-        document.getElementById('hud-tank-label').textContent = 'PONY 20';
-        showToast('SWITCHED TO PONY 20 BAILOUT REGULATOR!', 'cyan');
+        document.getElementById('hud-tank-label').textContent = bailout.label;
+        showToast(`SWITCHED TO ${bailout.label} BAILOUT REGULATOR!`, 'cyan');
       }
 
       let gasSwitchTimeout = null;
@@ -7900,7 +7985,7 @@
         gasSwitchTimeout = setTimeout(() => el.classList.add('hidden'), 3000);
       }
       function currentGasLabel() {
-        if (game.usingPony) return 'PONY 20 BAILOUT AIR';
+        if (game.usingPony) return diveBailoutTank().label + ' BAILOUT GAS';
         if (game.ccrActive) return `CCR LOOP — SP ${game.ccr.setpoint.toFixed(1)}`;
         return `${game.selectedMix.name} — ${Math.round(game.psi)} PSI`;
       }
@@ -8361,7 +8446,7 @@
         const bcdLiftLbs = (game.bcdGasVol - 0.45) * 26.0;
         const tank = game.selectedTank;
         const tankBuoyLbs = tank.buoyEmpty + (1 - game.psi / tank.maxPsi) * tank.cuft * AIR_LB_PER_CUFT;
-        const ponyBuoyLbs = game.hasPony ? (1.5 - (game.ponyPsi / 3000) * 1.6) : 0;
+        const ponyBuoyLbs = game.hasPony ? (1.5 - (game.ponyPsi / diveBailoutTank().maxPsi) * 1.6) : 0;
         const collectedLbs = game.collectedTeeth.reduce((s, th) => s + TOOTH_LB_PER_IN * (th.sizeInches || 4), 0)
                            + game.lobsterBag.length * LOBSTER_LBS;
         game.netBuoyancyLbs = bcdLiftLbs + suitLiftLbs + tankBuoyLbs + ponyBuoyLbs
@@ -8788,7 +8873,8 @@
           const psiPerCuFt = game.selectedTank.maxPsi / game.selectedTank.cuft;
           game.psi = Math.max(0, game.psi - gasUsedCuFt * psiPerCuFt);
         } else {
-          const ponyPsiPerCuFt = 3000 / 20.0;
+          const bailout = diveBailoutTank();
+          const ponyPsiPerCuFt = bailout.maxPsi / bailout.cuft;
           game.ponyPsi = Math.max(0, game.ponyPsi - gasUsedCuFt * ponyPsiPerCuFt);
         }
 
@@ -8796,7 +8882,8 @@
           game.turnBlown = true;
         }
         const primaryCuFt = (game.psi / game.selectedTank.maxPsi) * game.selectedTank.cuft;
-        const ponyCuFt = game.hasPony ? (game.ponyPsi / 3000) * 20.0 : 0;
+        const bailout = diveBailoutTank();
+        const ponyCuFt = game.hasPony ? (game.ponyPsi / bailout.maxPsi) * bailout.cuft : 0;
         const totalCuFtRemaining = primaryCuFt + ponyCuFt;
         const atrMinutes = Math.max(0, Math.floor(totalCuFtRemaining / Math.max(0.1, game.sacRate * ata)));
 
@@ -9841,7 +9928,7 @@
           isCrit = game.ccr.critical;
         } else if (activeGas <= 0) {
           alarmMsg = game.hasPony && !game.usingPony
-            ? 'OUT OF MAIN AIR — PRESS [P] FOR PONY 20!'
+            ? 'OUT OF MAIN AIR — PRESS [P] FOR ' + diveBailoutTank().label + '!'
             : 'NO BREATHING GAS — ASCEND IMMEDIATELY!';
           isCrit = true;
         } else if (ppo2 > 1.60) {
@@ -9957,7 +10044,7 @@
           { charter: 70, unlock: 250, mult: 1.10 },
           { charter: 90, unlock: 400, mult: 1.25 }
         ];
-        const TANK_FILL = { AL80: 8, HP100: 10, HP120: 12 };
+        const TANK_FILL = { AL80: 8, HP100: 10, HP120: 12, DIL2L: 6, DIL3L: 8 };
         const MIX_FILL = { AIR: 0, EAN28: 14, EAN32: 14, EAN36: 14 };
         const CCR_DIVE_COST = 45; // sorb + oxygen per dive on the loop
 
@@ -9974,7 +10061,7 @@
         const GEAR = [
           { id: 'dpv',        name: 'DPV Scooter',      price: 750,  service: 90,  desc: 'Underwater scooter. Hold Shift to cruise, [R] to blow sand. Battery drains faster as it wears.' },
           { id: 'drysuit',    name: 'Dry Suit',         price: 900,  service: 75,  cert: 'drysuit',    desc: 'Keeps you near 42°F comfort instead of suit-rated water temps. Worn seals lose insulation.' },
-          { id: 'rebreather', name: 'CCR Rebreather',   price: 2500, service: 120, cert: 'rebreather', desc: 'Constant-PPO2 loop with 3 cells, scrubber, O2/diluent metering and independent bailout. Pre-dive checks required; $45 consumables.' }
+          { id: 'rebreather', name: 'CCR Rebreather',   price: 2500, service: 120, cert: 'rebreather', desc: 'Constant-PPO2 loop with 3 cells, scrubber, O2/diluent metering and independent bailout. Includes 2L and 3L diluent cylinders; 3L is the default. Pre-dive checks required; $45 consumables.' }
         ];
         const SERVICEABLE = [
           { id: 'reg',        name: 'Regulator',      service: 60,  wear: 2.0, desc: 'Worn reg breathes hard: up to +40% gas consumption at 0% condition.' },
@@ -10017,7 +10104,10 @@
 
         function owns(id) { return career.owned.indexOf(id) >= 0; }
         function hasCert(id) { return career.certs.indexOf(id) >= 0; }
-        function ownsTank(id) { return owns(id); }
+        function ownsTank(id) {
+          if (CCR_TANKS.some(function (t) { return t.id === id; })) return owns('rebreather');
+          return owns(id);
+        }
         function ownsMix(id) { return id === 'AIR' || hasCert('nitrox'); }
         function ownsTier(id) { return id === 'beginner' || career.tiers.indexOf(id) >= 0; }
         function cond(id) { return career.condition[id] == null ? 100 : career.condition[id]; }
@@ -10080,7 +10170,7 @@
             help.textContent = !available
               ? 'CCR requires both the Rebreather Diver certification and the CCR Rebreather equipment. Open circuit remains available.'
               : (active
-                ? (game.hasPony ? 'CCR selected • complete all four loop checks before launch • $45 consumables.' : 'CCR selected • equip the Pony 20 bailout and complete all four loop checks before launch.')
+                ? (game.hasPony ? 'CCR selected • complete all four loop checks before launch • $45 consumables.' : 'CCR selected • equip the ' + activeBailoutTank().label + ' bailout and complete all four loop checks before launch.')
                 : 'Open circuit selected • standard regulator, gas consumption and audio • no $45 CCR charge or loop checklist.');
           }
         }
@@ -10092,6 +10182,16 @@
             return false;
           }
           career.useRebreather = requested;
+          if (requested) {
+            const currentOc = TANKS.find(function (t) { return t.id === game.selectedTank.id; });
+            if (currentOc) game.selectedOcTank = currentOc;
+            game.selectedTank = game.selectedCcrTank;
+          } else {
+            const currentCcr = CCR_TANKS.find(function (t) { return t.id === game.selectedTank.id; });
+            if (currentCcr) game.selectedCcrTank = currentCcr;
+            game.selectedTank = game.selectedOcTank;
+          }
+          if (!game.leadManual) game.leadWeightLbs = recommendedLeadLbs();
           save();
           renderBreathingModeSelector();
           updateBriefingUI();
@@ -10122,7 +10222,8 @@
         function applyOwnership() {
           if (!owns('dpv')) game.hasDpv = false;
           if (!owns('pony')) game.hasPony = false;
-          if (!ownsTank(game.selectedTank.id)) game.selectedTank = TANKS[0];
+          if (!ownsTank(game.selectedOcTank.id)) game.selectedOcTank = TANKS[0];
+          game.selectedTank = rebreatherActive() ? game.selectedCcrTank : game.selectedOcTank;
           if (!ownsMix(game.selectedMix.id)) game.selectedMix = GAS_MIXES[0];
           if (!ownsTier(game.difficulty)) game.difficulty = 'beginner';
         }
@@ -10317,6 +10418,7 @@
           refreshWalletUI();
           const loadout = [];
           TANKS.forEach(function (t) { if (ownsTank(t.id)) loadout.push(t.id); });
+          if (owns('rebreather')) loadout.push('CCR 2L/3L diluent');
           loadout.push(hasCert('nitrox') ? 'Nitrox' : 'Air only');
           if (owns('pony')) loadout.push('Pony');
           GEAR.forEach(function (g) { if (owns(g.id)) loadout.push(g.name); });
@@ -10348,7 +10450,7 @@
             shopList.appendChild(itemRow(t.name, sub, owned
               ? el('span', 'shrink-0 font-mono-tech text-xs font-bold ' + (equipped ? 'text-cyan-300' : 'text-emerald-300'), equipped ? 'EQUIPPED' : 'OWNED')
               : buyBtn(money(price), affordable(price), function () {
-                  if (spend(price, t.name)) { career.owned.push(t.id); game.selectedTank = t; save(); renderShop(); refreshLocks(); }
+                  if (spend(price, t.name)) { career.owned.push(t.id); game.selectedTank = t; game.selectedOcTank = t; save(); renderShop(); refreshLocks(); }
                 })));
           });
           GAS_MIXES.forEach(function (m) {
@@ -10518,8 +10620,9 @@
 
         // Ownership locks on the briefing tank/mix slot buttons
         function refreshLocks() {
+          const tankOptions = rebreatherActive() ? CCR_TANKS : TANKS;
           document.querySelectorAll('[data-tank]').forEach(function (b) {
-            const t = TANKS[Number(b.dataset.tank)];
+            const t = tankOptions[Number(b.dataset.tank)];
             if (!t) return;
             const ok = ownsTank(t.id);
             b.classList.toggle('opacity-40', !ok);
@@ -10651,8 +10754,8 @@
           }
           const warn = byId('ccr-brief-warning');
           if (warn) warn.textContent = game.hasPony
-            ? 'Pony 20 is your independent open-circuit bailout. [P] switches to it and ends the CCR dive.'
-            : 'Pony 20 bailout is OFF. Equip it in Optional Expedition Gear before diving CCR.';
+            ? activeBailoutTank().label + ' is your independent open-circuit bailout. [P] switches to it and ends the CCR dive.'
+            : activeBailoutTank().label + ' bailout is OFF. Equip it in Optional Expedition Gear before diving CCR.';
           updateSpButtons();
         }
         function cycleSetpoint() {
