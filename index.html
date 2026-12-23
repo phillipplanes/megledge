@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v195 · f24e0dd',
+        buildTag: 'v196 · 950e3a9',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -9535,7 +9535,7 @@
           return e;
         }
 
-        const shopEl = el('div', 'hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-sm');
+        const shopEl = el('div', 'brief-card mb-2');
         shopEl.id = 'economy-shop';
         const checkoutEl = el('div', 'hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-sm');
         checkoutEl.id = 'economy-checkout';
@@ -9573,16 +9573,16 @@
         }
 
         // Shop modal shell
-        const shopPanel = el('div', 'dive-panel rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto custom-scroll p-5 border border-amber-400/40 relative');
+        const shopPanel = el('div', 'p-1');
         shopEl.appendChild(shopPanel);
         const shopHead = el('div', 'flex items-center justify-between gap-3 border-b border-amber-400/25 pb-3 mb-3');
-        shopHead.appendChild(el('h2', 'text-xl font-bold text-white', 'DIVE SHOP & CAREER'));
+        shopHead.appendChild(el('h2', 'text-lg font-bold text-white', 'DIVE SHOP & LOADOUT'));
         const shopWallet = el('div', 'font-mono-tech text-sm font-bold text-amber-300');
         shopWallet.id = 'economy-shop-wallet';
         shopHead.appendChild(shopWallet);
-        const shopClose = el('button', 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-mono-tech text-xs cursor-pointer', 'CLOSE');
+        const shopClose = el('button', 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-mono-tech text-xs cursor-pointer', 'COLLAPSE');
         shopClose.type = 'button';
-        shopClose.addEventListener('click', function () { closeShop(); });
+        shopClose.addEventListener('click', function () { if (shopOpen) closeShop(); else openShop(); });
         shopHead.appendChild(shopClose);
         shopPanel.appendChild(shopHead);
         const shopStats = el('div', 'text-[11px] font-mono-tech text-slate-400 mb-3');
@@ -9591,14 +9591,23 @@
         shopPanel.appendChild(shopTabs);
         const shopList = el('div', 'flex flex-col gap-2');
         shopPanel.appendChild(shopList);
-        document.body.appendChild(shopEl);
 
         const TABS = ['TANKS & GAS', 'GEAR', 'CERTIFICATIONS', 'DIVE SITES', 'SERVICE'];
         let shopTab = 0;
 
-        function openShop() { shopTab = 0; renderShop(); shopEl.classList.remove('hidden'); refreshWalletUI(); }
+        let shopOpen = true;
+        function setShopOpen(open) {
+          shopOpen = open;
+          shopStats.classList.toggle('hidden', !open);
+          shopTabs.classList.toggle('hidden', !open);
+          shopList.classList.toggle('hidden', !open);
+          shopClose.textContent = open ? 'COLLAPSE' : 'EXPAND';
+          if (open) renderShop();
+          refreshWalletUI();
+        }
+        function openShop() { setShopOpen(true); }
         function closeShop() {
-          shopEl.classList.add('hidden');
+          setShopOpen(false);
           applyOwnership();
           refreshLocks();
           refreshDepthLimit();
@@ -9620,8 +9629,10 @@
             (enabled ? 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-400/50 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed'), label);
           b.type = 'button';
           if (enabled) b.addEventListener('click', fn);
+          else b.title = 'Locked: check cert requirements and keep ' + money(MIN_RESERVE) + ' reserved for dive costs';
           return b;
         }
+        function affordable(n) { return career.wallet - n >= MIN_RESERVE; }
         function spend(amount, what) {
           if (career.wallet - amount < MIN_RESERVE) {
             showToast('Keep at least ' + money(MIN_RESERVE) + ' reserved for charters & fills.', 'amber');
@@ -9636,7 +9647,13 @@
 
         function renderShop() {
           refreshWalletUI();
-          shopStats.textContent = 'Career dives: ' + career.dives + '  •  earned: ' + money(career.earned) + '  •  spent: ' + money(career.spent) +
+          const loadout = [];
+          TANKS.forEach(function (t) { if (ownsTank(t.id)) loadout.push(t.id); });
+          loadout.push(hasCert('nitrox') ? 'Nitrox' : 'Air only');
+          if (owns('pony')) loadout.push('Pony');
+          GEAR.forEach(function (g) { if (owns(g.id)) loadout.push(g.name); });
+          CERTS.forEach(function (c) { if (hasCert(c.id)) loadout.push(c.name + ' cert'); });
+          shopStats.textContent = 'Your loadout: ' + loadout.join(' • ') + '  |  dives: ' + career.dives + '  •  earned: ' + money(career.earned) + '  •  spent: ' + money(career.spent) +
             (hasCert('deep') ? '' : '  •  depth limited to 100 ft (Deep Diver cert)');
           shopTabs.innerHTML = '';
           TABS.forEach(function (t, i) {
@@ -9658,10 +9675,11 @@
           TANKS.forEach(function (t) {
             const owned = ownsTank(t.id);
             const sub = t.cuft + ' cu ft @ ' + t.maxPsi + ' psi  •  fill ' + money(TANK_FILL[t.id] || 10) + ' air / +' + money(14) + ' nitrox  •  ' + t.desc;
+            const price = t.id === 'HP100' ? 450 : 650;
+            const equipped = game.selectedTank.id === t.id;
             shopList.appendChild(itemRow(t.name, sub, owned
-              ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'OWNED')
-              : buyBtn(money(t.id === 'HP100' ? 450 : 650), true, function () {
-                  const price = t.id === 'HP100' ? 450 : 650;
+              ? el('span', 'shrink-0 font-mono-tech text-xs font-bold ' + (equipped ? 'text-cyan-300' : 'text-emerald-300'), equipped ? 'EQUIPPED' : 'OWNED')
+              : buyBtn(money(price), affordable(price), function () {
                   if (spend(price, t.name)) { career.owned.push(t.id); game.selectedTank = t; save(); renderShop(); refreshLocks(); }
                 })));
           });
@@ -9683,7 +9701,7 @@
             if (owned) {
               right = el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'OWNED ' + Math.round(cond(g.id)) + '%');
             } else {
-              right = buyBtn(money(g.price), certOk, function () {
+              right = buyBtn(money(g.price), certOk && affordable(g.price), function () {
                 if (spend(g.price, g.name)) {
                   career.owned.push(g.id);
                   if (g.id === 'dpv') game.hasDpv = true;
@@ -9711,7 +9729,7 @@
             const owned = hasCert(c.id);
             shopList.appendChild(itemRow(c.name, c.desc, owned
               ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'CERTIFIED')
-              : buyBtn(money(c.price), true, function () {
+              : buyBtn(money(c.price), affordable(c.price), function () {
                   if (spend(c.price, c.name + ' certification')) { career.certs.push(c.id); save(); renderShop(); refreshLocks(); refreshDepthLimit(); }
                 })));
           });
@@ -9724,7 +9742,7 @@
             const sub = s.note + '  •  charter ' + money(info.charter) + '/dive  •  fossil value x' + info.mult.toFixed(2);
             shopList.appendChild(itemRow(s.name, sub, open
               ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'OPEN')
-              : buyBtn('UNLOCK ' + money(info.unlock), true, function () {
+              : buyBtn('UNLOCK ' + money(info.unlock), affordable(info.unlock), function () {
                   if (spend(info.unlock, s.name)) { career.sites.push(i); save(); renderShop(); }
                 })));
           });
@@ -9736,7 +9754,7 @@
             if (!ownedItem) return;
             const c = Math.round(cond(s.id));
             const sub = s.desc + '  •  condition ' + c + '%  •  wear ' + s.wear + '%/dive';
-            shopList.appendChild(itemRow(s.name, sub, buyBtn('SERVICE ' + money(s.service), c < 100, function () {
+            shopList.appendChild(itemRow(s.name, sub, buyBtn('SERVICE ' + money(s.service), c < 100 && affordable(s.service), function () {
               if (spend(s.service, s.name + ' service')) { career.condition[s.id] = 100; save(); renderShop(); }
             })));
           });
@@ -9838,26 +9856,21 @@
 
         // Inject shop buttons + wallet chips into splash, briefing and debrief
         function injectUI() {
-          const enterBtn = document.getElementById('btn-enter-briefing');
-          if (enterBtn && enterBtn.parentNode) {
-            const row = el('div', 'flex items-center gap-3 justify-center flex-wrap');
-            row.appendChild(makeShopBtn());
-            row.appendChild(walletSplash);
-            enterBtn.parentNode.insertBefore(row, enterBtn);
-          }
+          // Shop lives inside the dive-plan (briefing) page, just above the
+          // sticky launch footer. No splash or debrief shop buttons.
+          const splashIn = document.getElementById('btn-splash-in');
+          const footer = splashIn && splashIn.parentNode;
+          const panel = footer && footer.parentNode;
+          if (panel) panel.insertBefore(shopEl, footer);
           const reroll = document.getElementById('btn-reroll');
-          if (reroll && reroll.parentNode) {
-            reroll.parentNode.appendChild(makeShopBtn());
-            reroll.parentNode.appendChild(walletBrief);
-          }
-          const nextBtn = document.getElementById('btn-next-dive');
-          if (nextBtn && nextBtn.parentNode) nextBtn.parentNode.insertBefore(makeShopBtn(), nextBtn);
+          if (reroll && reroll.parentNode) reroll.parentNode.appendChild(walletBrief);
         }
 
         injectUI();
         applyOwnership();
         refreshLocks();
         refreshWalletUI();
+        setShopOpen(true);
 
         return {
           tryCharge: tryCharge,
