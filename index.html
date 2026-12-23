@@ -751,6 +751,19 @@
       #briefing-screen #economy-shop .apex-shop-title { font-size: 18px !important; }
       #briefing-screen #economy-shop .apex-shop-item { padding: 7px 9px; }
     }
+
+    /* Experimental CCR mode: compact loop instruments and pre-dive checklist. */
+    #ccr-hud { border-color: rgba(52, 211, 153, 0.55); }
+    #ccr-hud.ccr-critical { border-color: rgba(248, 113, 113, 0.95); }
+    #ccr-hud .ccr-big { display: block; font-size: 17px; font-weight: 800; line-height: 1.05; }
+    #ccr-hud .ccr-label { color: #7f9598; font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; }
+    #ccr-hud .ccr-small { color: #b8c4c6; font-size: 8px; line-height: 1.15; }
+    .ccr-sp-btn.active { color: #02060a !important; background: #6ee7b7 !important; border-color: #6ee7b7 !important; }
+    .ccr-check { accent-color: #34d399; }
+    @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+      #ccr-hud .ccr-big { font-size: 14px; }
+      #ccr-hud .ccr-small, #ccr-hud .ccr-label { font-size: 7px; }
+    }
   </style>
 </head>
 <body>
@@ -1053,6 +1066,43 @@
         </div>
       </div>
 
+      <!-- Experimental CCR loop instruments; hidden for open-circuit dives. -->
+      <div id="ccr-hud" class="hidden perdix-housing rounded-xl p-1.5">
+        <div class="perdix-screen rounded-lg px-2 py-1.5 font-mono-tech">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800/90 pb-1 mb-1 text-[9px]">
+            <span id="ccr-mode" class="font-bold oled-green">CCR LOOP</span>
+            <span class="text-slate-400">[T] SETPOINT • [P] BAILOUT • HOLD [O] O₂ / [U] DILUENT</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5 text-center">
+            <div class="col-span-2 bg-slate-950/90 rounded border border-slate-800 px-1 py-1">
+              <div class="ccr-label">Loop PPO₂ • 3 cells</div>
+              <strong id="ccr-ppo2" class="ccr-big oled-green">0.70</strong>
+              <div id="ccr-cells" class="ccr-small">0.70 │ 0.70 │ 0.70</div>
+            </div>
+            <div class="bg-slate-950/90 rounded border border-slate-800 px-1 py-1">
+              <div class="ccr-label">Setpoint</div>
+              <strong id="ccr-setpoint" class="ccr-big oled-cyan">AUTO</strong>
+              <div class="ccr-small">[T]</div>
+            </div>
+            <div class="bg-slate-950/90 rounded border border-slate-800 px-1 py-1">
+              <div class="ccr-label">Scrubber</div>
+              <strong id="ccr-scrub" class="ccr-big oled-green">100%</strong>
+              <div id="ccr-scrub-time" class="ccr-small">120 MIN</div>
+            </div>
+            <div class="bg-slate-950/90 rounded border border-slate-800 px-1 py-1">
+              <div class="ccr-label">O₂ / DIL PSI</div>
+              <strong id="ccr-o2" class="ccr-big oled-cyan">3000</strong>
+              <div id="ccr-dil" class="ccr-small">3442 DIL</div>
+            </div>
+            <div class="bg-slate-950/90 rounded border border-slate-800 px-1 py-1">
+              <div class="ccr-label">Bailout PSI</div>
+              <strong id="ccr-bailout" class="ccr-big oled-amber">3000</strong>
+              <div class="ccr-small">[P] OC</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- COMPACT BCD BUOYANCY & BIOMETRICS BAR -->
       <div id="bcd-bio-row" class="dive-panel rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tech">
         <div class="flex items-center gap-2 flex-1 min-w-[220px] px-2 py-1 -my-1 rounded-lg bg-cyan-950/40 border border-cyan-400/40">
@@ -1136,6 +1186,15 @@
         </button>
         <button id="tbtn-asc" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[9px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Ascent-Rate Preset">
           <span>⬆</span><span>ASC: STD</span>
+        </button>
+        <button id="tbtn-ccr-sp" class="hidden touch-btn w-14 h-12 rounded-xl font-mono-tech text-[9px] font-bold text-emerald-300 flex flex-col items-center justify-center" title="Cycle CCR setpoint [T]">
+          <span>SP</span><span id="tbtn-ccr-sp-val">AUTO</span>
+        </button>
+        <button id="tbtn-ccr-o2" data-hold="KeyO" class="hidden touch-btn w-14 h-12 rounded-xl font-mono-tech text-[9px] font-bold text-cyan-200 flex flex-col items-center justify-center" title="Hold for manual O2 flush">
+          <span>O₂</span><span>FLUSH</span>
+        </button>
+        <button id="tbtn-ccr-dil" data-hold="KeyU" class="hidden touch-btn w-14 h-12 rounded-xl font-mono-tech text-[9px] font-bold text-amber-200 flex flex-col items-center justify-center" title="Hold for manual diluent flush">
+          <span>DIL</span><span>FLUSH</span>
         </button>
         <button id="tbtn-pause" class="touch-btn w-14 h-12 rounded-xl font-mono-tech text-[10px] font-bold text-slate-300 flex flex-col items-center justify-center col-span-3" title="Pause [Esc]">
           <span>⏸</span><span>PAUSE</span>
@@ -1371,7 +1430,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <!-- Tank Selection: snap slider + live tank graphic -->
         <div>
-          <h2 class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Primary Cylinder</h2>
+          <h2 id="brief-tank-heading" class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Primary Cylinder</h2>
           <div class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70 flex items-center gap-2">
             <svg id="tank-graphic" viewBox="0 0 40 120" class="w-5 h-14 shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" role="img" aria-label="Scuba cylinder">
               <!-- valve knob & stem -->
@@ -1409,7 +1468,7 @@
                   </div>
                   <div id="tank-blurb" class="text-[12px] text-slate-400 mt-1">Ideal ledge tank — stays negative when empty (less lead).</div>
                 </div>
-                <div class="brief-tile shrink-0" style="min-width: 8rem">
+                <div id="brief-turn-tile" class="brief-tile shrink-0" style="min-width: 8rem">
                   <span class="tile-label">Turn Pressure</span>
                   <span class="tile-value text-amber-300"><span id="brief-turn">--</span><span class="tile-unit text-amber-400/80"> PSI</span></span>
                 </div>
@@ -1421,7 +1480,7 @@
         <!-- Gas Mix + Optional Gear -->
         <div class="flex flex-col justify-between gap-3">
           <div>
-            <h2 class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Breathing Gas</h2>
+            <h2 id="brief-mix-heading" class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Breathing Gas</h2>
             <div class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
               <div class="flex items-center justify-between">
                 <span id="mix-snap-label" class="font-mono-tech text-sm font-extrabold text-white">Nitrox EAN32</span>
@@ -1496,6 +1555,45 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Experimental CCR pre-dive checklist -->
+      <div id="ccr-briefing" class="hidden mb-3 p-3 rounded-2xl bg-slate-950/90 border-2 border-emerald-500/50">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-mono-tech font-extrabold text-emerald-300 tracking-wider">CCR PRE-DIVE • CONSTANT PPO₂ LOOP</h3>
+            <div class="text-[11px] text-slate-400 mt-0.5">Diluent + oxygen + scrubber + independent open-circuit bailout</div>
+          </div>
+          <span id="ccr-brief-status" class="font-mono-tech text-[11px] font-bold px-2.5 py-1 rounded-full border bg-amber-950 text-amber-300 border-amber-400/60">CHECKLIST INCOMPLETE</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 my-2.5">
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700 text-[11px] text-slate-200 cursor-pointer">
+            <input id="ccr-check-cells" class="ccr-check mt-0.5" type="checkbox" />
+            <span><strong class="text-cyan-200">3 O₂ cells</strong><br />Calibrated, responding and voting</span>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700 text-[11px] text-slate-200 cursor-pointer">
+            <input id="ccr-check-loop" class="ccr-check mt-0.5" type="checkbox" />
+            <span><strong class="text-cyan-200">Loop &amp; valves</strong><br />Pressure test, mushrooms, no leaks</span>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700 text-[11px] text-slate-200 cursor-pointer">
+            <input id="ccr-check-sorb" class="ccr-check mt-0.5" type="checkbox" />
+            <span><strong class="text-cyan-200">Fresh sorb packed</strong><br />120 min rating; workload shortens it</span>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700 text-[11px] text-slate-200 cursor-pointer">
+            <input id="ccr-check-bailout" class="ccr-check mt-0.5" type="checkbox" />
+            <span><strong class="text-cyan-200">Bailout ready</strong><br />Analyzed, open and breathable at depth</span>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-mono-tech text-slate-400 mr-1">SETPOINT [T]</span>
+          <button data-ccr-sp="0" class="ccr-sp-btn active px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-mono-tech text-[11px] font-bold cursor-pointer">AUTO</button>
+          <button data-ccr-sp="1" class="ccr-sp-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-mono-tech text-[11px] font-bold cursor-pointer">0.7</button>
+          <button data-ccr-sp="2" class="ccr-sp-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-mono-tech text-[11px] font-bold cursor-pointer">1.0</button>
+          <button data-ccr-sp="3" class="ccr-sp-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 font-mono-tech text-[11px] font-bold cursor-pointer">1.3</button>
+          <span id="ccr-brief-sp-help" class="text-[10px] text-slate-400 ml-1">AUTO: 0.7 below 30 ft / 1.2 on the ledge</span>
+        </div>
+        <div id="ccr-brief-warning" class="text-[11px] text-amber-300 mt-2">Pony 20 is your independent open-circuit bailout. [P] switches to it and ends the CCR dive.</div>
+        <div class="text-[10px] text-slate-500 mt-1.5">In dive: [T] setpoint • [P] bail out • hold [O] manual O₂ flush • hold [U] diluent flush. Training approximation only, not a dive planner.</div>
       </div>
 
       <!-- MOD Danger Alert -->
@@ -1624,6 +1722,7 @@
         <div><strong class="text-cyan-300">M:</strong> Sound On/Off</div>
         <div><strong class="text-emerald-300">G:</strong> Grab / Release Anchor Line or Rock</div>
         <div><strong class="text-cyan-300">P / F / V:</strong> Pony Bailout / Light / HUD Setup</div>
+        <div><strong class="text-emerald-300">CCR only [T] [P] [O] [U]:</strong> Setpoint / bailout / hold O₂ flush / hold diluent flush</div>
         <div><strong class="text-emerald-300">O2 Rig:</strong> Click / tap at the 10 ft station swaps to pure O2 — click / tap again reverts to your primary regulator</div>
         <div><strong class="text-cyan-300">V (in-dive):</strong> Open HUD customization (size, position, elements)</div>
       </div>
@@ -2311,7 +2410,7 @@
           this.masterGain.gain.setTargetAtTime(muted ? 0.0 : 0.55, this.ctx.currentTime, 0.08);
         }
 
-        update(dt, exertion, currentKnots, depth, dpvMode, onExhaleCallback) {
+        update(dt, exertion, currentKnots, depth, dpvMode, onExhaleCallback, breathingMode) {
           if (!this.active || !this.ctx || this.ctx.state !== 'running') return;
 
           const targetFreq = 100 + currentKnots * 65 + Math.min(depth, 120) * 0.35;
@@ -2328,16 +2427,23 @@
 
           this.breathTimer -= dt;
           if (this.breathTimer <= 0) {
+            const ccrLoop = breathingMode === 'ccr';
             const cycleScale = 1.0 - (exertion / 100) * 0.52;
             if (this.isInhaling) {
-              const dur = 1.45 * cycleScale;
-              this.playInhale(dur, 0.115 + (exertion / 100) * 0.09);
+              const dur = (ccrLoop ? 1.75 : 1.45) * cycleScale;
+              if (ccrLoop) this.playCcrBreath(true, dur, 0.045 + (exertion / 100) * 0.035);
+              else this.playInhale(dur, 0.115 + (exertion / 100) * 0.09);
               this.breathTimer = dur + 0.35 * cycleScale;
               this.isInhaling = false;
             } else {
-              const dur = 1.65 * cycleScale;
-              this.playExhaleBubbles(dur, 0.17 + (exertion / 100) * 0.10);
-              if (onExhaleCallback) onExhaleCallback();
+              const dur = (ccrLoop ? 1.85 : 1.65) * cycleScale;
+              if (ccrLoop) {
+                // A closed loop recirculates exhaled gas: no normal bubble burst.
+                this.playCcrBreath(false, dur, 0.040 + (exertion / 100) * 0.030);
+              } else {
+                this.playExhaleBubbles(dur, 0.17 + (exertion / 100) * 0.10);
+                if (onExhaleCallback) onExhaleCallback();
+              }
               this.breathTimer = dur + 0.95 * cycleScale;
               this.isInhaling = true;
             }
@@ -2421,6 +2527,50 @@
             osc.start(now + popOffset);
             osc.stop(now + popOffset + 0.12);
           }
+        }
+
+
+        playCcrBreath(inhaling, duration, volume) {
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 3.2;
+          bp.frequency.setValueAtTime(inhaling ? 480 : 360, now);
+          bp.frequency.linearRampToValueAtTime(inhaling ? 680 : 290, now + duration);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + duration * 0.28);
+          gain.gain.linearRampToValueAtTime(volume * 0.55, now + duration * 0.78);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          src.connect(bp); bp.connect(gain); gain.connect(this.masterGain);
+          src.start(now, Math.random() * 1.0, duration + 0.05);
+
+          // Subtle mushroom-valve / solenoid mechanical tick, not bubble pops.
+          const osc = this.ctx.createOscillator();
+          const click = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.value = inhaling ? 720 : 540;
+          click.gain.setValueAtTime(volume * 0.12, now);
+          click.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.connect(click); click.connect(this.masterGain);
+          osc.start(now); osc.stop(now + 0.04);
+        }
+
+        playCcrVent(duration = 0.22) {
+          if (!this.active || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 900;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.045, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          src.connect(lp); lp.connect(gain); gain.connect(this.masterGain);
+          src.start(now, Math.random(), duration + 0.03);
         }
 
         playBcdSound(isInflate) {
@@ -2833,8 +2983,17 @@
         soundOn: (typeof localStorage !== 'undefined' && localStorage.getItem('megledge-sound') === 'off') ? false : true,
         targetedTooth: null,
         incidentCause: null,
-        hasShipwreck: false
+        hasShipwreck: false,
+        ccrActive: false,
+        ccr: {
+          setpointIdx: 0, setpoint: 0.7, ppo2: 0.7, displayPpo2: 0.7, cells: [0.7, 0.7, 0.7],
+          o2CuFt: 13, o2Psi: 3000, scrubberMin: 120, scrubberMax: 120,
+          prevAta: 1, alarm: '', critical: false, fault: null, faultCell: -1,
+          ventTimer: 0, bailout: false,
+          preflight: { cells: false, loop: false, sorb: false, bailout: false }
+        }
       };
+      let CCR = null;
 
       const player = {
         pos: new THREE.Vector3(0, -6.5, 4),
@@ -5941,8 +6100,8 @@
 
       // =========================================================================
       // =========================================================================
-      function spawnBubbles(count, originOffset, speedBase = 3.2) {
-        const bubbleGeo = new THREE.SphereGeometry(0.1, 8, 8);
+      function spawnBubbles(count, originOffset, speedBase = 3.2, sizeScale = 1) {
+        const bubbleGeo = new THREE.SphereGeometry(0.1 * sizeScale, 8, 8);
         const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.65 });
         for (let i = 0; i < count; i++) {
           const b = new THREE.Mesh(bubbleGeo, bubbleMat);
@@ -5958,6 +6117,11 @@
       function spawnExhaleBubbles() {
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
         spawnBubbles(6, forward.multiplyScalar(1.1).add(new THREE.Vector3(0, 0.25, 0)), 3.3);
+      }
+
+      function spawnCcrVentBubbles() {
+        const shoulder = new THREE.Vector3(0.45, 0.35, -0.20).applyQuaternion(camera.quaternion);
+        spawnBubbles(1, shoulder, 1.7, 0.45);
       }
 
       function spawnBcdVentBubbles() {
@@ -6231,7 +6395,13 @@
         inputBriefTank.value = TANKS.findIndex(t => t.id === tank.id);
         document.getElementById('tank-snap-label').textContent = tank.id === 'AL80' ? 'Aluminum 80' : `HP Steel ${Math.round(tank.cuft)}`;
         document.getElementById('tank-snap-spec').textContent = `${Math.round(tank.cuft)} cu ft @ ${tank.maxPsi} psi`;
-        document.getElementById('tank-blurb').textContent = TANK_BLURBS[tank.id] || '';
+        const ccrOn = Economy.rebreatherActive();
+        document.getElementById('brief-tank-heading').textContent = ccrOn ? 'CCR Diluent Cylinder' : 'Primary Cylinder';
+        document.getElementById('brief-mix-heading').textContent = ccrOn ? 'Diluent + Bailout Gas' : 'Breathing Gas';
+        document.getElementById('brief-turn-tile').classList.toggle('hidden', ccrOn);
+        document.getElementById('tank-blurb').textContent = ccrOn
+          ? 'Metered for loop volume on descent, not open-circuit breathing. Watch DIL PSI.'
+          : (TANK_BLURBS[tank.id] || '');
         const bodyH = 30 + tank.cuft * 0.42;
         const fill = tank.id !== 'AL80' ? '#5a6f81' : '#a3aeb8';
         const bodyEl = document.getElementById('tank-body');
@@ -6248,7 +6418,9 @@
         const modEl = document.getElementById('mix-snap-mod');
         modEl.textContent = `MOD ${mix.mod} ft`;
         modEl.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded font-bold ${exceedsMod ? 'bg-red-950 text-red-300 border border-red-500/60' : 'bg-slate-800 text-cyan-300'}`;
-        document.getElementById('mix-blurb').textContent = mix.desc;
+        document.getElementById('mix-blurb').textContent = ccrOn
+          ? 'Diluent and bailout mix. The loop holds PPO2 separately; bailout still uses this fixed mix.'
+          : mix.desc;
 
         renderLoadoutSlots();
         const ponyCard = document.getElementById('opt-pony-card');
@@ -6270,6 +6442,7 @@
           o2Badge.textContent = game.hasO2Rig ? 'EQUIPPED' : 'OFF';
           o2Badge.className = `font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${game.hasO2Rig ? 'bg-emerald-950 text-emerald-300 border border-emerald-400/50' : 'bg-slate-800 text-slate-400'}`;
         }
+        if (CCR) CCR.refreshBriefing();
       }
 
       document.querySelectorAll('#tank-pick-row [data-tank]').forEach(btn => {
@@ -6540,8 +6713,21 @@
       }
 
       function startDive(isRepetitive = false) {
-        if (!Economy.tryCharge(isRepetitive)) return;
         Economy.applyOwnership();
+        if (Economy.rebreatherActive()) {
+          if (!game.hasPony) {
+            showToast('CCR REQUIRES AN INDEPENDENT PONY 20 BAILOUT — EQUIP IT FIRST', 'red');
+            return;
+          }
+          if (CCR && !CCR.preflightComplete()) {
+            CCR.refreshBriefing();
+            showToast('COMPLETE ALL FOUR CCR PRE-DIVE CHECKS BEFORE SPLASHING IN', 'amber');
+            const panel = document.getElementById('ccr-briefing');
+            if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: 'center' });
+            return;
+          }
+        }
+        if (!Economy.tryCharge(isRepetitive)) return;
         audio.init();
         audio.setMuted(!game.soundOn);
 
@@ -6648,6 +6834,7 @@
         document.getElementById('hud-asc-preset').textContent = `ASC:${ASCENT_PRESETS[game.ascPresetIdx].name}`;
         document.getElementById('tbtn-asc').textContent = `ASC: ${ASCENT_PRESETS[game.ascPresetIdx].name}`;
         applyHudScale();
+        if (CCR) CCR.start(isRepetitive);
 
         if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
           document.getElementById('touch-controls').classList.remove('hidden');
@@ -6662,7 +6849,9 @@
         crosshair.classList.remove('hidden');
 
         game.phase = 'playing';
-        if (isRepetitive) {
+        if (game.ccrActive) {
+          showToast(`CCR LOOP • SP ${game.ccr.setpoint.toFixed(1)} • SORB ${Math.round(game.ccr.scrubberMin)} MIN • [P] BAILOUT`, 'cyan');
+        } else if (isRepetitive) {
           const resPct = Math.round(game.nitrogenLoad * 100);
           showToast(`DIVE #${game.diveNumber} • FRESH ${game.selectedTank.id} (${resPct}% RESIDUAL N2)`, 'cyan');
         } else {
@@ -6767,7 +6956,9 @@
       function populateDebrief() {
         const distFromBoat = Math.hypot(player.pos.x, player.pos.z - 4);
         const nearBoat = !game.incidentCause && distFromBoat <= 45;
-        const reserveSafe = game.psi >= 500;
+        const reserveSafe = game.ccrActive
+          ? (game.psi >= 500 && game.ccr.o2Psi >= 300 && game.ponyPsi >= 1500)
+          : game.psi >= 500;
         const ascentSafe = game.fastAscentViolations < 1.5;
         const stopOk = !game.safetyStopArmed || game.safetyStopDone;
 
@@ -6858,11 +7049,15 @@
         else if (score >= 75) { grade = 'B'; gradeSub = 'MINOR ERRORS'; gradeColor = 'oled-cyan'; }
         else if (score >= 60) { grade = 'C'; gradeSub = 'RISKY PROFILE'; gradeColor = 'oled-amber'; }
         else { grade = 'D'; gradeSub = 'UNSAFE DIVE'; gradeColor = 'oled-red'; }
-        if (!game.incidentCause && game.ponyUsed) gradeSub = 'GAS MARGINS EXCEEDED — BAILOUT USED';
+        if (!game.incidentCause && game.ponyUsed) gradeSub = game.ccrActive ? 'CCR BAILOUT USED — DIVE ABORTED' : 'GAS MARGINS EXCEEDED — BAILOUT USED';
 
         const tagEl = document.getElementById('debrief-status-tag');
         const titleEl = document.getElementById('debrief-title');
-        if (game.incidentCause === 'GAS_DEPLETION') {
+        if (game.incidentCause === 'CCR_HYPOXIA') {
+          tagEl.textContent = 'INCIDENT — CCR LOOP HYPOXIA (LOW PPO2)';
+          tagEl.className = 'text-xs font-mono-tech tracking-widest text-red-400 uppercase';
+          titleEl.textContent = 'CCR HYPOXIC BLACKOUT';
+        } else if (game.incidentCause === 'GAS_DEPLETION') {
           tagEl.textContent = 'INCIDENT — COMPLETE GAS DEPLETION (DROWNING)';
           tagEl.className = 'text-xs font-mono-tech tracking-widest text-red-400 uppercase';
           titleEl.textContent = 'FATAL GAS EMERGENCY';
@@ -6903,9 +7098,9 @@
 
         document.getElementById('debrief-max-depth').textContent = `${Math.round(game.maxDepth)} ft`;
         document.getElementById('debrief-time').textContent = formatTime(game.diveTimeSec);
-        document.getElementById('debrief-psi').textContent = game.hasPony
-          ? `${Math.round(game.psi)} + P:${Math.round(game.ponyPsi)}`
-          : `${Math.round(game.psi)} PSI`;
+        document.getElementById('debrief-psi').textContent = game.ccrActive
+          ? `DIL:${Math.round(game.psi)} • O2:${Math.round(game.ccr.o2Psi)} • BAIL:${Math.round(game.ponyPsi)}`
+          : (game.hasPony ? `${Math.round(game.psi)} + P:${Math.round(game.ponyPsi)}` : `${Math.round(game.psi)} PSI`);
         document.getElementById('debrief-value').textContent = `$${totalValue.toLocaleString()}`;
         document.getElementById('debrief-teeth-count').textContent = sortedTeeth.length;
 
@@ -6914,17 +7109,28 @@
           { ok: !game.ndlViolated, label: 'No-Decompression Limit', detail: !game.ndlViolated ? 'RESPECTED' : 'EXCEEDED' },
           { ok: !game.dcsHit, label: 'Decompression Sickness', detail: !game.dcsHit ? 'NO BENDS' : 'BENT — SYMPTOMS' },
           { ok: ascentSafe, label: 'Controlled Ascent Rate', detail: ascentSafe ? 'SAFE' : 'FAST ASCENT' },
-          { ok: reserveSafe, label: 'Minimum Reserve (≥ 500 PSI)', detail: `${Math.round(game.psi)} PSI` },
-          { ok: !game.ppo2Violated, label: 'PPO2 Safe Window (≤ 1.60)', detail: !game.ppo2Violated ? 'SAFE' : 'TOXIC' },
-          { ok: !game.turnBlown, label: 'Rock-Bottom Turn Pressure', detail: game.turnBlown ? 'BLOWN THROUGH' : `RESPECTED (${game.turnPsi} PSI)` },
-          { ok: !game.ponyUsed, label: 'Primary Gas Discipline', detail: game.ponyUsed ? `BAILOUT USED (${Math.round(game.ponyPsi)} PSI LEFT)` : 'NO BAILOUT NEEDED' },
+          { ok: reserveSafe, label: game.ccrActive ? 'CCR O2 / Diluent / Bailout Reserves' : 'Minimum Reserve (≥ 500 PSI)', detail: game.ccrActive ? `O2 ${Math.round(game.ccr.o2Psi)} • DIL ${Math.round(game.psi)} • BAIL ${Math.round(game.ponyPsi)}` : `${Math.round(game.psi)} PSI` },
+          { ok: !game.ppo2Violated, label: game.ccrActive ? 'CCR PPO2 Window (0.50–1.60)' : 'PPO2 Safe Window (≤ 1.60)', detail: !game.ppo2Violated ? 'SAFE' : 'OUTSIDE' }
+        ];
+        if (game.ccrActive) {
+          checks.push(
+            { ok: game.ccr.scrubberMin > 0, label: 'CCR Scrubber Reserve', detail: game.ccr.scrubberMin > 0 ? `${Math.ceil(game.ccr.scrubberMin)} MIN LEFT` : 'EXHAUSTED' },
+            { ok: game.ccr.o2CuFt >= 1.3, label: 'CCR O2 Reserve (≥ 10%)', detail: `${Math.round(game.ccr.o2CuFt / 13 * 100)}% LEFT` },
+            { ok: !game.ponyUsed, label: 'CCR Bailout Discipline', detail: game.ponyUsed ? `BAILOUT USED (${Math.round(game.ponyPsi)} PSI LEFT)` : 'LOOP MAINTAINED' }
+          );
+        } else {
+          checks.push(
+            { ok: !game.turnBlown, label: 'Rock-Bottom Turn Pressure', detail: game.turnBlown ? 'BLOWN THROUGH' : `RESPECTED (${game.turnPsi} PSI)` },
+            { ok: !game.ponyUsed, label: 'Primary Gas Discipline', detail: game.ponyUsed ? `BAILOUT USED (${Math.round(game.ponyPsi)} PSI LEFT)` : 'NO BAILOUT NEEDED' }
+          );
+        }
+        checks.push(
           { ok: game.boardedAtLadder, label: 'Stern Ladder Boarding', detail: game.boardedAtLadder
               ? `+$${ladderBonus} BONUS`
               : (distFromBoat <= 45
                   ? `SURFACED AT BOAT — ${Math.round(distFromBoat)} FT FROM STERN`
                   : `OPEN WATER — ${Math.round(distFromBoat)} FT FROM BOAT`) }
-        ];
-
+        );
         const checkEl = document.getElementById('debrief-checklist');
         checkEl.innerHTML = '';
         checks.forEach((c) => {
@@ -7155,6 +7361,7 @@
         if (code === 'KeyL') toggleReelLine();
         if (code === 'KeyE') tryCollectTargetedTooth();
         if (code === 'KeyP') switchToPony();
+        if (code === 'KeyT' && CCR) CCR.cycleSetpoint();
         if (code === 'KeyV') openHudModal();
         if (code === 'KeyM') {
           game.soundOn = !game.soundOn;
@@ -7613,11 +7820,22 @@
           return;
         }
         if (game.usingPony) {
-          showToast('ALREADY BREATHING PONY 20 BAILOUT', 'cyan');
+          showToast(game.ccrActive ? 'ALREADY ON OPEN-CIRCUIT BAILOUT — ABORT THE DIVE' : 'ALREADY BREATHING PONY 20 BAILOUT', 'cyan');
           return;
         }
         game.usingPony = true;
         game.ponyUsed = true;
+        if (game.ccrActive) {
+          game.ccr.bailout = true;
+          game.breathingO2 = false;
+          game.exertion = Math.max(game.exertion, 65);
+          document.getElementById('hud-tank-label').textContent = 'BAILOUT 20';
+          showGasSwitch('CCR LOOP', 'OPEN-CIRCUIT BAILOUT — ABORT DIVE');
+          showToast('CCR BAILOUT — OPEN-CIRCUIT GAS ON • END THE DIVE', 'red');
+          spawnExhaleBubbles();
+          if (CCR) CCR.updateHud();
+          return;
+        }
         document.getElementById('hud-tank-label').textContent = 'PONY 20';
         showToast('SWITCHED TO PONY 20 BAILOUT REGULATOR!', 'cyan');
       }
@@ -7634,6 +7852,7 @@
       }
       function currentGasLabel() {
         if (game.usingPony) return 'PONY 20 BAILOUT AIR';
+        if (game.ccrActive) return `CCR LOOP — SP ${game.ccr.setpoint.toFixed(1)}`;
         return `${game.selectedMix.name} — ${Math.round(game.psi)} PSI`;
       }
 
@@ -7642,6 +7861,10 @@
         const depthNow = -player.pos.y;
         const nearO2 = o2StationPos && depthNow >= 7 && depthNow <= 13.5 &&
           Math.hypot(player.pos.x - o2StationPos.x, player.pos.z - o2StationPos.z) < 2.4;
+        if (nearO2 && game.ccrActive && !game.usingPony) {
+          showToast('ON CCR — PRESS [P] TO BAIL OUT BEFORE USING THE O2 RIG', 'amber');
+          return;
+        }
         if (nearO2) {
           if (game.breathingO2) {
             game.breathingO2 = false;
@@ -7985,6 +8208,7 @@
       function updateSimulation(dt) {
         const depth = Math.max(0, -player.pos.y);
         const ata = (depth / 33.0) + 1.0;
+        const ccrLoop = game.ccrActive && !game.usingPony;
         if (depth > game.maxDepth) game.maxDepth = depth;
         if (depth >= 50) game.safetyStopArmed = true;
 
@@ -8462,22 +8686,28 @@
           + game.impairment * 0.75
           + thermalSac;
         game.sacRate *= Economy.sacMultiplier();
+        if (CCR) CCR.update(dt, depth, ata, dt * 3.0);
         const heartRate = Math.round(62 + (game.exertion / 100) * 92
           + Math.max(0, -game.thermal) * 0.38
           + Math.max(0, game.thermal) * 0.55);
 
         if (game.exertion > 84) {
-          game.co2Buildup = Math.min(100, game.co2Buildup + dt * (game.exertion - 80) * 0.45);
-        } else {
+          game.co2Buildup = Math.min(100, game.co2Buildup + dt * (game.exertion - 80) * 0.45 * (ccrLoop ? 0.18 : 1.0));
+        } else if (!ccrLoop || (game.ccr.scrubberMin > 0 && game.ccr.fault !== 'flood')) {
+          // A working loop scrubs CO2. Breakthrough/flood additions from CCR.update
+          // must not be erased by the open-circuit recovery branch in the same frame.
           game.co2Buildup = Math.max(0, game.co2Buildup - dt * 5.0);
         }
         // Cold impairs the mental state: CO2 climbs faster when badly chilled
         if (game.thermal < -35) {
-          game.co2Buildup = Math.min(100, game.co2Buildup + dt * (-game.thermal - 35) * 0.035);
+          game.co2Buildup = Math.min(100, game.co2Buildup + dt * (-game.thermal - 35) * 0.035 * (ccrLoop ? 0.35 : 1.0));
         }
 
-        const activeGas = game.usingPony ? game.ponyPsi : game.psi;
-        if (activeGas <= 0) {
+        const activeGas = ccrLoop ? 1 : (game.usingPony ? game.ponyPsi : game.psi);
+        if (ccrLoop) {
+          if (game.ccr.ppo2 < 0.50) game.bloodO2 = Math.max(0, game.bloodO2 - dt * (0.50 - game.ccr.ppo2) * 18.0);
+          else game.bloodO2 = Math.min(99, game.bloodO2 + dt * 2.0);
+        } else if (activeGas <= 0) {
           game.bloodO2 = Math.max(0, game.bloodO2 - dt * 11.5);
         } else {
           game.bloodO2 = Math.min(99, Math.max(82, 99 - game.co2Buildup * 0.14));
@@ -8490,7 +8720,7 @@
         game.co2Blackout = blackoutLevel; // combined with tunnel vision below
 
         if (game.bloodO2 <= 52) {
-          endDive('GAS_DEPLETION', false);
+          endDive(ccrLoop ? 'CCR_HYPOXIA' : 'GAS_DEPLETION', false);
           return;
         }
         if (game.co2Buildup >= 100) {
@@ -8503,7 +8733,9 @@
         game.diveTimeSec += diveDt;
 
         const gasUsedCuFt = (game.sacRate / 60.0) * ata * diveDt;
-        if (!game.usingPony) {
+        if (ccrLoop) {
+          // O2 metabolism/controller addition and diluent volume were metered by CCR.update.
+        } else if (!game.usingPony) {
           const psiPerCuFt = game.selectedTank.maxPsi / game.selectedTank.cuft;
           game.psi = Math.max(0, game.psi - gasUsedCuFt * psiPerCuFt);
         } else {
@@ -8511,7 +8743,7 @@
           game.ponyPsi = Math.max(0, game.ponyPsi - gasUsedCuFt * ponyPsiPerCuFt);
         }
 
-        if (!game.usingPony && !game.turnBlown && game.psi <= game.turnPsi && depth > 25) {
+        if (!ccrLoop && !game.usingPony && !game.turnBlown && game.psi <= game.turnPsi && depth > 25) {
           game.turnBlown = true;
         }
         const primaryCuFt = (game.psi / game.selectedTank.maxPsi) * game.selectedTank.cuft;
@@ -8519,7 +8751,9 @@
         const totalCuFtRemaining = primaryCuFt + ponyCuFt;
         const atrMinutes = Math.max(0, Math.floor(totalCuFtRemaining / Math.max(0.1, game.sacRate * ata)));
 
-        const ead = computeEAD(depth, game.selectedMix.fO2);
+        const ppo2 = ccrLoop ? game.ccr.displayPpo2 : game.selectedMix.fO2 * ata;
+        const effectiveFO2 = ccrLoop ? Math.max(0.05, Math.min(0.95, ppo2 / Math.max(1.0, ata))) : game.selectedMix.fO2;
+        const ead = computeEAD(depth, effectiveFO2);
         const ndlAtDepth = getNDLForEAD(ead);
 
         const narcosis = Math.max(0, Math.min(1, (ead - 70) / 55));
@@ -8532,7 +8766,7 @@
         const remainingNdl = depth <= 22 ? 99 : Math.max(0, Math.round((1.0 - game.nitrogenLoad) * ndlAtDepth));
         if (game.nitrogenLoad >= 1.0) game.ndlViolated = true;
 
-        const ppo2 = game.selectedMix.fO2 * ata;
+        if (ccrLoop && (ppo2 < 0.50 || ppo2 > 1.60)) game.ppo2Violated = true;
         if (ppo2 > 1.60) {
           game.ppo2Violated = true;
           game.o2Toxicity = Math.min(100, game.o2Toxicity + dt * (ppo2 - 1.55) * 22);
@@ -9290,7 +9524,8 @@
 
         updateTouchActionButton();
 
-        audio.update(dt, Math.min(100, game.exertion + game.impairment * 60), effectiveCurrentKnots, depth, dpvMode, spawnExhaleBubbles);
+        audio.update(dt, Math.min(100, game.exertion + game.impairment * 60), effectiveCurrentKnots, depth, dpvMode,
+          ccrLoop ? null : spawnExhaleBubbles, ccrLoop ? 'ccr' : 'oc');
 
         hudEls.depth.textContent = depth.toFixed(1);
         hudEls.maxDepth.textContent = Math.round(game.maxDepth);
@@ -9340,7 +9575,7 @@
         const activeMax = game.usingPony ? 3000 : game.selectedTank.maxPsi;
         const psiPct = (activePsi / activeMax) * 100;
         hudEls.psi.textContent = Math.round(activePsi);
-        hudEls.atr.textContent = atrMinutes > 99 ? '99+' : atrMinutes;
+        hudEls.atr.textContent = ccrLoop ? '--' : (atrMinutes > 99 ? '99+' : atrMinutes);
         hudEls.psiBar.style.width = `${psiPct}%`;
         if (activePsi <= 300) {
           hudEls.psiBar.className = 'h-full bg-red-500 transition-all duration-150';
@@ -9355,14 +9590,14 @@
         // Pulse the gas cell once turn pressure is hit
         document.getElementById('perdix-gas-cell').classList.toggle(
           'crit-cell',
-          game.psi <= (game.turnPsi || 700)
+          !ccrLoop && game.psi <= (game.turnPsi || 700)
         );
 
         if (game.hasPony) {
           // On the pony, the big readout shows the bailout gas, so this small
           // row swaps to the abandoned main tank: both pressures stay visible.
           const ponyLabelEl = document.getElementById('hud-pony-label');
-          ponyLabelEl.textContent = game.usingPony ? 'MAIN' : 'PONY [P]';
+          ponyLabelEl.textContent = game.ccrActive ? (game.usingPony ? 'DILUENT' : 'BAILOUT [P]') : (game.usingPony ? 'MAIN' : 'PONY [P]');
           hudEls.ponyPsi.textContent = Math.round(game.usingPony ? game.psi : game.ponyPsi);
           hudEls.ponyPsi.className = 'oled-cyan';
         }
@@ -9549,9 +9784,13 @@
           hudEls.safetyBox.classList.add('hidden');
         }
 
+        if (CCR) CCR.updateHud();
         let alarmMsg = null;
         let isCrit = false;
-        if (activeGas <= 0) {
+        if (ccrLoop && game.ccr.alarm) {
+          alarmMsg = game.ccr.alarm;
+          isCrit = game.ccr.critical;
+        } else if (activeGas <= 0) {
           alarmMsg = game.hasPony && !game.usingPony
             ? 'OUT OF MAIN AIR — PRESS [P] FOR PONY 20!'
             : 'NO BREATHING GAS — ASCEND IMMEDIATELY!';
@@ -9567,11 +9806,11 @@
         } else if (game.nitrogenLoad >= 1.0) {
           showTip('deco', 'You are past NDL — make your deco stop at 15 ft before surfacing');
           alarmMsg = 'NDL EXCEEDED — DECO STOP AT 15 FT';
-        } else if (!game.usingPony && game.psi <= game.turnPsi && depth > 25) {
+        } else if (!ccrLoop && !game.usingPony && game.psi <= game.turnPsi && depth > 25) {
           showTip('turn', 'Rock-bottom pressure reached — turn the dive and begin your ascent');
           alarmMsg = `ROCK BOTTOM ${Math.round(game.turnPsi)} PSI — TURN THE DIVE & ASCEND`;
         } else if (game.psi <= 650 && !game.usingPony) {
-          alarmMsg = `LOW GAS: ${Math.round(game.psi)} PSI — RETURN TO LINE`;
+          alarmMsg = ccrLoop ? `LOW DILUENT: ${Math.round(game.psi)} PSI — MONITOR LOOP` : `LOW GAS: ${Math.round(game.psi)} PSI — RETURN TO LINE`;
         }
 
         if (alarmMsg) {
@@ -9677,7 +9916,7 @@
           { id: 'nitrox',      name: 'Nitrox Diver',     price: 180, desc: 'Required to dive EAN28 / EAN32 / EAN36 fills. Longer NDL inside the MOD.' },
           { id: 'deep',        name: 'Deep Diver',       price: 250, desc: 'Required below 100 ft. Raises the ledge-depth limit from 100 to 125 ft.' },
           { id: 'drysuit',     name: 'Dry Suit Diver',   price: 250, desc: 'Required to purchase and dive the dry suit.' },
-          { id: 'rebreather',  name: 'Rebreather Diver', price: 400, desc: 'Required to purchase and dive the CCR unit.' }
+          { id: 'rebreather',  name: 'Rebreather Diver', price: 400, desc: 'CCR setpoints, cell voting, scrubber management and open-circuit bailout procedures.' }
         ];
         const TIERS = [
           { id: 'intermediate', name: 'Intermediate Expedition', price: 150, desc: 'Mid-depth ledges, working drift, mixed vis. 30% of finds start buried.' },
@@ -9686,13 +9925,13 @@
         const GEAR = [
           { id: 'dpv',        name: 'DPV Scooter',      price: 750,  service: 90,  desc: 'Underwater scooter. Hold Shift to cruise, [R] to blow sand. Battery drains faster as it wears.' },
           { id: 'drysuit',    name: 'Dry Suit',         price: 900,  service: 75,  cert: 'drysuit',    desc: 'Keeps you near 42°F comfort instead of suit-rated water temps. Worn seals lose insulation.' },
-          { id: 'rebreather', name: 'CCR Rebreather',   price: 2500, service: 120, cert: 'rebreather', desc: 'Closed-circuit loop: roughly 5x less gas per dive. Bailout cylinder still required, plus $45 sorb/O2 per dive.' }
+          { id: 'rebreather', name: 'CCR Rebreather',   price: 2500, service: 120, cert: 'rebreather', desc: 'Constant-PPO2 loop with 3 cells, scrubber, O2/diluent metering and independent bailout. Pre-dive checks required; $45 consumables.' }
         ];
         const SERVICEABLE = [
           { id: 'reg',        name: 'Regulator',      service: 60,  wear: 2.0, desc: 'Worn reg breathes hard: up to +40% gas consumption at 0% condition.' },
           { id: 'dpv',        name: 'DPV Scooter',    service: 90,  wear: 1.5, desc: 'Worn drive train: up to 2x battery drain at 0% condition.' },
           { id: 'drysuit',    name: 'Dry Suit',       service: 75,  wear: 1.0, desc: 'Worn seals: comfort rating drifts from 42°F toward 67°F.' },
-          { id: 'rebreather', name: 'CCR Rebreather', service: 120, wear: 2.5, desc: 'Worn loop: gas savings erode as condition drops.' }
+          { id: 'rebreather', name: 'CCR Rebreather', service: 120, wear: 2.5, desc: 'Worn cells, controller and seals increase cell, controller and loop-fault risk.' }
         ];
 
         function defaults() {
@@ -9752,7 +9991,6 @@
         }
         function sacMultiplier() {
           let m = 1 + (100 - cond('reg')) * 0.004;
-          if (rebreatherActive()) m *= 0.18 + (100 - cond('rebreather')) * 0.002;
           return m;
         }
         function dpvDrainMult() { return 1 + (100 - cond('dpv')) * 0.01; }
@@ -9771,7 +10009,10 @@
           lines.push({ label: 'Boat charter — ' + game.site.name, amt: si.charter });
           const fill = (TANK_FILL[game.selectedTank.id] || 10) + (MIX_FILL[game.selectedMix.id] || 0);
           lines.push({ label: 'Gas fill — ' + game.selectedTank.name + ' / ' + game.selectedMix.badge, amt: fill });
-          if (rebreatherActive()) lines.push({ label: 'CCR consumables — sorb + O2', amt: CCR_DIVE_COST });
+          if (rebreatherActive()) {
+            lines.push({ label: 'CCR consumables — fresh sorb', amt: 35 });
+            lines.push({ label: 'CCR O2 + cell reserve', amt: CCR_DIVE_COST - 35 });
+          }
           let total = 0;
           lines.forEach(function (l) { total += l.amt; });
           return { lines: lines, total: total };
@@ -10018,9 +10259,9 @@
             cb.type = 'checkbox';
             cb.checked = career.useRebreather;
             cb.className = 'apex-rebreather-check';
-            cb.addEventListener('change', function () { career.useRebreather = cb.checked; save(); });
+            cb.addEventListener('change', function () { career.useRebreather = cb.checked; save(); renderGearSelectors(); updateBriefingUI(); });
             row.appendChild(cb);
-            row.appendChild(el('span', null, 'Dive the rebreather (uncheck to dive open-circuit and skip the $45 consumables charge)'));
+            row.appendChild(el('span', null, 'Dive CCR (setpoints, scrubber and bailout) — uncheck for open-circuit and skip $45 consumables'));
             shopList.appendChild(row);
           }
         }
@@ -10217,6 +10458,8 @@
           maxDepthFt: maxDepthFt,
           comfortF: comfortF,
           sacMultiplier: sacMultiplier,
+          rebreatherActive: rebreatherActive,
+          rebreatherCondition: function () { return cond('rebreather'); },
           dpvDrainMult: dpvDrainMult,
           applyOwnership: applyOwnership,
           refreshLocks: refreshLocks,
@@ -10225,6 +10468,302 @@
           closeShop: closeShop
         };
       })();
+
+      /* CCR_EXPERIMENT_START
+         Playable electronic-CCR approximation. Units: feet, ATA, PSI, cu ft,
+         real seconds for control response, and accelerated dive minutes for
+         metabolism/scrubber use. This is a training game, not a deco planner. */
+      CCR = (function () {
+        const SP_VALUES = [null, 0.7, 1.0, 1.3];
+        const O2_CYL_CUFT = 13.0;
+        const O2_CYL_PSI = 3000;
+        const SCRUBBER_RATING_MIN = 120;
+        const byId = function (id) { return document.getElementById(id); };
+        const clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+        const median3 = function (a) { return a.slice().sort(function (x, y) { return x - y; })[1]; };
+
+        function activeLoop() { return game.ccrActive && !game.usingPony; }
+        function preflightComplete() {
+          const p = game.ccr.preflight;
+          return !!(p.cells && p.loop && p.sorb && p.bailout && game.hasPony);
+        }
+        function targetSetpoint(depth) {
+          const idx = game.ccr.setpointIdx;
+          if (idx > 0) return SP_VALUES[idx];
+          // Common game-scale profile: low setpoint shallow, higher on the ledge.
+          return depth < 30 ? 0.7 : 1.2;
+        }
+        function setpointLabel() {
+          const c = game.ccr;
+          if (c.setpointIdx === 0) return 'AUTO ' + targetSetpoint(Math.max(0, -player.pos.y)).toFixed(1);
+          return SP_VALUES[c.setpointIdx].toFixed(1);
+        }
+        function updateSpButtons() {
+          document.querySelectorAll('[data-ccr-sp]').forEach(function (b) {
+            b.classList.toggle('active', Number(b.dataset.ccrSp) === game.ccr.setpointIdx);
+          });
+          const help = byId('ccr-brief-sp-help');
+          if (help) help.textContent = game.ccr.setpointIdx === 0
+            ? 'AUTO: 0.7 below 30 ft / 1.2 on the ledge'
+            : 'Manual SP ' + SP_VALUES[game.ccr.setpointIdx].toFixed(1) + ' • watch depth and CNS';
+          const touch = byId('tbtn-ccr-sp-val');
+          if (touch) touch.textContent = game.ccr.setpointIdx === 0 ? 'AUTO' : SP_VALUES[game.ccr.setpointIdx].toFixed(1);
+        }
+        function refreshBriefing() {
+          const panel = byId('ccr-briefing');
+          if (!panel) return;
+          const on = Economy.rebreatherActive();
+          panel.classList.toggle('hidden', !on);
+          if (!on) return;
+          const p = game.ccr.preflight;
+          ['cells', 'loop', 'sorb', 'bailout'].forEach(function (key) {
+            const box = byId('ccr-check-' + key);
+            if (box) box.checked = !!p[key];
+          });
+          const ready = preflightComplete();
+          const status = byId('ccr-brief-status');
+          if (status) {
+            status.textContent = ready ? 'READY FOR LOOP' : (game.hasPony ? 'CHECKLIST INCOMPLETE' : 'BAILOUT OFF');
+            status.className = 'font-mono-tech text-[11px] font-bold px-2.5 py-1 rounded-full border ' +
+              (ready ? 'bg-emerald-950 text-emerald-300 border-emerald-400/60' : 'bg-amber-950 text-amber-300 border-amber-400/60');
+          }
+          const warn = byId('ccr-brief-warning');
+          if (warn) warn.textContent = game.hasPony
+            ? 'Pony 20 is your independent open-circuit bailout. [P] switches to it and ends the CCR dive.'
+            : 'Pony 20 bailout is OFF. Equip it in Optional Expedition Gear before diving CCR.';
+          updateSpButtons();
+        }
+        function cycleSetpoint() {
+          if (!Economy.rebreatherActive()) return;
+          if (game.ccrActive && game.usingPony) {
+            showToast('ON OPEN-CIRCUIT BAILOUT — CCR SETPOINT LOCKED', 'amber');
+            return;
+          }
+          const c = game.ccr;
+          c.setpointIdx = (c.setpointIdx + 1) % SP_VALUES.length;
+          c.setpoint = targetSetpoint(Math.max(0, -player.pos.y));
+          updateSpButtons();
+          showToast('CCR SETPOINT: ' + setpointLabel(), 'cyan');
+        }
+        function applyModeUI() {
+          const on = game.ccrActive;
+          const hud = byId('ccr-hud');
+          if (hud) hud.classList.toggle('hidden', !on);
+          ['tbtn-ccr-sp', 'tbtn-ccr-o2', 'tbtn-ccr-dil'].forEach(function (id) {
+            const b = byId(id);
+            if (b) b.classList.toggle('hidden', !on);
+          });
+          const pony = byId('tbtn-pony');
+          if (pony && pony.lastElementChild) pony.lastElementChild.textContent = on ? 'BAILOUT' : 'PONY';
+          const tankLabel = byId('hud-tank-label');
+          const mixLabel = byId('hud-mix-badge');
+          if (tankLabel) tankLabel.textContent = on ? 'DIL ' + game.selectedTank.id : game.selectedTank.id;
+          if (mixLabel) mixLabel.textContent = on ? 'CCR ' + game.selectedMix.badge : game.selectedMix.badge;
+          updateSpButtons();
+        }
+        function start() {
+          const on = Economy.rebreatherActive();
+          game.ccrActive = on;
+          const c = game.ccr;
+          c.bailout = false;
+          c.alarm = '';
+          c.critical = false;
+          c.fault = null;
+          c.faultCell = -1;
+          c.ventTimer = 0;
+          c.prevAta = Math.max(0, -player.pos.y) / 33.0 + 1.0;
+          c.setpoint = targetSetpoint(Math.max(0, -player.pos.y));
+          c.ppo2 = Math.min(c.setpoint, c.prevAta * 0.95);
+          c.displayPpo2 = c.ppo2;
+          c.cells = [c.ppo2, c.ppo2, c.ppo2];
+          c.o2CuFt = O2_CYL_CUFT;
+          c.o2Psi = O2_CYL_PSI;
+          c.scrubberMax = SCRUBBER_RATING_MIN;
+          c.scrubberMin = SCRUBBER_RATING_MIN;
+          game.usingPony = false;
+          game.breathingO2 = false;
+
+          // Rare unit faults scale with wear. Checklist completion is required
+          // before launch; condition affects reliability, not sorb rating.
+          const wear = 100 - Economy.rebreatherCondition();
+          if (on && Math.random() < 0.008 + wear * 0.00065) {
+            const kind = Math.random();
+            if (kind < 0.45) {
+              c.fault = 'cell';
+              c.faultCell = Math.floor(Math.random() * 3);
+            } else if (kind < 0.80) {
+              c.fault = 'controller';
+            } else {
+              c.fault = 'flood';
+            }
+          }
+          applyModeUI();
+          updateHud();
+        }
+        function update(dt, depth, ata, diveDt) {
+          if (!activeLoop()) { updateHud(); return; }
+          const c = game.ccr;
+          const condition = Economy.rebreatherCondition();
+          const requestedSp = targetSetpoint(depth);
+          const target = Math.min(requestedSp, ata * 0.98);
+          const minutes = diveDt / 60.0;
+          c.setpoint = requestedSp;
+
+          // Ambient pressure changes the loop PPO2 before controller correction.
+          if (c.prevAta > 0 && Math.abs(ata - c.prevAta) > 0.000001) c.ppo2 *= ata / c.prevAta;
+
+          // Metabolic O2 is roughly workload-based and far less depth-sensitive
+          // than open-circuit ventilation. Game-scaled from the existing SAC.
+          const metabolicCuFt = game.sacRate * 0.035 * minutes;
+          c.o2CuFt = Math.max(0, c.o2CuFt - metabolicCuFt);
+          c.ppo2 = Math.max(0.03, c.ppo2 - metabolicCuFt * 0.10);
+
+          const controllerOk = c.o2CuFt > 0 && c.fault !== 'controller';
+          if (controllerOk) {
+            const error = target - c.ppo2;
+            c.ppo2 += error * Math.min(1, dt * (error > 0 ? 0.42 : 0.65));
+            if (error > 0) c.o2CuFt = Math.max(0, c.o2CuFt - error * 0.0015 * dt);
+          } else {
+            c.ppo2 = Math.max(0.03, c.ppo2 - dt * (0.008 + game.exertion * 0.00012));
+          }
+
+          // Manual additions are deliberate controls, not automatic fixes.
+          if (player.keys['KeyO'] && c.o2CuFt > 0) {
+            c.ppo2 += dt * 0.11;
+            c.o2CuFt = Math.max(0, c.o2CuFt - dt * 0.025);
+          }
+          if (player.keys['KeyU'] && game.psi > 0) {
+            c.ppo2 = Math.max(0.03, c.ppo2 - dt * 0.16);
+            const flushCuFt = dt * 0.02;
+            game.psi = Math.max(0, game.psi - flushCuFt * game.selectedTank.maxPsi / game.selectedTank.cuft);
+            c.ventTimer -= dt;
+            if (c.ventTimer <= 0) {
+              spawnCcrVentBubbles();
+              audio.playCcrVent();
+              c.ventTimer = 0.45;
+            }
+          }
+
+          // Diluent makes up loop volume on descent; a tiny baseline accounts
+          // for sampling/leaks. Ascent vents a small amount overboard.
+          const deltaAta = Math.max(0, ata - c.prevAta);
+          const diluentCuFt = deltaAta * 0.30 + minutes * 0.002;
+          game.psi = Math.max(0, game.psi - diluentCuFt * game.selectedTank.maxPsi / game.selectedTank.cuft);
+          if (ata < c.prevAta - 0.00001) {
+            c.ventTimer -= dt;
+            if (c.ventTimer <= 0) {
+              spawnCcrVentBubbles();
+              audio.playCcrVent();
+              c.ventTimer = 1.4 + Math.random() * 1.8;
+            }
+          }
+          c.prevAta = ata;
+          c.ppo2 = clamp(c.ppo2, 0.03, ata * 1.02);
+
+          // Three cells with voting. One failed cell is visible as an outlier;
+          // the median remains usable, as on a properly functioning eCCR.
+          const cells = [];
+          for (let i = 0; i < 3; i++) {
+            let reading = c.ppo2 + (Math.random() - 0.5) * 0.008;
+            if (c.fault === 'cell' && i === c.faultCell) reading += i % 2 ? 0.28 : -0.22;
+            cells.push(Math.max(0, reading));
+          }
+          c.cells = cells;
+          c.displayPpo2 = median3(cells);
+
+          // Scrubber rating is consumed faster by work, cold and worn seals.
+          const wearFactor = 1 + (100 - condition) * 0.004;
+          const drain = (0.65 + game.exertion / 70.0 + Math.max(0, -game.thermal) / 100.0) * wearFactor;
+          c.scrubberMin = Math.max(0, c.scrubberMin - minutes * drain);
+          if (c.scrubberMin <= 0) game.co2Buildup = Math.min(100, game.co2Buildup + dt * (7.0 + game.exertion * 0.05));
+          if (c.fault === 'flood') game.co2Buildup = Math.min(100, game.co2Buildup + dt * 2.2);
+
+          c.alarm = '';
+          c.critical = false;
+          if (c.fault === 'flood') {
+            c.alarm = 'LOOP FLOOD — BAIL OUT [P]'; c.critical = true;
+          } else if (c.o2CuFt <= 0) {
+            c.alarm = 'O2 SUPPLY EMPTY — BAIL OUT [P]'; c.critical = true;
+          } else if (game.psi <= 0) {
+            c.alarm = 'DILUENT EMPTY — BAIL OUT [P]'; c.critical = true;
+          } else if (c.ppo2 < 0.35) {
+            c.alarm = 'LOW PPO2 — O2 FLUSH [O] OR BAIL OUT [P]'; c.critical = true;
+          } else if (c.ppo2 > 1.60) {
+            c.alarm = 'HIGH PPO2 — DIL FLUSH [U] OR ASCEND'; c.critical = true;
+          } else if (c.scrubberMin <= 0) {
+            c.alarm = 'SCRUBBER EXHAUSTED — BAIL OUT [P]'; c.critical = true;
+          } else if (c.fault === 'controller') {
+            c.alarm = 'O2 CONTROLLER FAULT — MONITOR / MANUAL O2 [O]';
+          } else if (c.fault === 'cell') {
+            c.alarm = 'O2 CELL DISAGREEMENT — MONITOR ALL 3 CELLS';
+          } else if (c.scrubberMin < 20) {
+            c.alarm = 'SORB LOW — ' + Math.ceil(c.scrubberMin) + ' MIN RATING LEFT';
+          } else if (c.ppo2 < 0.50) {
+            c.alarm = 'LOW PPO2 — ADD O2 [O]';
+          } else if (c.ppo2 > 1.40) {
+            c.alarm = 'HIGH PPO2 — WATCH CNS';
+          }
+          if (c.ppo2 < 0.50 || c.ppo2 > 1.60) game.ppo2Violated = true;
+          c.o2Psi = Math.round(c.o2CuFt / O2_CYL_CUFT * O2_CYL_PSI);
+          updateHud();
+        }
+        function updateHud() {
+          const hud = byId('ccr-hud');
+          if (!hud) return;
+          hud.classList.toggle('hidden', !game.ccrActive);
+          if (!game.ccrActive) return;
+          const c = game.ccr;
+          const loop = activeLoop();
+          const setText = function (id, value) { const e = byId(id); if (e) e.textContent = value; };
+          setText('ccr-mode', game.usingPony ? 'OC BAILOUT' : (c.fault ? 'LOOP • FAULT' : 'CCR LOOP'));
+          setText('ccr-ppo2', loop ? c.displayPpo2.toFixed(2) : (game.selectedMix.fO2 * (Math.max(0, -player.pos.y) / 33.0 + 1.0)).toFixed(2));
+          setText('ccr-cells', loop ? c.cells.map(function (v) { return v.toFixed(2); }).join(' │ ') : 'OPEN-CIRCUIT BAILOUT');
+          setText('ccr-setpoint', game.usingPony ? 'OFF' : setpointLabel());
+          setText('ccr-scrub', Math.round(c.scrubberMin / c.scrubberMax * 100) + '%');
+          setText('ccr-scrub-time', Math.ceil(c.scrubberMin) + ' MIN');
+          setText('ccr-o2', loop ? Math.round(c.o2Psi) : '--');
+          setText('ccr-dil', Math.round(game.psi));
+          setText('ccr-bailout', Math.round(game.ponyPsi));
+          setText('hud-mod', loop ? 'LOOP' : game.selectedMix.mod);
+          const ppo2El = byId('ccr-ppo2');
+          if (ppo2El) ppo2El.className = 'ccr-big ' + (!loop ? 'oled-cyan' : (c.ppo2 < 0.50 || c.ppo2 > 1.40 ? 'oled-red blink-fast' : 'oled-green'));
+          const scrubEl = byId('ccr-scrub');
+          if (scrubEl) scrubEl.className = 'ccr-big ' + (c.scrubberMin <= 0 ? 'oled-red blink-fast' : (c.scrubberMin < 20 ? 'oled-amber' : 'oled-green'));
+          const modeEl = byId('ccr-mode');
+          if (modeEl) modeEl.className = 'font-bold ' + (game.usingPony ? 'oled-amber' : (c.critical ? 'oled-red blink-fast' : 'oled-green'));
+          hud.classList.toggle('ccr-critical', !!(loop && c.critical));
+        }
+
+        ['cells', 'loop', 'sorb', 'bailout'].forEach(function (key) {
+          const box = byId('ccr-check-' + key);
+          if (box) box.addEventListener('change', function () {
+            game.ccr.preflight[key] = box.checked;
+            refreshBriefing();
+          });
+        });
+        document.querySelectorAll('[data-ccr-sp]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            game.ccr.setpointIdx = Number(b.dataset.ccrSp);
+            game.ccr.setpoint = targetSetpoint(Math.max(0, -player.pos.y));
+            refreshBriefing();
+          });
+        });
+        const touchSp = byId('tbtn-ccr-sp');
+        if (touchSp) touchSp.addEventListener('click', cycleSetpoint);
+        refreshBriefing();
+
+        return {
+          start: start,
+          update: update,
+          updateHud: updateHud,
+          refreshBriefing: refreshBriefing,
+          preflightComplete: preflightComplete,
+          cycleSetpoint: cycleSetpoint,
+          targetSetpoint: targetSetpoint,
+          activeLoop: activeLoop
+        };
+      })();
+      /* CCR_EXPERIMENT_END */
 
       window.onload = function () {
         applyDifficultySliders();
