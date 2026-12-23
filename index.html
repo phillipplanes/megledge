@@ -1263,45 +1263,6 @@
         </button>
       </div>
 
-      <!-- Certified divers can choose their breathing system before every launch. -->
-      <div id="breathing-mode-panel" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div>
-            <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Breathing Mode</div>
-            <div class="text-[10px] text-slate-400">Select one • only its options appear below • saved with your career</div>
-          </div>
-          <span id="breathing-mode-status" class="font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-600 text-slate-300">OPEN CIRCUIT</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" data-breathing-mode="oc" aria-pressed="true" aria-controls="opencircuit-options" aria-expanded="true" class="breathing-mode-btn active px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
-            <span class="block font-mono-tech text-xs font-extrabold tracking-wider">OPEN CIRCUIT</span>
-            <span class="block text-[10px] text-slate-400 mt-0.5">Primary regulator • normal gas use • no CCR consumables</span>
-          </button>
-          <button type="button" data-breathing-mode="ccr" aria-pressed="false" aria-controls="rebreather-options" aria-expanded="false" class="breathing-mode-btn px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
-            <span class="block font-mono-tech text-xs font-extrabold tracking-wider">REBREATHER / CCR</span>
-            <span class="block text-[10px] text-slate-400 mt-0.5">Constant PPO₂ • scrubber and bailout checks • $45/dive</span>
-          </button>
-        </div>
-        <div id="breathing-mode-help" class="text-[10px] text-slate-400 mt-1.5">Open circuit selected.</div>
-      </div>
-
-      <!-- Exactly one of these regions is visible. Shared controls move between slots. -->
-      <div id="opencircuit-options" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-cyan-500/35" role="region" aria-label="Open circuit options" aria-hidden="true">
-        <div class="mb-2">
-          <div class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 font-bold">Open Circuit Options</div>
-          <div class="text-[10px] text-slate-400">Primary cylinder and breathing gas • turn pressure and MOD apply</div>
-        </div>
-        <div id="opencircuit-loadout-slot"></div>
-      </div>
-      <div id="rebreather-options" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35" role="region" aria-label="Rebreather options" aria-hidden="true">
-        <div class="mb-2">
-          <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Rebreather Options</div>
-          <div class="text-[10px] text-slate-400">Diluent and bailout gas • loop setpoint and pre-dive checks</div>
-        </div>
-        <div id="rebreather-loadout-slot"></div>
-        <div id="rebreather-checklist-slot"></div>
-      </div>
-
       <!-- Difficulty Level -->
       <div class="mb-2.5">
         <div class="flex items-center gap-2 mb-1.5">
@@ -1468,6 +1429,45 @@
           <div id="lead-belt" class="lead-belt" title="Lead blocks on your belt (2 lb each)"></div>
           <div id="brief-lead-desc" class="brief-hint mt-2">Neutral at the surface with a full tank — add lead to dig through surge, shed it to float your fossils.</div>
         </div>
+      </div>
+
+      <!-- Certified divers can choose their breathing system before every launch. -->
+      <div id="breathing-mode-panel" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Breathing Mode</div>
+            <div class="text-[10px] text-slate-400">Select one • only its options appear below • saved with your career</div>
+          </div>
+          <span id="breathing-mode-status" class="font-mono-tech text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-600 text-slate-300">OPEN CIRCUIT</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" data-breathing-mode="oc" aria-pressed="true" aria-controls="opencircuit-options" aria-expanded="true" class="breathing-mode-btn active px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
+            <span class="block font-mono-tech text-xs font-extrabold tracking-wider">OPEN CIRCUIT</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Primary regulator • normal gas use • no CCR consumables</span>
+          </button>
+          <button type="button" data-breathing-mode="ccr" aria-pressed="false" aria-controls="rebreather-options" aria-expanded="false" class="breathing-mode-btn px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-600 text-left cursor-pointer">
+            <span class="block font-mono-tech text-xs font-extrabold tracking-wider">REBREATHER / CCR</span>
+            <span class="block text-[10px] text-slate-400 mt-0.5">Constant PPO₂ • scrubber and bailout checks • $45/dive</span>
+          </button>
+        </div>
+        <div id="breathing-mode-help" class="text-[10px] text-slate-400 mt-1.5">Open circuit selected.</div>
+      </div>
+
+      <!-- Exactly one of these regions is visible. Shared controls move between slots. -->
+      <div id="opencircuit-options" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-cyan-500/35" role="region" aria-label="Open circuit options" aria-hidden="true">
+        <div class="mb-2">
+          <div class="text-xs font-mono-tech uppercase tracking-widest text-cyan-300 font-bold">Open Circuit Options</div>
+          <div class="text-[10px] text-slate-400">Primary cylinder and breathing gas • turn pressure and MOD apply</div>
+        </div>
+        <div id="opencircuit-loadout-slot"></div>
+      </div>
+      <div id="rebreather-options" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35" role="region" aria-label="Rebreather options" aria-hidden="true">
+        <div class="mb-2">
+          <div class="text-xs font-mono-tech uppercase tracking-widest text-emerald-300 font-bold">Rebreather Options</div>
+          <div class="text-[10px] text-slate-400">Diluent and bailout gas • loop setpoint and pre-dive checks</div>
+        </div>
+        <div id="rebreather-loadout-slot"></div>
+        <div id="rebreather-checklist-slot"></div>
       </div>
 
       <div id="breathing-loadout-section">
