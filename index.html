@@ -2391,7 +2391,7 @@
       })();
 
       const YELLOW_MODEL_TARGET_LEN = 1.2;   // world units, matches the old sphere-body school fish
-      const YELLOW_MODEL_YAW = 0;            // verified: GLB nose is at +z (snout bones/shape), matches lookAt; keep 0
+      const YELLOW_MODEL_YAW = Math.PI;     // GLB nose ends up at -z after the long-axis bake; flip 180 so schools swim nose-first
       (function loadYellowtailModel() {
         try {
           if (!window.MEG_YELLOW_G64 || typeof THREE.GLTFLoader === 'undefined') return;
@@ -2525,7 +2525,7 @@
         ascPresetIdx: 1,
         hudScaleIdx: 0,
         // Build tag shown on the About page (bumped every release)
-        buildTag: 'v196 · 950e3a9',
+        buildTag: 'v197 · 7e3e883',
 
         hudPrefs: {
           sizeIdx: 0,
@@ -5409,9 +5409,11 @@
         // (Was spawning 12 + shard finds AGAIN on top of them — 24 actual vs 18 shown.)
         const mainTeeth = 12;
         game.teethTotal = mainTeeth + hiddenShardTeeth;
-        // All main finds are surface finds now (lightly dusted at most).
-        // Buried companions spawn after the loop: half the surface finds get
-        // one or more fully buried teeth within 1.5 ft.
+        // Buried share of finds scales with the expedition tier.
+        const buryFrac = ({ beginner: 0.10, intermediate: 0.30, advanced: 0.50 })[game.difficulty] || 0.30;
+        // Surface finds are lightly dusted; buried finds (buryFrac of them)
+        // show only a mound and a tip cue until fanned free. Buried
+        // companions spawn after the loop around the remaining surface finds.
         for (let i = 0; i < mainTeeth; i++) {
           let tx, tz;
           // Real divers stay close to the anchor line: 85% of finds sit
@@ -5425,7 +5427,7 @@
           tz = anchorPos.z + Math.sin(ringA) * ringR;
           // Every main find lies at least ~2/3 exposed, beside an outcrop/rock
           // where current and feeding fish sweep the sand clear.
-          const plainSight = true;
+          const plainSight = Math.random() >= buryFrac;   // 10/30/50% buried by tier
           if (plainSight) {
             // 80% of the exposed finds cluster tight against outcrop rubble
             // inside the ring; the rest lie on open sand between outcrops.
@@ -5469,7 +5471,7 @@
           sizeInches = Math.round(sizeInches * 10) / 10;
 
           const isBroken = fossilSp ? (fossilSp.kind === 'tooth' && Math.random() < 0.30) : (Math.random() < 0.30);
-          const buriedPct = Math.random() * 0.35;   // light dusting only, all grabbable
+          const buriedPct = plainSight ? Math.random() * 0.35 : 0.62 + Math.random() * 0.38;   // dusted vs fully buried
 
           const cr = Math.random();
           let toothColorHex, toothColorName;
@@ -5532,13 +5534,13 @@
           teethObjects.push(toothMesh);
         }
 
-        // Buried satellites: half of the surface finds get one (or sometimes
-        // two) fully buried teeth within 1.5 ft, so fanning the sand around a
-        // find you just picked up always pays off.
+        // Buried satellites: the same tier rate of surface finds get one (or
+        // sometimes two) fully buried teeth within 1.5 ft, so fanning the sand
+        // around a find you just picked up always pays off.
         let buriedSats = 0;
         for (const ex of teethObjects) {
           if (ex.userData.collected || ex.userData.buriedPct > 0.35) continue;
-          if (Math.random() >= 0.5) continue;
+          if (Math.random() >= buryFrac) continue;
           const nSats = Math.random() < 0.25 ? 2 : 1;    // "one or more"
           for (let si = 0; si < nSats; si++) {
             const satAng = Math.random() * Math.PI * 2;
@@ -5829,12 +5831,17 @@
       function bumpDifficultyFor(depthVal, ktVal) {
         const order = ['beginner', 'intermediate', 'advanced'];
         const prevKey = game.difficulty;
-        let needIdx = order.length - 1;
+        let needIdx = -1;
         for (let i = 0; i < order.length; i++) {
+          if (!Economy.ownsTier(order[i])) continue;
           const d = DIFFICULTIES[order[i]];
           const okDepth = depthVal == null || depthVal <= d.depthMax;
           const okKt = ktVal == null || ktVal <= d.ktMax + 1e-9;
           if (okDepth && okKt) { needIdx = i; break; }
+        }
+        if (needIdx < 0) {
+          showToast('CONDITIONS EXCEED YOUR UNLOCKED TIERS — UPGRADE IN THE DIVE SHOP', 'amber');
+          return;
         }
         if (needIdx > order.indexOf(prevKey)) {
           game.difficulty = order[needIdx];
@@ -5853,11 +5860,14 @@
           const tab = document.createElement('button');
           tab.type = 'button';
           const active = game.difficulty === d.key;
-          tab.className = `flex-1 text-center px-3 py-1.5 rounded-lg font-mono-tech text-[11px] font-bold tracking-wider cursor-pointer transition border ${active
+          const unlocked = Economy.ownsTier(d.key);
+          tab.className = `flex-1 text-center px-3 py-1.5 rounded-lg font-mono-tech text-[11px] font-bold tracking-wider transition border ${active
             ? `bg-slate-800 text-white border-cyan-400/60 ${d.cls}`
-            : `bg-slate-900/50 text-slate-400 border-transparent hover:bg-slate-800/70 hover:text-slate-200`}`;
-          tab.innerHTML = `${d.name}<span class="ml-1.5 font-normal text-slate-500">${d.depthMin}–${d.depthMax}'</span>`;
+            : unlocked ? `bg-slate-900/50 text-slate-400 border-transparent hover:bg-slate-800/70 hover:text-slate-200 cursor-pointer`
+            : `bg-slate-900/50 text-slate-600 border-transparent opacity-50 cursor-not-allowed`}`;
+          tab.innerHTML = `${d.name}${unlocked ? '' : ' 🔒'}<span class="ml-1.5 font-normal text-slate-500">${d.depthMin}–${d.depthMax}'</span>`;
           tab.addEventListener('click', () => {
+            if (!unlocked) { showToast(`${d.name} TIER LOCKED — UPGRADE IN THE DIVE SHOP`, 'amber'); return; }
             if (game.difficulty === d.key) return;
             game.difficulty = d.key;
             try { localStorage.setItem('megledge-difficulty', d.key); } catch (e) {}
@@ -7600,7 +7610,7 @@
           return;
         }
         if (t.userData.buriedPct > 0.35) {
-          showToast(`BURIED IN SAND — USE ${IS_TOUCH_DEVICE ? 'BLOW BUTTON' : 'DPV REVERSE [R]'} TO BLOW SAND!`, 'amber');
+          showToast(`BURIED IN SAND — USE ${IS_TOUCH_DEVICE ? 'BLOW BUTTON' : (game.hasDpv ? 'DPV REVERSE [R]' : 'HAND-FAN [R]')} TO BLOW SAND!`, 'amber');
           return;
         }
         t.userData.collected = true;
@@ -9425,6 +9435,10 @@
           { id: 'drysuit',     name: 'Dry Suit Diver',   price: 250, desc: 'Required to purchase and dive the dry suit.' },
           { id: 'rebreather',  name: 'Rebreather Diver', price: 400, desc: 'Required to purchase and dive the CCR unit.' }
         ];
+        const TIERS = [
+          { id: 'intermediate', name: 'Intermediate Expedition', price: 150, desc: 'Mid-depth ledges, working drift, mixed vis. 30% of finds start buried.' },
+          { id: 'advanced', name: 'Advanced Expedition', price: 350, requires: 'intermediate', desc: 'Deep ledges to 125 ft, ripping current, silt-outs. 50% of finds start buried.' }
+        ];
         const GEAR = [
           { id: 'dpv',        name: 'DPV Scooter',      price: 750,  service: 90,  desc: 'Underwater scooter. Hold Shift to cruise, [R] to blow sand. Battery drains faster as it wears.' },
           { id: 'drysuit',    name: 'Dry Suit',         price: 900,  service: 75,  cert: 'drysuit',    desc: 'Keeps you near 42°F comfort instead of suit-rated water temps. Worn seals lose insulation.' },
@@ -9442,6 +9456,7 @@
             wallet: START_WALLET,
             owned: ['AL80', 'AIR', 'pony', 'reg'],
             certs: [],
+            tiers: ['beginner'],
             sites: [0, 2],
             condition: { reg: 100, dpv: 100, drysuit: 100, rebreather: 100 },
             useRebreather: true,
@@ -9465,6 +9480,7 @@
         function hasCert(id) { return career.certs.indexOf(id) >= 0; }
         function ownsTank(id) { return owns(id); }
         function ownsMix(id) { return id === 'AIR' || hasCert('nitrox'); }
+        function ownsTier(id) { return id === 'beginner' || career.tiers.indexOf(id) >= 0; }
         function cond(id) { return career.condition[id] == null ? 100 : career.condition[id]; }
         function rebreatherActive() { return owns('rebreather') && hasCert('rebreather') && career.useRebreather; }
         function maxDepthFt() { return hasCert('deep') ? 125 : 100; }
@@ -9494,6 +9510,7 @@
           if (!owns('pony')) game.hasPony = false;
           if (!ownsTank(game.selectedTank.id)) game.selectedTank = TANKS[0];
           if (!ownsMix(game.selectedMix.id)) game.selectedMix = GAS_MIXES[0];
+          if (!ownsTier(game.difficulty)) game.difficulty = 'beginner';
         }
 
         // --- money ------------------------------------------------------------
@@ -9592,7 +9609,7 @@
         const shopList = el('div', 'flex flex-col gap-2');
         shopPanel.appendChild(shopList);
 
-        const TABS = ['TANKS & GAS', 'GEAR', 'CERTIFICATIONS', 'DIVE SITES', 'SERVICE'];
+        const TABS = ['TANKS & GAS', 'GEAR', 'CERTIFICATIONS', 'DIVE SITES', 'TIERS', 'SERVICE'];
         let shopTab = 0;
 
         let shopOpen = true;
@@ -9668,6 +9685,7 @@
           else if (shopTab === 1) renderGear();
           else if (shopTab === 2) renderCerts();
           else if (shopTab === 3) renderSites();
+          else if (shopTab === 4) renderTiers();
           else renderService();
         }
 
@@ -9744,6 +9762,20 @@
               ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'OPEN')
               : buyBtn('UNLOCK ' + money(info.unlock), affordable(info.unlock), function () {
                   if (spend(info.unlock, s.name)) { career.sites.push(i); save(); renderShop(); }
+                })));
+          });
+        }
+
+        function renderTiers() {
+          TIERS.forEach(function (t) {
+            const owned = ownsTier(t.id);
+            const reqOk = !t.requires || ownsTier(t.requires);
+            let sub = t.desc;
+            if (t.requires && !reqOk) sub += '  •  requires Intermediate Expedition first';
+            shopList.appendChild(itemRow(t.name, sub, owned
+              ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'UNLOCKED')
+              : buyBtn(money(t.price), reqOk && affordable(t.price), function () {
+                  if (spend(t.price, t.name)) { career.tiers.push(t.id); save(); renderShop(); renderDifficultyCards(); }
                 })));
           });
         }
@@ -9878,6 +9910,7 @@
           pickSite: pickSite,
           ownsTank: ownsTank,
           ownsMix: ownsMix,
+          ownsTier: ownsTier,
           maxDepthFt: maxDepthFt,
           comfortF: comfortF,
           sacMultiplier: sacMultiplier,
