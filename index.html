@@ -512,6 +512,245 @@
       body.is-touch #briefing-screen .dive-panel h2 { font-size: 0.6rem; margin-bottom: 0.3rem; }
       body.is-touch #briefing-screen .text-2xl { font-size: 1.15rem; }
     }
+
+    /* ---- Apex Oceanic Dive Shop: warm neighborhood storefront inside the
+       technical dive-plan page. Scoped so the rest of the sim is unchanged. ---- */
+    #briefing-screen #economy-shop {
+      position: relative;
+      overflow: hidden;
+      padding: 0;
+      color: #002654;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.58), rgba(255,255,255,0) 42%),
+        repeating-linear-gradient(0deg, rgba(23,63,79,0.025) 0, rgba(23,63,79,0.025) 1px, transparent 1px, transparent 5px),
+        #f4e8cf;
+      border: 3px solid #002654;
+      border-radius: 18px 18px 12px 12px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.42);
+      font-family: "Trebuchet MS", "Arial Rounded MT Bold", Arial, sans-serif;
+      backdrop-filter: none;
+    }
+    #briefing-screen #economy-shop button,
+    #briefing-screen #economy-shop input,
+    #briefing-screen #economy-shop .font-mono-tech {
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      letter-spacing: 0.02em;
+    }
+    #briefing-screen #economy-shop .hidden { display: none !important; }
+    #briefing-screen #economy-shop .apex-shop-panel { padding: 14px; }
+    #briefing-screen #economy-shop .apex-shop-brand-text { min-width: 0; }
+    #briefing-screen #economy-shop .apex-shop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: -14px -14px 12px;
+      padding: 13px 15px 12px;
+      color: #fff7e6;
+      background:
+        radial-gradient(circle at 88% 10%, rgba(255,255,255,0.10), transparent 34%),
+        linear-gradient(135deg, #002654, #007ec3);
+      border-bottom: 5px solid #c81e2b;
+    }
+    #briefing-screen #economy-shop .apex-shop-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    #briefing-screen #economy-shop .apex-shop-logo {
+      width: 132px;
+      flex: 0 0 132px;
+      padding: 5px 7px;
+      color: #f4e8cf;
+      background: #002654;
+      border: 2px solid #f4b942;
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.22);
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1;
+      text-align: center;
+      transform: rotate(-1deg);
+    }
+    #briefing-screen #economy-shop .apex-shop-vector-logo {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    #briefing-screen #economy-shop .apex-shop-eyebrow {
+      color: #f4b942;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      line-height: 1.1;
+      text-transform: uppercase;
+    }
+    #briefing-screen #economy-shop .apex-shop-title {
+      margin: 2px 0 0;
+      color: #fff7e6 !important;
+      font-family: "Trebuchet MS", "Arial Rounded MT Bold", Arial, sans-serif !important;
+      font-size: 26px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.06em !important;
+      text-transform: uppercase;
+      line-height: 1.08 !important;
+    }
+    #briefing-screen #economy-shop .apex-shop-tagline {
+      margin-top: 3px;
+      color: #d8e6df;
+      font-size: 11px;
+      font-style: italic;
+      line-height: 1.1;
+    }
+    #briefing-screen #economy-shop .apex-shop-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #briefing-screen #economy-shop #economy-shop-wallet {
+      padding: 6px 9px;
+      color: #002654 !important;
+      background: #f4b942;
+      border: 1px solid #ffd77a;
+      border-radius: 8px;
+      font-size: 12px !important;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+    }
+    #briefing-screen #economy-shop .apex-shop-collapse {
+      padding: 6px 9px;
+      color: #fff7e6 !important;
+      background: transparent !important;
+      border: 1px solid rgba(255,247,230,0.58) !important;
+      border-radius: 8px !important;
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      cursor: pointer;
+    }
+    #briefing-screen #economy-shop .apex-shop-collapse:hover { background: rgba(255,255,255,0.12) !important; }
+    #briefing-screen #economy-shop .apex-shop-stats {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      color: #49636a !important;
+      background: rgba(255,250,240,0.58);
+      border: 1px dashed rgba(23,63,79,0.35);
+      border-radius: 10px;
+      font-size: 11px !important;
+      line-height: 1.45;
+    }
+    #briefing-screen #economy-shop .apex-shop-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    #briefing-screen #economy-shop .apex-shop-tab {
+      padding: 6px 10px;
+      color: #49636a;
+      background: #fff8e9;
+      border: 1px solid #c9bda6;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(23,63,79,0.08);
+    }
+    #briefing-screen #economy-shop .apex-shop-tab:hover { background: #ffe8c2; }
+    #briefing-screen #economy-shop .apex-shop-tab.active {
+      color: #fff7e6;
+      background: #002654;
+      border-color: #002654;
+    }
+    #briefing-screen #economy-shop .apex-shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #briefing-screen #economy-shop .apex-shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #fffaf0;
+      border: 1px solid #d8cbb2;
+      border-radius: 10px;
+      box-shadow: 0 2px 0 rgba(23,63,79,0.08);
+    }
+    #briefing-screen #economy-shop .apex-shop-item-copy { min-width: 0; }
+    #briefing-screen #economy-shop .apex-shop-item-title {
+      color: #002654;
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    #briefing-screen #economy-shop .apex-shop-item-sub {
+      margin-top: 3px;
+      color: #5f6f6f;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    #briefing-screen #economy-shop .apex-buy-btn {
+      flex-shrink: 0;
+      padding: 7px 11px;
+      color: #fffaf0;
+      background: #c81e2b;
+      border: 1px solid #8e0b1d;
+      border-radius: 8px;
+      box-shadow: 0 2px 0 #7a0d14;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #briefing-screen #economy-shop .apex-buy-btn:hover { background: #a31324; }
+    #briefing-screen #economy-shop .apex-buy-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #7a0d14; }
+    #briefing-screen #economy-shop .apex-buy-btn:disabled {
+      color: #857a68;
+      background: #ddd2bc;
+      border-color: #c4b89f;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    #briefing-screen #economy-shop .text-emerald-300 { color: #237a57 !important; }
+    #briefing-screen #economy-shop .text-cyan-300 { color: #002654 !important; }
+    #briefing-screen #economy-shop .text-slate-500 { color: #857a68 !important; }
+    #briefing-screen #economy-shop .text-slate-300 { color: #002654 !important; }
+    #briefing-screen #economy-shop .apex-rebreather-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 4px;
+      color: #002654;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #briefing-screen #economy-shop .apex-rebreather-row input { accent-color: #c81e2b; }
+    #briefing-screen #economy-shop .apex-shop-footer {
+      margin-top: 11px;
+      padding-top: 9px;
+      color: #6c7d78;
+      border-top: 1px solid rgba(23,63,79,0.18);
+      font-size: 10px;
+      font-style: italic;
+      text-align: center;
+    }
+    @media (max-width: 640px) {
+      #briefing-screen #economy-shop .apex-shop-head { align-items: flex-start; flex-direction: column; }
+      #briefing-screen #economy-shop .apex-shop-actions { width: 100%; justify-content: space-between; }
+      #briefing-screen #economy-shop .apex-shop-title { font-size: 22px !important; }
+      #briefing-screen #economy-shop .apex-shop-item { align-items: flex-start; flex-direction: column; }
+      #briefing-screen #economy-shop .apex-shop-item > :last-child { align-self: flex-end; }
+    }
+    @media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+      #briefing-screen #economy-shop .apex-shop-panel { padding: 10px; }
+      #briefing-screen #economy-shop .apex-shop-head { margin: -10px -10px 9px; padding: 9px 11px; }
+      #briefing-screen #economy-shop .apex-shop-logo { width: 96px; flex-basis: 96px; padding: 3px 5px; font-size: 14px; }
+      #briefing-screen #economy-shop .apex-shop-title { font-size: 18px !important; }
+      #briefing-screen #economy-shop .apex-shop-item { padding: 7px 9px; }
+    }
   </style>
 </head>
 <body>
@@ -9564,7 +9803,7 @@
           return e;
         }
 
-        const shopEl = el('div', 'brief-card mb-2');
+        const shopEl = el('div', 'apex-shop mb-2');
         shopEl.id = 'economy-shop';
         const checkoutEl = el('div', 'hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-sm');
         checkoutEl.id = 'economy-checkout';
@@ -9601,25 +9840,56 @@
           return b;
         }
 
-        // Shop modal shell
-        const shopPanel = el('div', 'p-1');
+        // Apex Oceanic Dive Shop panel
+        const shopPanel = el('div', 'apex-shop-panel');
         shopEl.appendChild(shopPanel);
-        const shopHead = el('div', 'flex items-center justify-between gap-3 border-b border-amber-400/25 pb-3 mb-3');
-        shopHead.appendChild(el('h2', 'text-lg font-bold text-white', 'DIVE SHOP & LOADOUT'));
-        const shopWallet = el('div', 'font-mono-tech text-sm font-bold text-amber-300');
+        const shopHead = el('div', 'apex-shop-head');
+        const shopBrand = el('div', 'apex-shop-brand');
+        shopBrand.setAttribute('aria-label', 'Apex Oceanic Dive Shop');
+        const shopLogo = el('div', 'apex-shop-logo');
+        const apexLogo = document.querySelector('svg[aria-label="Apex Oceanic Logo"]');
+        if (apexLogo) {
+          const logoSvg = apexLogo.cloneNode(true);
+          logoSvg.setAttribute('class', 'apex-shop-vector-logo');
+          logoSvg.setAttribute('aria-hidden', 'true');
+          logoSvg.removeAttribute('role');
+          logoSvg.removeAttribute('aria-label');
+          const logoGrad = logoSvg.querySelector('linearGradient');
+          if (logoGrad) {
+            logoGrad.id = 'apexShopBlueGrad';
+            logoSvg.querySelectorAll('[fill="url(#apexBlueGrad)"]').forEach(function (n) {
+              n.setAttribute('fill', 'url(#apexShopBlueGrad)');
+            });
+          }
+          shopLogo.appendChild(logoSvg);
+        } else {
+          shopLogo.textContent = 'AO';
+        }
+        shopBrand.appendChild(shopLogo);
+        const shopBrandText = el('div', 'apex-shop-brand-text');
+        shopBrandText.appendChild(el('div', 'apex-shop-eyebrow', 'Your local dive headquarters'));
+        shopBrandText.appendChild(el('h2', 'apex-shop-title', 'Dive Shop'));
+        shopBrandText.appendChild(el('div', 'apex-shop-tagline', 'Gear • Gas • Good Advice'));
+        shopBrand.appendChild(shopBrandText);
+        shopHead.appendChild(shopBrand);
+        const shopHeadActions = el('div', 'apex-shop-actions');
+        const shopWallet = el('div', 'font-mono-tech text-sm font-bold');
         shopWallet.id = 'economy-shop-wallet';
-        shopHead.appendChild(shopWallet);
-        const shopClose = el('button', 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-mono-tech text-xs cursor-pointer', 'COLLAPSE');
+        shopHeadActions.appendChild(shopWallet);
+        const shopClose = el('button', 'apex-shop-collapse', 'COLLAPSE');
         shopClose.type = 'button';
         shopClose.addEventListener('click', function () { if (shopOpen) closeShop(); else openShop(); });
-        shopHead.appendChild(shopClose);
+        shopHeadActions.appendChild(shopClose);
+        shopHead.appendChild(shopHeadActions);
         shopPanel.appendChild(shopHead);
-        const shopStats = el('div', 'text-[11px] font-mono-tech text-slate-400 mb-3');
+        const shopStats = el('div', 'apex-shop-stats');
         shopPanel.appendChild(shopStats);
-        const shopTabs = el('div', 'flex flex-wrap gap-1.5 mb-3');
+        const shopTabs = el('div', 'apex-shop-tabs');
         shopPanel.appendChild(shopTabs);
-        const shopList = el('div', 'flex flex-col gap-2');
+        const shopList = el('div', 'apex-shop-list');
         shopPanel.appendChild(shopList);
+        const shopFooter = el('div', 'apex-shop-footer', "Thanks for shopping local. See you at the water's edge.");
+        shopPanel.appendChild(shopFooter);
 
         const TABS = ['TANKS & GAS', 'GEAR', 'CERTIFICATIONS', 'DIVE SITES', 'TIERS', 'SERVICE'];
         let shopTab = 0;
@@ -9630,6 +9900,7 @@
           shopStats.classList.toggle('hidden', !open);
           shopTabs.classList.toggle('hidden', !open);
           shopList.classList.toggle('hidden', !open);
+          shopFooter.classList.toggle('hidden', !open);
           shopClose.textContent = open ? 'COLLAPSE' : 'EXPAND';
           if (open) renderShop();
           refreshWalletUI();
@@ -9645,18 +9916,18 @@
         }
 
         function itemRow(title, sub, rightNode) {
-          const row = el('div', 'flex items-center justify-between gap-3 bg-slate-900/85 rounded-xl p-3 border border-slate-800');
-          const left = el('div', 'min-w-0');
-          left.appendChild(el('div', 'text-sm font-bold text-white', title));
-          left.appendChild(el('div', 'text-[11px] text-slate-400 leading-snug mt-0.5', sub));
+          const row = el('div', 'apex-shop-item');
+          const left = el('div', 'apex-shop-item-copy');
+          left.appendChild(el('div', 'apex-shop-item-title', title));
+          left.appendChild(el('div', 'apex-shop-item-sub', sub));
           row.appendChild(left);
           row.appendChild(rightNode);
           return row;
         }
         function buyBtn(label, enabled, fn) {
-          const b = el('button', 'shrink-0 px-3 py-1.5 rounded-lg font-mono-tech text-xs font-bold cursor-pointer border ' +
-            (enabled ? 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-400/50 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed'), label);
+          const b = el('button', 'apex-buy-btn', label);
           b.type = 'button';
+          b.disabled = !enabled;
           if (enabled) b.addEventListener('click', fn);
           else b.title = 'Locked: check cert requirements and keep ' + money(MIN_RESERVE) + ' reserved for dive costs';
           return b;
@@ -9687,8 +9958,7 @@
             (hasCert('deep') ? '' : '  •  depth limited to 100 ft (Deep Diver cert)');
           shopTabs.innerHTML = '';
           TABS.forEach(function (t, i) {
-            const b = el('button', 'px-3 py-1.5 rounded-lg font-mono-tech text-[11px] font-bold cursor-pointer border ' +
-              (i === shopTab ? 'bg-cyan-950 border-cyan-400/60 text-cyan-200' : 'bg-slate-900 border-slate-700 text-slate-400'), t);
+            const b = el('button', 'apex-shop-tab' + (i === shopTab ? ' active' : ''), t);
             b.type = 'button';
             b.addEventListener('click', function () { shopTab = i; renderShop(); });
             shopTabs.appendChild(b);
@@ -9743,11 +10013,11 @@
             shopList.appendChild(itemRow(g.name, sub, right));
           });
           if (owns('rebreather')) {
-            const row = el('label', 'flex items-center gap-2 text-xs font-mono-tech text-slate-300 px-1 cursor-pointer');
+            const row = el('label', 'apex-rebreather-row');
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.checked = career.useRebreather;
-            cb.className = 'accent-cyan-400';
+            cb.className = 'apex-rebreather-check';
             cb.addEventListener('change', function () { career.useRebreather = cb.checked; save(); });
             row.appendChild(cb);
             row.appendChild(el('span', null, 'Dive the rebreather (uncheck to dive open-circuit and skip the $45 consumables charge)'));
