@@ -9416,7 +9416,7 @@
       // =========================================================================
       const Economy = (function () {
         const KEY = 'megledge-career-v1';
-        const START_WALLET = 400;
+        const START_WALLET = 300;   // enough for 3 beginner trips (charter + AL80 air fill, ~$93 each)
         const MIN_RESERVE = 100; // never let a purchase strand the diver without fare
 
         // Per-site charter price, unlock cost (0 = open to everyone) and the
@@ -9457,6 +9457,7 @@
         function defaults() {
           return {
             wallet: START_WALLET,
+            econVersion: 2,
             owned: ['AL80', 'AIR', 'pony', 'reg'],
             certs: [],
             tiers: ['beginner'],
@@ -9473,8 +9474,14 @@
           const raw = localStorage.getItem(KEY);
           if (raw) {
             const p = JSON.parse(raw);
+            const legacy = p.econVersion !== 2;
             career = Object.assign(defaults(), p);
             career.condition = Object.assign(defaults().condition, p.condition || {});
+            if (legacy) {
+              // One-time top-up: every career can afford its first 3 beginner trips.
+              career.wallet = Math.max(career.wallet, START_WALLET);
+              career.econVersion = 2;
+            }
           }
         } catch (e) { /* private mode: run with a session-only wallet */ }
         function save() { try { localStorage.setItem(KEY, JSON.stringify(career)); } catch (e) {} }
@@ -9805,6 +9812,7 @@
         coPanel.appendChild(coTotal);
         const coWallet = el('div', 'font-mono-tech text-xs text-amber-300 mt-1');
         coPanel.appendChild(coWallet);
+        coPanel.appendChild(el('div', 'text-[11px] font-mono-tech text-emerald-300 mt-2', 'Reminder: find teeth and fossils on this dive to add money back to your account.'));
         const coWarn = el('div', 'text-[11px] font-mono-tech text-red-400 mt-2 hidden');
         coPanel.appendChild(coWarn);
         const coBtns = el('div', 'flex justify-end gap-2 mt-4');
@@ -9828,6 +9836,23 @@
           startDive(pendingRep);
         });
 
+        function cheapestDiveCost() {
+          let minCharter = Infinity;
+          career.sites.forEach(function (i) { minCharter = Math.min(minCharter, siteInfo(i).charter); });
+          if (!isFinite(minCharter)) minCharter = 85;
+          return minCharter + (TANK_FILL.AL80 || 8);
+        }
+        function ensureFare() {
+          // Never strand a diver: if the wallet cannot cover the cheapest
+          // charter + fill, the shop extends credit for one basic trip.
+          const fare = cheapestDiveCost();
+          if (career.wallet < fare) {
+            career.wallet = fare;
+            save();
+            showToast('DIVE SHOP CREDIT — a basic charter & fill is covered. Find teeth to add money back!', 'cyan');
+            refreshWalletUI();
+          }
+        }
         function tryCharge(isRep) {
           if (approved) {
             approved = false;
@@ -9839,6 +9864,7 @@
             return true;
           }
           pendingRep = isRep;
+          ensureFare();
           renderCheckout();
           checkoutEl.classList.remove('hidden');
           return false;
@@ -9906,6 +9932,7 @@
         refreshLocks();
         refreshWalletUI();
         setShopOpen(true);
+        ensureFare();
 
         return {
           tryCharge: tryCharge,
