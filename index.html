@@ -4016,6 +4016,7 @@
         return rootGroup;
       }
 
+      const TOOTH_VALUE_SCALE = 0.5;
       const FOSSIL_VARIANTS = [
         { id: 'mako',      label: 'BENEDENI MAKO',  kind: 'tooth', w: 0.30, size: [2.0, 3.4], slender: 1.75, curved: 0.06, cusps: 0, serr: 0.05, value: 130 },
         { id: 'sandtiger', label: 'SAND TIGER',     kind: 'tooth', w: 0.24, size: [1.2, 2.4], slender: 2.3,  curved: 0.34, cusps: 1, serr: 0,    value: 75 },
@@ -6117,7 +6118,7 @@
             toothMesh.userData.fossilType = fossilSp.id;
             toothMesh.userData.fossilKind = fossilSp.kind;
             toothMesh.userData.findLabel = fossilSp.label;
-            toothMesh.userData.fossilValue = Math.round(fossilSp.value * (0.7 + Math.random() * 0.6));
+            toothMesh.userData.fossilValue = Math.round(fossilSp.value * (fossilSp.kind === 'tooth' ? TOOTH_VALUE_SCALE : 1) * (0.7 + Math.random() * 0.6));
           }
 
           worldGroup.add(toothMesh);
@@ -7214,7 +7215,7 @@
               iconSvg = t.fossilKind === 'bone' ? createBoneSvg(t.fossilType) : createToothSvg(t.sizeInches, t.isBroken, t.colorName);
               subLine = t.fossilKind === 'bone' ? 'fossil whale bone' : `${t.colorName} enamel`;
             } else {
-              rawVal = Math.pow(t.sizeInches, 2.75) * 9;   // wholesale: 50% of retail
+              rawVal = Math.pow(t.sizeInches, 2.75) * 9 * TOOTH_VALUE_SCALE;   // base value with the 50% tooth payout reduction
               color = 'text-cyan-300';
               if (t.isBroken) { tier = 'Broken Crown/Root'; color = 'text-slate-400'; }
               else if (t.sizeInches >= 6.0) { tier = '6"+ MONSTER!'; color = 'text-amber-300 font-bold'; }
@@ -10158,29 +10159,29 @@
         // fossil-value multiplier for richer ledges.
         const SITE_INFO = [
           { charter: 85, unlock: 0,   mult: 1.00 },
-          { charter: 95, unlock: 3200, mult: 1.15 },
+          { charter: 95, unlock: 4800, mult: 1.15 },
           { charter: 75, unlock: 0,   mult: 1.00 },
-          { charter: 70, unlock: 3000, mult: 1.10 },
-          { charter: 90, unlock: 3500, mult: 1.25 }
+          { charter: 70, unlock: 4500, mult: 1.10 },
+          { charter: 90, unlock: 5250, mult: 1.25 }
         ];
         const TANK_FILL = { AL80: 8, HP100: 10, HP120: 12, DIL2L: 6, DIL3L: 8 };
         const MIX_FILL = { AIR: 0, EAN28: 14, EAN32: 14, EAN36: 14 };
         const CCR_DIVE_COST = 45; // sorb + oxygen per dive on the loop
 
         const CERTS = [
-          { id: 'nitrox',      name: 'Nitrox Diver',     price: 180, desc: 'Required to dive EAN28 / EAN32 / EAN36 fills. Longer NDL inside the MOD.' },
-          { id: 'deep',        name: 'Deep Diver',       price: 250, desc: 'Required below 100 ft. Raises the ledge-depth limit from 100 to 125 ft.' },
-          { id: 'drysuit',     name: 'Dry Suit Diver',   price: 250, desc: 'Required to purchase and dive the dry suit.' },
-          { id: 'rebreather',  name: 'Rebreather Diver', price: 400, desc: 'CCR setpoints, cell voting, scrubber management and open-circuit bailout procedures.' }
+          { id: 'nitrox',      name: 'Nitrox Diver',     price: 270, desc: 'Required to dive EAN28 / EAN32 / EAN36 fills. Longer NDL inside the MOD.' },
+          { id: 'deep',        name: 'Deep Diver',       price: 375, desc: 'Required below 100 ft. Raises the ledge-depth limit from 100 to 125 ft.' },
+          { id: 'drysuit',     name: 'Dry Suit Diver',   price: 375, desc: 'Required to purchase and dive the dry suit.' },
+          { id: 'rebreather',  name: 'Rebreather Diver', price: 600, desc: 'CCR setpoints, cell voting, scrubber management and open-circuit bailout procedures.' }
         ];
         const TIERS = [
-          { id: 'intermediate', name: 'Intermediate Expedition', price: 150, desc: 'Mid-depth ledges, working drift, mixed vis. 30% of finds start buried.' },
-          { id: 'advanced', name: 'Advanced Expedition', price: 350, requires: 'intermediate', desc: 'Deep ledges to 125 ft, ripping current, silt-outs. 50% of finds start buried.' }
+          { id: 'intermediate', name: 'Intermediate Expedition', price: 225, desc: 'Mid-depth ledges, working drift, mixed vis. 30% of finds start buried.' },
+          { id: 'advanced', name: 'Advanced Expedition', price: 525, requires: 'intermediate', desc: 'Deep ledges to 125 ft, ripping current, silt-outs. 50% of finds start buried.' }
         ];
         const GEAR = [
-          { id: 'dpv',        name: 'DPV Scooter',      price: 750,  service: 90,  desc: 'Underwater scooter. Hold Shift to cruise, [R] to blow sand. Battery drains faster as it wears.' },
-          { id: 'drysuit',    name: 'Dry Suit',         price: 900,  service: 75,  cert: 'drysuit',    desc: 'Keeps you near 42°F comfort instead of suit-rated water temps. Worn seals lose insulation.' },
-          { id: 'rebreather', name: 'CCR Rebreather',   price: 2500, service: 120, cert: 'rebreather', desc: 'Constant-PPO2 loop with 3 cells, scrubber, O2/diluent metering and independent bailout. Includes 2L and 3L diluent cylinders; 3L is the default. Pre-dive checks required; $45 consumables.' }
+          { id: 'dpv',        name: 'DPV Scooter',      price: 1125, service: 90,  desc: 'Underwater scooter. Hold Shift to cruise, [R] to blow sand. Battery drains faster as it wears.' },
+          { id: 'drysuit',    name: 'Dry Suit',         price: 1350, service: 75,  cert: 'drysuit',    desc: 'Keeps you near 42°F comfort instead of suit-rated water temps. Worn seals lose insulation.' },
+          { id: 'rebreather', name: 'CCR Rebreather',   price: 3750, service: 120, cert: 'rebreather', desc: 'Constant-PPO2 loop with 3 cells, scrubber, O2/diluent metering and independent bailout. Includes 2L and 3L diluent cylinders; 3L is the default. Pre-dive checks required; $45 consumables.' }
         ];
         const SERVICEABLE = [
           { id: 'reg',        name: 'Regulator',      service: 60,  wear: 2.0, desc: 'Worn reg breathes hard: up to +40% gas consumption at 0% condition.' },
@@ -10582,7 +10583,7 @@
           TANKS.forEach(function (t) {
             const owned = ownsTank(t.id);
             const sub = t.cuft + ' cu ft @ ' + t.maxPsi + ' psi  •  fill ' + money(TANK_FILL[t.id] || 10) + ' air / +' + money(14) + ' nitrox  •  ' + t.desc;
-            const price = t.id === 'HP100' ? 450 : 650;
+            const price = t.id === 'HP100' ? 675 : 975;
             const equipped = game.selectedTank.id === t.id;
             shopList.appendChild(itemRow(t.name, sub, owned
               ? el('span', 'shrink-0 font-mono-tech text-xs font-bold ' + (equipped ? 'text-cyan-300' : 'text-emerald-300'), equipped ? 'EQUIPPED' : 'OWNED')
