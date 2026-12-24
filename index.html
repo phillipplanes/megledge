@@ -197,6 +197,11 @@
       color: #d7e4e6;
     }
     .brief-section-sub { font-size: 11px; color: #7f9598; }
+    .planning-tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid #294247; padding-bottom: 8px; }
+    .planning-tab { padding: 10px 20px; border: 1px solid transparent; border-radius: 8px; color: #a6babe; background: transparent; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .planning-tab[aria-selected="true"] { color: #ffffff; background: #123638; border-color: #3fd6d6; }
+    .planning-tab:hover { color: #ffffff; background: #14272d; }
+    .planning-tab:focus-visible { outline: 2px solid #3fd6d6; outline-offset: 2px; }
 
     /* Full diver-down flag with a dark label that stays readable over the stripe. */
     .btn-diver-down {
@@ -10350,7 +10355,7 @@
         const shopWallet = el('div', 'font-mono-tech text-sm font-bold');
         shopWallet.id = 'economy-shop-wallet';
         shopHeadActions.appendChild(shopWallet);
-        const shopClose = el('button', 'apex-shop-collapse', 'COLLAPSE');
+        const shopClose = el('button', 'apex-shop-collapse', 'BACK TO DIVE PLAN');
         shopClose.type = 'button';
         shopClose.addEventListener('click', function () { if (shopOpen) closeShop(); else openShop(); });
         shopHeadActions.appendChild(shopClose);
@@ -10368,14 +10373,19 @@
         const TABS = ['TANKS & GAS', 'GEAR', 'CERTIFICATIONS', 'DIVE SITES', 'TIERS', 'SERVICE'];
         let shopTab = 0;
 
-        let shopOpen = true;
+        let shopOpen = false;
+        let planningPanel, planningFooter, planTab, storeTab;
         function setShopOpen(open) {
           shopOpen = open;
-          shopStats.classList.toggle('hidden', !open);
-          shopTabs.classList.toggle('hidden', !open);
-          shopList.classList.toggle('hidden', !open);
-          shopFooter.classList.toggle('hidden', !open);
-          shopClose.textContent = open ? 'COLLAPSE' : 'EXPAND';
+          shopEl.hidden = !open;
+          if (planningPanel) {
+            planningPanel.hidden = open;
+            planningFooter.classList.toggle('hidden', open);
+            planTab.setAttribute('aria-selected', String(!open));
+            storeTab.setAttribute('aria-selected', String(open));
+            planTab.tabIndex = open ? -1 : 0;
+            storeTab.tabIndex = open ? 0 : -1;
+          }
           if (open) renderShop();
           refreshWalletUI();
         }
@@ -10655,14 +10665,48 @@
           }
         }
 
-        // Inject shop buttons + wallet chips into splash, briefing and debrief
+        // Separate planning and shopping into accessible tabs, preserving form state.
         function injectUI() {
-          // Shop lives inside the dive-plan (briefing) page, just above the
-          // sticky launch footer. No splash or debrief shop buttons.
           const splashIn = document.getElementById('btn-splash-in');
           const footer = splashIn && splashIn.parentNode;
           const panel = footer && footer.parentNode;
-          if (panel) panel.insertBefore(shopEl, footer);
+          if (panel) {
+            const header = panel.firstElementChild;
+            planningFooter = footer;
+            planningPanel = el('div');
+            planningPanel.id = 'dive-plan-panel';
+            planningPanel.setAttribute('role', 'tabpanel');
+            planningPanel.setAttribute('aria-labelledby', 'dive-plan-tab');
+            planningPanel.tabIndex = 0;
+            while (header.nextSibling && header.nextSibling !== footer) planningPanel.appendChild(header.nextSibling);
+            const tabs = el('div', 'planning-tabs');
+            tabs.setAttribute('role', 'tablist');
+            tabs.setAttribute('aria-label', 'Dive planning');
+            planTab = el('button', 'planning-tab', 'DIVE PLAN');
+            storeTab = el('button', 'planning-tab', 'DIVE SHOP');
+            [planTab, storeTab].forEach(function (tab, i) {
+              tab.type = 'button';
+              tab.id = i ? 'dive-shop-tab' : 'dive-plan-tab';
+              tab.setAttribute('role', 'tab');
+              tab.setAttribute('aria-controls', i ? 'economy-shop' : 'dive-plan-panel');
+              tab.addEventListener('click', function () { if (i) openShop(); else closeShop(); });
+              tab.addEventListener('keydown', function (event) {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - i;
+                if (next) openShop(); else closeShop();
+                (next ? storeTab : planTab).focus();
+              });
+              tabs.appendChild(tab);
+            });
+            shopEl.setAttribute('role', 'tabpanel');
+            shopEl.setAttribute('aria-labelledby', 'dive-shop-tab');
+            shopEl.tabIndex = 0;
+            panel.insertBefore(tabs, footer);
+            panel.insertBefore(planningPanel, footer);
+            panel.insertBefore(shopEl, footer);
+            shopClose.addEventListener('click', function () { planTab.focus(); });
+          }
           const reroll = document.getElementById('btn-reroll');
           if (reroll && reroll.parentNode) reroll.parentNode.appendChild(walletBrief);
           document.querySelectorAll('[data-breathing-mode]').forEach(function (btn) {
@@ -10675,7 +10719,7 @@
         applyOwnership();
         refreshLocks();
         refreshWalletUI();
-        setShopOpen(true);
+        setShopOpen(false);
         ensureFare();
 
         return {
