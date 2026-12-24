@@ -102,21 +102,22 @@
       backdrop-filter: blur(8px);
     }
 
-    /* ---- Dive prep page: Shearwater Perdix-style theme. Matte black screen,
-       clean condensed type, teal readouts and amber warnings — no neon glow,
-       no sci-fi glass. Scoped to the briefing screen only. ---- */
+    /* Dive prep: translucent ocean-facing panel with readable instrument cards. */
     #briefing-screen {
-      background: rgba(0, 2, 3, 0.88);
+      background: rgba(0, 5, 12, 0.12);
       backdrop-filter: none;
       font-family: 'Barlow Condensed', 'Chakra Petch', sans-serif;
     }
     #briefing-screen .dive-panel {
-      background: #02060a;
+      background: linear-gradient(160deg, rgba(9, 20, 34, 0.80), rgba(2, 8, 20, 0.74));
       border: 2px solid rgba(38, 178, 176, 0.75);
       border-radius: 14px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-      backdrop-filter: none;
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
     }
+    #briefing-screen .brief-card { background: rgba(6, 12, 16, 0.65); }
+    #briefing-screen .brief-tile { background: rgba(6, 12, 16, 0.65); }
     #briefing-screen .font-mono-tech,
     #briefing-screen button,
     #briefing-screen input,
@@ -202,6 +203,9 @@
     .planning-tab[aria-selected="true"] { color: #ffffff; background: #123638; border-color: #3fd6d6; }
     .planning-tab:hover { color: #ffffff; background: #14272d; }
     .planning-tab:focus-visible { outline: 2px solid #3fd6d6; outline-offset: 2px; }
+    #dive-shop-tab { background: #facc15; border-color: #fde047; color: #102033; font-weight: 700; }
+    #dive-shop-tab:hover { background: #fde047; border-color: #fef08a; color: #102033; }
+    #dive-shop-tab[aria-selected="true"] { background: #facc15; border-color: #ffffff; color: #102033; box-shadow: inset 0 -3px 0 #102033; }
     /* Full diver-down flag with a dark label that stays readable over the stripe. */
     .btn-diver-down {
       display: inline-flex;
@@ -504,6 +508,11 @@
     }
     #ctrl-legend .kl-act { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: rgba(203, 213, 225, 0.85); text-transform: uppercase; }
     #ctrl-legend .kl-icon { font-size: 10px; filter: saturate(0.75); }
+    #ctrl-legend { cursor: pointer; min-height: 44px; justify-content: center; }
+    #ctrl-legend:focus-visible { outline: 2px solid #3fd6d6; outline-offset: 3px; }
+    #ctrl-legend .kl-touch { display: none; }
+    body.is-touch #ctrl-legend .kl-desktop { display: none; }
+    body.is-touch #ctrl-legend .kl-touch { display: inline; }
 
     /* Top-center rock grab/let-go hint pill */
     #rock-hint {
@@ -915,7 +924,11 @@
         <span class="flag-button-label">GO&nbsp;DIVE!</span>
       </button>
 
-      <div class="font-mono-tech text-[9px] text-slate-500 tracking-wider pt-1">© 2026 PHILLIP PLANES</div>
+      <div class="font-mono-tech text-sm sm:text-base text-slate-300 tracking-wider pt-1">
+        <div>© 2026 PHILLIP PLANES</div>
+        <div class="text-xs sm:text-sm text-slate-400 tracking-normal mt-1">iphilcreative.com</div>
+      </div>
+      <div id="splash-build-version" class="font-mono-tech text-[11px] text-slate-400 tracking-wide" aria-label="App version"></div>
     </div>
   </div>
 
@@ -1176,9 +1189,9 @@
 
   <!-- CONTROL LEGEND (bottom-right, semi-transparent, inline-pinned so
        nothing in the HUD cascade can move or hide it) -->
-  <div id="ctrl-legend" class="font-mono-tech" style="position:fixed;right:0.7rem;bottom:0.7rem;z-index:11;display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding:7px 12px;border-radius:10px;background:rgba(2,8,14,0.4);border:1px solid rgba(56,189,248,0.25);opacity:0.62;text-shadow:0 1px 3px rgba(0,0,0,0.9);">
-        <div class="kl-row"><span class="kl-key">ESC</span><span class="kl-act">controls</span></div>
-  </div>
+  <button id="ctrl-legend" type="button" aria-label="Pause dive and show controls" aria-controls="pause-screen" class="font-mono-tech" style="position:fixed;right:max(0.7rem, env(safe-area-inset-right));bottom:max(0.7rem, env(safe-area-inset-bottom));z-index:21;display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding:7px 12px;border-radius:10px;background:rgba(2,8,14,0.4);border:1px solid rgba(56,189,248,0.25);opacity:0.62;text-shadow:0 1px 3px rgba(0,0,0,0.9);">
+        <span class="kl-row"><span class="kl-key kl-desktop">ESC</span><span class="kl-act"><span class="kl-touch">Tap for </span>controls</span></span>
+  </button>
 
   <!-- ===================================================================== -->
   <!-- IPAD / TABLET TOUCH CONTROLS OVERLAY                                  -->
@@ -1267,11 +1280,8 @@
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
             MEG LEDGE <span class="text-cyan-400 font-light">///</span> <span class="text-amber-400 text-lg sm:text-xl">DEEP FOSSIL DIVE</span>
           </h1>
-          <div id="brief-site-name" class="text-[11px] font-mono-tech text-slate-300 mt-1">Frying Pan Meg Ledge • ~36 mi offshore</div>
         </div>
-        <button id="btn-reroll" class="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider transition flex items-center justify-center gap-2 cursor-pointer">
-          <span>↻</span> NEW DIVE SITE
-        </button>
+
       </div>
 
       <!-- Difficulty Level -->
@@ -1290,6 +1300,17 @@
         <span class="w-1.5 h-4 rounded bg-cyan-400"></span>
         <span class="brief-section-title text-cyan-300">Site Conditions</span>
         <span class="brief-section-sub normal-case">depth • current • visibility • weather</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="min-w-0">
+          <label for="select-dive-site" class="brief-card-label block mb-1">Dive Site</label>
+          <select id="select-dive-site" class="w-full bg-slate-900 border border-cyan-500/40 rounded-lg px-3 py-2 text-sm font-bold text-white cursor-pointer" aria-describedby="brief-site-name"></select>
+          <div id="brief-site-name" class="text-sm font-bold text-slate-200">Frying Pan Meg Ledge • ~36 mi offshore</div>
+          <div class="brief-hint mt-1">Random sites use your unlocked locations and selected expedition level.</div>
+        </div>
+        <button id="btn-reroll" type="button" title="Randomize an unlocked site and conditions within your purchased expedition level" class="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>↻</span> RANDOM SITE
+        </button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
         <!-- Target Ledge Depth (Random or Custom Slider) -->
@@ -2073,11 +2094,21 @@
 
       const DIVE_SITES = [
         { name: 'Frying Pan Meg Ledge', note: 'Frying Pan Shoals • ~36 mi offshore • hardpan ledge + fossil rubble' },
-        { name: 'Tower Ledge Rubble Field', note: 'Frying Pan Tower • ~40 mi offshore • gravel bars on limestone' },
-        { name: 'Onslow Bay Fossil Ledge', note: 'Onslow Bay • ~28 mi offshore • scour pockets & boulders' },
-        { name: 'Carolina Beach Hardpan', note: 'Carolina Beach line • ~26 mi offshore • low ledge, shell hash' },
-        { name: 'Wrightsville Rubble Ridge', note: 'Wrightsville Beach line • ~30 mi offshore • storm-scoured ridge' }
+        { name: 'Tower Ledge Rubble Field', note: 'Frying Pan Tower • ~40 mi offshore • small gravel bars + broken wreck ribs' },
+        { name: 'Onslow Bay Fossil Ledge', note: 'Onslow Bay • ~28 mi offshore • scour pockets + large boulder outcrops' },
+        { name: 'Carolina Beach Hardpan', note: 'Carolina Beach line • ~26 mi offshore • low pavement + pale shell-hash bands' },
+        { name: 'Wrightsville Rubble Ridge', note: 'Wrightsville Beach line • ~30 mi offshore • storm-scoured ridge + listing wreck' }
       ];
+
+      // Site identity is independent of purchased difficulty and randomized weather.
+      const SITE_HABITATS = [
+        { mode: 'ridge', relief: 1, ripple: 0.22, scale: 1, clusters: 24, feature: 0.26, patches: 0, sand: 0x88795d, crest: 0xb4a482, stone: 0x525d6b, gravel: 0x7c7156, pattern: 'bands', grassPatches: 0, wreck: null },
+        { mode: 'patches', relief: 0.55, ripple: 0.16, scale: 0.7, clusters: 30, feature: 0.18, patches: 5, sand: 0x827b68, crest: 0xaaa28a, stone: 0x61675f, gravel: 0x59594c, pattern: 'gravel', grassPatches: 2, wreck: 'broken' },
+        { mode: 'patches', relief: 1.25, ripple: 0.18, scale: 1.8, clusters: 16, feature: 0.6, patches: 4, sand: 0x90816b, crest: 0xc0ad88, stone: 0x65716d, gravel: 0x77786a, pattern: 'pockets', grassPatches: 3, wreck: null },
+        { mode: 'patches', relief: 0.22, ripple: 0.1, scale: 0.55, clusters: 28, feature: 0.12, patches: 6, sand: 0xb5a88c, crest: 0xd2c6a8, stone: 0x93968a, gravel: 0xc5bda3, pattern: 'shell', grassPatches: 5, wreck: null },
+        { mode: 'ridge', relief: 1.5, ripple: 0.42, scale: 1.35, clusters: 22, feature: 0.45, patches: 0, sand: 0x716d61, crest: 0xa89d81, stone: 0x48575e, gravel: 0x545b57, pattern: 'scour', grassPatches: 0, wreck: 'hull' }
+      ];
+      function siteHabitat() { return SITE_HABITATS[Math.max(0, DIVE_SITES.indexOf(game.site))]; }
 
       const ASCENT_PRESETS = [
         { name: 'SLOW', fpm: 14, climbMult: 0.72 },
@@ -3331,6 +3362,7 @@
 
       let teethObjects = [];
       let kelpMeshes = [];
+      let seagrassWind = [];
       let sharks = [];
       let barracudas = [];
       let lobsters = [];
@@ -3529,10 +3561,11 @@
       scene.add(splashToothGroup);
 
       function getSeabedY(x, z) {
+        const habitat = siteHabitat();
         const base = -game.bottomDepth;
         const dune1 = Math.sin(x * 0.042 + terrainSeed) * Math.cos(z * 0.042 - terrainSeed) * 3.2;
         const dune2 = Math.sin((x + z) * 0.095 + terrainSeed * 2) * 1.05;
-        const ripple = Math.sin(x * 0.28 + z * 0.18 + terrainSeed) * 0.22;
+        const ripple = Math.sin(x * 0.28 + z * 0.18 + terrainSeed) * habitat.ripple;
 
         let ledgeStep = 0;
         if (terrainMode === 'ridge') {
@@ -3566,7 +3599,7 @@
         }
 
         const scour = Math.sin(x * 0.12 + z * 0.10) * Math.cos(z * 0.14 - terrainSeed) * 0.72;
-        return base + dune1 + dune2 + ripple + ledgeStep + scour;
+        return base + (dune1 + dune2 + ledgeStep + scour) * habitat.relief + ripple;
       }
 
       function riverbedMixAt(x, z) {
@@ -3891,9 +3924,10 @@
       // Seabed palette by height, blended smoothly between bands instead of
       // hard cutoffs, so crest/trough/stone/scour shade into each other.
       function seabedBandColor(h) {
-        const c = new THREE.Color(0x88795d);                        // sand trough (base)
-        c.lerp(new THREE.Color(0xb4a482), smoothstep01((h - -0.4) / 3.2));   // trough -> sand crest
-        c.lerp(new THREE.Color(0x525d6b), smoothstep01((h - 1.2) / 3.6));    // crest -> exposed ledge stone
+        const habitat = siteHabitat();
+        const c = new THREE.Color(habitat.sand);                        // sand trough (base)
+        c.lerp(new THREE.Color(habitat.crest), smoothstep01((h - -0.4) / 3.2));   // trough -> sand crest
+        c.lerp(new THREE.Color(habitat.stone), smoothstep01((h - 1.2) / 3.6));    // crest -> exposed ledge stone
         c.lerp(new THREE.Color(0x4a4337), smoothstep01((-1.0 - h) / 3.2));   // trough -> scour dark
         return c;
       }
@@ -3902,7 +3936,13 @@
         const h = getSeabedY(x, z) + game.bottomDepth;
         const c = seabedBandColor(h);
         const riverbedMix = riverbedMixAt(x, z);
-        if (riverbedMix > 0) c.lerp(new THREE.Color(0x7c7156), riverbedMix * 0.7);
+        const habitat = siteHabitat();
+        if (riverbedMix > 0) c.lerp(new THREE.Color(habitat.gravel), riverbedMix * 0.7);
+        const wave = habitat.pattern === 'shell' ? Math.sin(x * 0.4 + Math.sin(z * 0.07) * 2)
+          : habitat.pattern === 'gravel' ? Math.sin(z * 0.16 + Math.sin(x * 0.05) * 3)
+          : habitat.pattern === 'pockets' ? Math.sin(x * 0.09) * Math.cos(z * 0.11)
+          : Math.sin(x * 0.07 + z * (habitat.pattern === 'scour' ? 0.17 : 0.025));
+        c.lerp(new THREE.Color(habitat.gravel), smoothstep01((wave - 0.05) / 0.9) * 0.45);
         return c;
       }
 
@@ -4756,6 +4796,7 @@
         scene.add(worldGroup);
         teethObjects = [];
         kelpMeshes = [];
+        seagrassWind = [];
         sharks = [];
         barracudas = [];
         lobsters = [];
@@ -4773,20 +4814,19 @@
         sparkleParticles = [];
         hiddenDebris = [];
         terrainSeed = Math.random() * 100;
-        // Not every NC hardbottom site is a sinuous riverbed ledge: many are flat
-        // pavement with a few large irregular raised ledge patches (patch reefs /
-        // erosional hardbottom). Roll per site.
-        if (Math.random() < 0.5) {
+        const habitat = siteHabitat();
+        // Preserve each site's terrain family while varying individual outcrops.
+        if (habitat.mode === 'ridge') {
           terrainMode = 'ridge';
           ledgePatches = [];
         } else {
           terrainMode = 'patches';
           ledgePatches = [];
-          const nP = 3 + Math.floor(Math.random() * 3);   // 3-5 big patches across the site
+          const nP = habitat.patches;   // 3-5 big patches across the site
           for (let p = 0; p < nP; p++) {
             ledgePatches.push({
-              x: (Math.random() - 0.5) * 420,
-              z: (Math.random() - 0.5) * 420,
+              x: p === 0 ? 0 : (Math.random() - 0.5) * 280,
+              z: p === 0 ? 0 : (Math.random() - 0.5) * 280,
               rx: 26 + Math.random() * 44,
               rz: 16 + Math.random() * 30,
               rot: Math.random() * Math.PI,
@@ -4892,10 +4932,7 @@
           posAttr.setY(i, y);
           floorHeights[i] = y;
 
-          const h = y - (-game.bottomDepth);
-          const c = seabedBandColor(h);
-          const riverbedMix = riverbedMixAt(x, z);
-          const gravelC = c.clone().lerp(riverbedGravel, riverbedMix * 0.7);
+          const gravelC = floorColorAt(x, z);
           const distFromCenter = Math.hypot(x - approxAnchorPos.x, z - approxAnchorPos.z);
           const edgeBlend = Math.max(0, Math.min(1, (distFromCenter - 170) / 135));
           const finalC = gravelC.lerp(horizonColor, edgeBlend * 0.85);
@@ -4949,7 +4986,8 @@
           metalness: 0.03
         }));
         stripMesh.renderOrder = 1;
-        worldGroup.add(stripMesh);
+        if (habitat.mode === 'ridge') worldGroup.add(stripMesh);
+        else { stripGeo.dispose(); stripMesh.material.dispose(); }
 
         const caustGeo = floorGeo.clone();
         const caustMesh = new THREE.Mesh(caustGeo, new THREE.MeshBasicMaterial({
@@ -5241,7 +5279,7 @@
            modest feature (slab / solution hole / low spire) per outcrop. */
         function addRubbleBlock(bx, bz, seed) {
           const by = getRenderedFloorY(bx, bz);
-          const br = 0.5 + Math.random() * 1.1;                  // rubble: 0.5-1.6 ft
+          const br = (0.5 + Math.random() * 1.1) * habitat.scale;                  // rubble: 0.5-1.6 ft
           const bh = br * (0.5 + Math.random() * 0.6);           // low relief: ≤ ~1.3 ft
           const geo = jitterRockGeo(new THREE.IcosahedronGeometry(br, 1), br * 0.26, seed);
           geo.scale(0.9 + Math.random() * 0.4, bh / br, 0.8 + Math.random() * 0.4);
@@ -5268,7 +5306,7 @@
           rockColliders.push({ x: px, y: py, z: pz, radius: Math.max(sw, sd) * 0.4, height: sh * 1.3 });
         }
 
-        for (let c = 0; c < 24; c++) {
+        for (let c = 0; c < habitat.clusters; c++) {
           const angle = Math.random() * Math.PI * 2;
           // Hardbottom relief is thickest around the ledge the anchor caught:
           // plenty of outcrops near the line, thinning out toward the edges.
@@ -5312,8 +5350,8 @@
           }
 
           // One modest feature at ~1 in 4 outcrops — capped small, no monoliths
-          if (Math.random() < 0.26) {
-            const fr = 1.7 + Math.random() * 0.9;                 // ≤ ~2.6 ft
+          if (Math.random() < habitat.feature) {
+            const fr = (1.7 + Math.random() * 0.9) * habitat.scale; // site-specific outcrop size
             const fx = cx + (Math.random() - 0.5) * spread * 1.2;
             const fz = cz + (Math.random() - 0.5) * spread * 1.2;
             const fy = getRenderedFloorY(fx, fz);
@@ -5378,7 +5416,7 @@
         }
 
 
-        game.hasShipwreck = Math.random() < 0.5;   // wreck on ~half the sites
+        game.hasShipwreck = habitat.wreck !== null; // persistent site landmark
         let wreckCenter = null;
         if (game.hasShipwreck) {
           const wAng = Math.random() * Math.PI * 2;
@@ -5395,7 +5433,7 @@
           const rustMat = new THREE.MeshStandardMaterial({ map: textures.rockTex, color: 0x5c3a28, roughness: 0.85, metalness: 0.35 });
           // Two looks: an intact listing hull, or a rusted-out broken wreck where
           // decades of storms have torn the midship open and collapsed the deck.
-          const isPartial = Math.random() < 0.5;
+          const isPartial = habitat.wreck === 'broken';
           const segOffsets = [];   // local Z offsets used for colliders + deck residents
           if (!isPartial) {
             const hullShell = new THREE.Mesh(jitterRockGeo(new THREE.BoxGeometry(8.5, 5.2, 26), 0.35, 11), rustMat);
@@ -5780,9 +5818,61 @@
           hiddenDebris.push(item);
         }
 
-        /* NC offshore has NO tall kelp or seagrass meadows — the hardbottom carries
-           short macroalgae tufts (an inch or two to ~2 ft) and drifting Sargassum.
-           Kept as swaying tuft clusters, in olive-brown instead of forest green. */
+        // Short macroalgae on all sites; stylized seagrass beds on selected sites.
+        // Instancing keeps dense beds to one draw call per patch.
+        for (let patch = 0; patch < habitat.grassPatches; patch++) {
+          const angle = patch * Math.PI * 2 / habitat.grassPatches + 0.45;
+          const distance = 20 + (patch % 2) * 18;
+          const centerX = anchorPos.x + Math.cos(angle) * distance;
+          const centerZ = anchorPos.z + Math.sin(angle) * distance;
+          const radiusX = 8 + Math.random() * 4;
+          const radiusZ = 5 + Math.random() * 3;
+          const bladeGeo = new THREE.PlaneGeometry(0.16, 1, 1, 4);
+          const points = bladeGeo.attributes.position;
+          for (let i = 0; i < points.count; i++) {
+            const height = points.getY(i) + 0.5;
+            points.setXYZ(i, points.getX(i) * (1 - height * 0.9), height, height * height * 0.15);
+          }
+          points.needsUpdate = true;
+          bladeGeo.computeVertexNormals();
+          const grassMat = new THREE.MeshStandardMaterial({ color: 0x658441, roughness: 0.9, side: THREE.DoubleSide });
+          const wind = { value: 0 };
+          seagrassWind.push(wind);
+          grassMat.onBeforeCompile = (shader) => {
+            shader.uniforms.grassTime = wind;
+            shader.vertexShader = 'uniform float grassTime;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+              #include <begin_vertex>
+              float grassPhase = instanceMatrix[3].x * 0.19 + instanceMatrix[3].z * 0.23;
+              transformed.x += sin(grassTime * 1.5 + grassPhase) * position.y * position.y * 0.22;
+              transformed.z += cos(grassTime * 1.1 + grassPhase) * position.y * position.y * 0.14;
+            `);
+          };
+          const bed = new THREE.InstancedMesh(bladeGeo, grassMat, 900);
+          const bladePose = new THREE.Object3D();
+          let count = 0;
+          for (let i = 0; i < 900; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const radius = Math.sqrt(Math.random());
+            const x = centerX + Math.cos(theta) * radius * radiusX;
+            const z = centerZ + Math.sin(theta) * radius * radiusZ;
+            if (Math.hypot(x - anchorPos.x, z - anchorPos.z) < 10) continue;
+            if (rockColliders.some(rock => Math.hypot(x - rock.x, z - rock.z) < rock.radius + 0.3)) continue;
+            bladePose.position.set(x, getRenderedFloorY(x, z) - 0.04, z);
+            bladePose.rotation.set(0, Math.random() * Math.PI * 2, 0);
+            bladePose.scale.set(0.7 + Math.random() * 0.8, 0.8 + Math.random() * 1.3, 1);
+            bladePose.updateMatrix();
+            bed.setMatrixAt(count, bladePose.matrix);
+            bed.setColorAt(count++, new THREE.Color().setHSL(0.19 + Math.random() * 0.06, 0.28 + Math.random() * 0.2, 0.22 + Math.random() * 0.12));
+          }
+          bed.count = count;
+          bed.instanceMatrix.needsUpdate = true;
+          if (bed.instanceColor) bed.instanceColor.needsUpdate = true;
+          // Matrices hold world positions; avoid the origin-only bounds in older Three.js.
+          bed.frustumCulled = false;
+          worldGroup.add(bed);
+        }
+
         const algaeMats = [
           new THREE.MeshStandardMaterial({ color: 0x5c6631, roughness: 0.85, side: THREE.DoubleSide }),
           new THREE.MeshStandardMaterial({ color: 0x6b6a2f, roughness: 0.85, side: THREE.DoubleSide }),
@@ -6386,8 +6476,14 @@
         updateBriefingOptionsForLevel();
       }
 
-      function rollDiveSite() {
-        game.site = Economy.pickSite();
+      function rollDiveSite(selectedSiteIndex) {
+        // Revalidate saved selections before generating any environment.
+        Economy.applyOwnership();
+        applyDifficultySliders();
+        renderDifficultyCards();
+        game.site = Number.isInteger(selectedSiteIndex) && Economy.ownsSite(selectedSiteIndex)
+          ? DIVE_SITES[selectedSiteIndex] : Economy.pickSite();
+        Economy.refreshSites();
         const siteNameEl = document.getElementById('brief-site-name');
         if (siteNameEl) siteNameEl.textContent = `${game.site.name} • ${game.site.note}`;
         const d = currentDifficulty();
@@ -7156,9 +7252,8 @@
           galleryEl.appendChild(lobsterCard);
         });
 
-        const ladderBonus = (!game.incidentCause && game.boardedAtLadder) ? Math.max(150, Math.round(totalValue * 0.15)) : 0;
-        totalValue += ladderBonus;
-        totalValue = Economy.payout(totalValue);
+        const ladderBonus = (!game.incidentCause && game.boardedAtLadder) ? 10 : 0;
+        totalValue = Economy.payout(totalValue, ladderBonus);
 
         let score = 100;
         if (game.incidentCause) score = 0;
@@ -7880,7 +7975,10 @@
       document.getElementById('opt-pony-card').addEventListener('click', () => { game.hasPony = !game.hasPony; renderGearSelectors(); });
       document.getElementById('opt-dpv-card').addEventListener('click', () => { if (!Economy.ownsTank('dpv')) { showToast('DPV not owned — buy it in the dive shop', 'amber'); return; } game.hasDpv = !game.hasDpv; renderGearSelectors(); });
       document.getElementById('opt-o2-card').addEventListener('click', () => { game.hasO2Rig = !game.hasO2Rig; renderGearSelectors(); });
-      document.getElementById('btn-reroll').addEventListener('click', rollDiveSite);
+      document.getElementById('select-dive-site').addEventListener('change', (event) => {
+        rollDiveSite(Number(event.target.value));
+      });
+      document.getElementById('btn-reroll').addEventListener('click', () => rollDiveSite());
       document.getElementById('btn-splash-in').addEventListener('click', () => { tryMobileFullscreen(); startDive(false); });
 
       /* iOS suspends AudioContexts on background/lock; never wakes alone. */
@@ -7914,8 +8012,17 @@
           if (b) b.textContent = game.buildTag;
           aboutModal.classList.remove('hidden');
         });
+      const splashVersion = game.buildTag.match(/^v(\d+)/);
+      document.getElementById('splash-build-version').textContent = splashVersion
+        ? `v${(Number(splashVersion[1]) / 100).toFixed(2)}`
+        : game.buildTag.split(' · ')[0];
       document.getElementById('btn-about-close').addEventListener('click', () => aboutModal.classList.add('hidden'));
       aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.add('hidden'); });
+      document.getElementById('ctrl-legend').addEventListener('click', () => {
+        if (game.phase !== 'playing') return;
+        pauseDive();
+        if (document.pointerLockElement) document.exitPointerLock();
+      });
       document.getElementById('btn-resume').addEventListener('click', resumeDive);
       document.getElementById('btn-abort').addEventListener('click', () => {
         pauseScreen.classList.add('hidden');
@@ -9983,6 +10090,7 @@
 
       function animate(now) {
         requestAnimationFrame(animate);
+        seagrassWind.forEach(wind => { wind.value = now * 0.001; });
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
@@ -10050,10 +10158,10 @@
         // fossil-value multiplier for richer ledges.
         const SITE_INFO = [
           { charter: 85, unlock: 0,   mult: 1.00 },
-          { charter: 95, unlock: 300, mult: 1.15 },
+          { charter: 95, unlock: 3200, mult: 1.15 },
           { charter: 75, unlock: 0,   mult: 1.00 },
-          { charter: 70, unlock: 250, mult: 1.10 },
-          { charter: 90, unlock: 400, mult: 1.25 }
+          { charter: 70, unlock: 3000, mult: 1.10 },
+          { charter: 90, unlock: 3500, mult: 1.25 }
         ];
         const TANK_FILL = { AL80: 8, HP100: 10, HP120: 12, DIL2L: 6, DIL3L: 8 };
         const MIX_FILL = { AIR: 0, EAN28: 14, EAN32: 14, EAN36: 14 };
@@ -10219,6 +10327,19 @@
           const pick = open.length ? open[Math.floor(Math.random() * open.length)] : 0;
           return DIVE_SITES[pick];
         }
+        function ownsSite(i) { return !!DIVE_SITES[i] && career.sites.indexOf(i) >= 0; }
+        function refreshSites() {
+          const select = document.getElementById('select-dive-site');
+          select.replaceChildren();
+          DIVE_SITES.forEach(function (site, i) {
+            const option = document.createElement('option');
+            option.value = String(i);
+            option.disabled = !ownsSite(i);
+            option.textContent = site.name + (option.disabled ? ' — Locked · ' + money(siteInfo(i).unlock) : '');
+            select.appendChild(option);
+          });
+          select.value = String(siteIdx());
+        }
 
         // --- sim effect hooks -------------------------------------------------
         function comfortF() {
@@ -10255,9 +10376,9 @@
           return { lines: lines, total: total };
         }
 
-        function payout(total) {
+        function payout(total, bonus = 0) {
           const mult = siteInfo(siteIdx()).mult;
-          const credited = Math.round(total * mult);
+          const credited = Math.round(total * mult) + bonus;
           career.wallet += credited;
           career.earned += credited;
           career.dives += 1;
@@ -10518,7 +10639,7 @@
             shopList.appendChild(itemRow(s.name, sub, open
               ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'OPEN')
               : buyBtn('UNLOCK ' + money(info.unlock), affordable(info.unlock), function () {
-                  if (spend(info.unlock, s.name)) { career.sites.push(i); save(); renderShop(); }
+                  if (spend(info.unlock, s.name)) { career.sites.push(i); save(); renderShop(); refreshSites(); }
                 })));
           });
         }
@@ -10706,8 +10827,8 @@
             panel.insertBefore(shopEl, footer);
             shopClose.addEventListener('click', function () { planTab.focus(); });
           }
-          const reroll = document.getElementById('btn-reroll');
-          if (reroll && reroll.parentNode) reroll.parentNode.appendChild(walletBrief);
+          const header = document.querySelector('#briefing-screen .dive-panel > div');
+          if (header) header.appendChild(walletBrief);
           document.querySelectorAll('[data-breathing-mode]').forEach(function (btn) {
             btn.addEventListener('click', function () { setRebreatherMode(btn.dataset.breathingMode === 'ccr'); });
           });
@@ -10716,6 +10837,7 @@
 
         injectUI();
         applyOwnership();
+        refreshSites();
         refreshLocks();
         refreshWalletUI();
         setShopOpen(false);
@@ -10725,6 +10847,8 @@
           tryCharge: tryCharge,
           payout: payout,
           pickSite: pickSite,
+          ownsSite: ownsSite,
+          refreshSites: refreshSites,
           ownsTank: ownsTank,
           ownsMix: ownsMix,
           ownsTier: ownsTier,
