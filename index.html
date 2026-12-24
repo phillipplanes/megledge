@@ -202,6 +202,31 @@
     .planning-tab[aria-selected="true"] { color: #ffffff; background: #123638; border-color: #3fd6d6; }
     .planning-tab:hover { color: #ffffff; background: #14272d; }
     .planning-tab:focus-visible { outline: 2px solid #3fd6d6; outline-offset: 2px; }
+    #briefing-screen .planning-tabs { align-items: stretch; gap: 12px; }
+    #briefing-screen .planning-shop-tab {
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      margin-left: auto; padding: 10px 18px; min-height: 76px;
+      background: #f4e8cf; color: #002654; border: 2px solid #f4b942;
+      box-shadow: 0 4px 0 #725326; border-radius: 10px;
+      text-align: left; transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    #briefing-screen .planning-shop-tab:hover { background: #fff4df; box-shadow: 0 4px 0 #725326, 0 0 0 3px rgba(244,185,66,0.2); }
+    #briefing-screen .planning-shop-tab[aria-selected="true"] { background: #fff4df; border-color: #ffffff; box-shadow: 0 4px 0 #f4b942; }
+    .planning-shop-logo { display: block; width: 110px; flex: 0 0 110px; padding: 6px 8px; border-radius: 6px; background: #002654; }
+    .planning-shop-logo svg { display: block; width: 100%; height: auto; }
+    .planning-shop-copy { display: flex; flex-direction: column; gap: 2px; }
+    #briefing-screen .planning-shop-title { font-size: 23px; line-height: 1; letter-spacing: 0.04em; font-weight: 700; }
+    #briefing-screen .planning-shop-subtitle { font-size: 12px; line-height: 1.2; letter-spacing: 0; color: #40566b; }
+    .planning-shop-arrow { font-size: 24px; line-height: 1; }
+    @media (max-width: 520px) {
+      #briefing-screen .planning-tabs { gap: 8px; }
+      #briefing-screen .planning-tab { padding: 10px; }
+      #briefing-screen .planning-shop-tab { gap: 8px; }
+      .planning-shop-logo { width: 72px; flex-basis: 72px; padding: 5px; }
+      #briefing-screen .planning-shop-title { font-size: 19px; }
+      #briefing-screen .planning-shop-subtitle { font-size: 11px; }
+      .planning-shop-arrow { display: none; }
+    }
 
     /* Full diver-down flag with a dark label that stays readable over the stripe. */
     .btn-diver-down {
@@ -10683,7 +10708,25 @@
             tabs.setAttribute('role', 'tablist');
             tabs.setAttribute('aria-label', 'Dive planning');
             planTab = el('button', 'planning-tab', 'DIVE PLAN');
-            storeTab = el('button', 'planning-tab', 'DIVE SHOP');
+            storeTab = el('button', 'planning-tab planning-shop-tab');
+            storeTab.setAttribute('aria-label', 'Apex Oceanic Dive Shop');
+            const tabLogo = el('span', 'planning-shop-logo');
+            tabLogo.setAttribute('aria-hidden', 'true');
+            const tabLogoSvg = shopLogo.querySelector('svg');
+            if (tabLogoSvg) {
+              const logo = tabLogoSvg.cloneNode(true);
+              logo.querySelectorAll('[id]').forEach(function (node) { node.id = 'planning-' + node.id; });
+              logo.querySelectorAll('[fill="url(#apexShopBlueGrad)"]').forEach(function (node) { node.setAttribute('fill', 'url(#planning-apexShopBlueGrad)'); });
+              tabLogo.appendChild(logo);
+            } else tabLogo.textContent = 'APEX OCEANIC';
+            storeTab.appendChild(tabLogo);
+            const tabCopy = el('span', 'planning-shop-copy');
+            tabCopy.appendChild(el('span', 'planning-shop-title', 'DIVE SHOP'));
+            tabCopy.appendChild(el('span', 'planning-shop-subtitle', 'Gear • Gas • Good advice'));
+            storeTab.appendChild(tabCopy);
+            const shopArrow = el('span', 'planning-shop-arrow', '→');
+            shopArrow.setAttribute('aria-hidden', 'true');
+            storeTab.appendChild(shopArrow);
             [planTab, storeTab].forEach(function (tab, i) {
               tab.type = 'button';
               tab.id = i ? 'dive-shop-tab' : 'dive-plan-tab';
