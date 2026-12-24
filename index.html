@@ -932,8 +932,10 @@
     #debrief-screen #debrief-status-tag { font-size: 10px; letter-spacing: .08em; margin-bottom: 7px; line-height: 1.5; }
     #debrief-screen .expedition-stats { gap: 10px; margin-bottom: 18px; }
     #debrief-screen .expedition-stats > div { padding: 16px; }
-    #debrief-screen .expedition-stats > div > div:first-child { font-size: 9px; letter-spacing: .1em; color: #9ab6c5; }
-    #debrief-screen .expedition-stats > div > div:last-child { font-size: clamp(21px, 2.6vw, 29px); letter-spacing: -.035em; font-weight: 600; }
+    #debrief-screen .expedition-stats > div > div:first-child { font-size: 11px; letter-spacing: .07em; color: #b4cbd6; }
+    #debrief-screen :is(#debrief-max-depth, #debrief-time, #debrief-value) { font-size: clamp(23px, 2.2vw, 27px); line-height: 1.25; letter-spacing: -.025em; font-weight: 600; font-variant-numeric: tabular-nums; }
+    #debrief-screen #debrief-psi { font-size: clamp(18px, 1.8vw, 22px); line-height: 1.4; letter-spacing: -.015em; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #debrief-screen #economy-wallet-debrief { font-size: 12px; font-weight: 400; letter-spacing: normal; line-height: 1.5; margin-top: 8px; color: #b4c4d1; overflow-wrap: normal; }
     #debrief-screen .expedition-collection { border-color: #e9c67a44; padding: 18px; background: radial-gradient(ellipse at 50% 0%, #e9c67a0c, transparent 70%), #081d2d; }
     #debrief-screen #debrief-teeth-gallery > div { background: linear-gradient(150deg, #163446, #0a2031); border-color: #accddc1f; border-radius: 13px; padding: 14px 10px; }
     #debrief-screen #debrief-teeth-gallery > div > div:first-child { filter: drop-shadow(0 4px 8px #0005); }
@@ -956,6 +958,37 @@
     @media (prefers-reduced-motion: reduce) {
       #briefing-screen .expedition-primary, #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive) { transition: none; }
       #briefing-screen .expedition-primary:hover, #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive):hover { transform: none; }
+    }
+
+    /* Readability pass: explicit value styles keep runtime wallet text secondary. */
+    #briefing-screen :is(.brief-card-label, .tile-label) { font-size: 12px; line-height: 1.35; }
+    #briefing-screen .brief-value { font-size: 27px; line-height: 1.2; }
+    #briefing-screen .tile-value { font-size: 21px; }
+    #briefing-screen :is(.brief-hint, .brief-section-sub, .expedition-intro) { font-size: 12px; color: #b0c5d0; line-height: 1.5; }
+    #briefing-screen .brief-section-title { font-size: 13px; letter-spacing: .05em; }
+    #briefing-screen #dive-plan-panel :is([class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) { font-size: 12px; line-height: 1.45; }
+    #briefing-screen .expedition-launch-bar > div { font-size: 12px; }
+    #debrief-screen :is([class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]) { font-size: 12px; line-height: 1.45; }
+    #debrief-screen h3 { font-size: 13px; font-weight: 500; line-height: 1.5; letter-spacing: .035em; }
+    #debrief-screen .expedition-stats { align-items: stretch; }
+    #debrief-screen .expedition-stats > div { min-width: 0; }
+    #debrief-screen .expedition-collection > div:first-child { flex-wrap: wrap; gap: 6px 16px; }
+    #debrief-screen #debrief-teeth-gallery > div { gap: 3px; }
+    #debrief-screen #debrief-teeth-gallery > div > div:nth-child(2) { font-size: 16px; font-weight: 600; }
+    #debrief-screen #debrief-teeth-gallery > div > div:nth-child(3) { font-size: 13px; }
+    #debrief-screen #debrief-teeth-gallery > div > div:nth-child(4) { font-size: 12px; color: #b4c4d1; }
+    #debrief-screen #debrief-teeth-gallery > div > div:nth-child(5) { font-size: 15px; font-weight: 600; }
+    #debrief-screen #debrief-checklist { font-size: 13px; line-height: 1.5; column-gap: 24px; }
+    #debrief-screen #debrief-checklist > li { gap: 12px; align-items: baseline; padding-block: 9px; }
+    #debrief-screen #debrief-checklist > li > span { min-width: 0; overflow-wrap: anywhere; }
+    #debrief-screen #debrief-checklist > li > span:last-child { text-align: right; font-size: 12px; font-weight: 600; }
+    #debrief-screen #repetitive-dive-panel > div:first-child p { font-size: 13px; color: #b4c4d1; line-height: 1.55; max-width: 590px; }
+    #debrief-screen #debrief-status-tag { font-size: 12px; letter-spacing: .04em; }
+    @media (max-width: 760px) { #debrief-screen #debrief-checklist { grid-template-columns: 1fr; } }
+    @media (max-width: 400px) {
+      #debrief-screen .expedition-stats > div { padding: 10px; }
+      #debrief-screen :is(#debrief-max-depth, #debrief-time, #debrief-value) { font-size: 23px; }
+      #debrief-screen #debrief-psi { font-size: 18px; }
     }
   </style>
 </head>
