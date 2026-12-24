@@ -820,12 +820,12 @@
     .splash-eyebrow { display: flex; align-items: center; gap: 12px; color: #9be6e1; font-size: 10px; font-weight: 500; letter-spacing: .24em; margin: 0 0 23px; }
     .splash-eyebrow > span { width: 29px; height: 1px; background: #9be6e1; }
     #splash-title { font-family: 'Outfit', sans-serif; font-size: clamp(70px, 8.3vw, 132px); font-weight: 900; letter-spacing: -.065em; line-height: .82; margin: 0 0 25px -5px; color: #f1faff; text-shadow: 0 6px 32px #00101c55; }
-    #splash-title > span { display: block; color: #a8eae8; background: linear-gradient(160deg, #e1ffff 5%, #a7e9e4 50%, #48aabf); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    #splash-title > span { display: block; color: #a8eae8; background: linear-gradient(160deg, #e6f6ff 5%, #89d1f0 50%, #2b82bd); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
     .splash-tagline { color: #f0eee5; font-size: clamp(23px, 2.5vw, 35px); font-weight: 400; line-height: 1.25; letter-spacing: -.025em; margin: 0 0 15px; }
     .splash-description { max-width: 390px; color: #a6bfce; font-size: 14px; line-height: 1.8; margin: 0 0 26px; }
-    .splash-launch { display: inline-flex; align-items: center; justify-content: space-between; gap: 38px; min-height: 56px; padding: 0 25px; border: 1px solid #ffe8ab; border-radius: 100px; background: linear-gradient(115deg, #ffe7a3, #eabb64); color: #142639; font: 600 15px 'Outfit', sans-serif; box-shadow: 0 5px 28px #eabb6424, inset 0 1px 0 #fff7; cursor: pointer; transition: transform .2s, box-shadow .2s; }
+    .splash-launch { display: inline-flex; align-items: center; justify-content: space-between; gap: 38px; min-height: 56px; padding: 0 25px; border: 1px solid #fff891; border-radius: 100px; background: linear-gradient(115deg, #fff45c, #f4d719); color: #142639; font: 600 15px 'Outfit', sans-serif; box-shadow: 0 5px 28px #f4d71924, inset 0 1px 0 #fff7; cursor: pointer; transition: transform .2s, box-shadow .2s; }
     .splash-launch > span:last-child { font-size: 25px; font-weight: 400; }
-    .splash-launch:hover { transform: translateY(-3px); box-shadow: 0 8px 35px #eabb6450; }
+    .splash-launch:hover { transform: translateY(-3px); box-shadow: 0 8px 35px #f4d71950; }
     .splash-launch:active { transform: translateY(0); }
     .splash-launch:focus-visible { outline: 3px solid #c4ffff; outline-offset: 5px; }
     .splash-launch-note { font-size: 10px; color: #8daab9; margin: 12px 0 0 12px; letter-spacing: .025em; }
@@ -913,18 +913,18 @@
     #briefing-screen .planning-tab[aria-selected="true"] { background: linear-gradient(120deg, #a7e9e41f, #77cdd412); color: #d3f5ef; border-color: #a7e9e449; box-shadow: inset 0 1px 0 #ffffff09; }
     :is(#briefing-screen, #debrief-screen) select { border-color: #a5e0e533; background-color: #081e30; border-radius: 8px; color-scheme: dark; }
     :is(#briefing-screen, #debrief-screen) input[type="range"] { accent-color: #b6e7df; }
-    :is(#briefing-screen, #debrief-screen) :is(button, select, input, summary):focus-visible { outline: 2px solid #ffe3a1; outline-offset: 3px; }
+    :is(#briefing-screen, #debrief-screen) :is(button, select, input, summary):focus-visible { outline: 2px solid #fff45c; outline-offset: 3px; }
     #briefing-screen .expedition-launch-bar { background: rgba(4,20,35,.97); border-color: var(--expedition-line); margin: 20px 0 0; padding: 16px 0 0; border-radius: 0; }
     #briefing-screen .expedition-primary,
     #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive) {
       display: inline-flex; align-items: center; justify-content: center; gap: 24px;
-      background: linear-gradient(115deg, #ffe7a3, #eabb64); border: 1px solid #ffe8ab; border-radius: 100px;
+      background: linear-gradient(115deg, #fff45c, #f4d719); border: 1px solid #fff891; border-radius: 100px;
       color: #142639; font: 600 13px 'Outfit', sans-serif; letter-spacing: .015em; padding: 13px 23px; min-height: 46px;
-      box-shadow: 0 4px 22px #eabb641c, inset 0 1px 0 #ffffff66; cursor: pointer; flex-shrink: 0;
+      box-shadow: 0 4px 22px #f4d7191c, inset 0 1px 0 #ffffff66; cursor: pointer; flex-shrink: 0;
       transition: box-shadow .2s, transform .2s;
     }
     #briefing-screen .expedition-primary:hover,
-    #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive):hover { transform: translateY(-2px); box-shadow: 0 7px 28px #eabb6438; }
+    #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive):hover { transform: translateY(-2px); box-shadow: 0 7px 28px #f4d71938; }
     #briefing-screen .expedition-primary:disabled,
     #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive):disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
     #briefing-screen :is(#btn-about, #btn-reroll), #debrief-screen #btn-next-dive { background: #b7e3e609; border: 1px solid #b7e3e62c; border-radius: 100px; color: #c0dbdf; font-weight: 500; box-shadow: none; }
@@ -936,7 +936,7 @@
     #debrief-screen :is(#debrief-max-depth, #debrief-time, #debrief-value) { font-size: clamp(23px, 2.2vw, 27px); line-height: 1.25; letter-spacing: -.025em; font-weight: 600; font-variant-numeric: tabular-nums; }
     #debrief-screen #debrief-psi { font-size: clamp(18px, 1.8vw, 22px); line-height: 1.4; letter-spacing: -.015em; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     #debrief-screen #economy-wallet-debrief { font-size: 12px; font-weight: 400; letter-spacing: normal; line-height: 1.5; margin-top: 8px; color: #b4c4d1; overflow-wrap: normal; }
-    #debrief-screen .expedition-collection { border-color: #e9c67a44; padding: 18px; background: radial-gradient(ellipse at 50% 0%, #e9c67a0c, transparent 70%), #081d2d; }
+    #debrief-screen .expedition-collection { border-color: #f4df3244; padding: 18px; background: radial-gradient(ellipse at 50% 0%, #f4df320c, transparent 70%), #081d2d; }
     #debrief-screen #debrief-teeth-gallery > div { background: linear-gradient(150deg, #163446, #0a2031); border-color: #accddc1f; border-radius: 13px; padding: 14px 10px; }
     #debrief-screen #debrief-teeth-gallery > div > div:first-child { filter: drop-shadow(0 4px 8px #0005); }
     #debrief-screen #debrief-checklist { line-height: 1.8; }
@@ -990,9 +990,87 @@
       #debrief-screen :is(#debrief-max-depth, #debrief-time, #debrief-value) { font-size: 23px; }
       #debrief-screen #debrief-psi { font-size: 18px; }
     }
+
+    /* Scuba field-guide identity: original equipment icons and expedition insignia. */
+    .scuba-symbols { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+    .scuba-icon { display: inline-block; width: 28px; height: 28px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .scuba-dive-flag { display: inline-block; width: 30px; height: 21px; flex-shrink: 0; border: 1px solid #ffffff55; border-radius: 3px; background: linear-gradient(36deg, transparent 40%, #fff4e9 41% 58%, transparent 59%), #c73d49; box-shadow: 0 2px 10px #0003; }
+    .splash-header-note { display: flex; align-items: center; gap: 13px; }
+    .splash-scuba-icon { width: 34px; height: 34px; color: #a9d9d5; }
+    .splash-discovery { padding-bottom: 0; align-self: center; }
+    .splash-discovery-line { height: 24px; margin: 0 auto 14px; }
+    .scuba-kit-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-top: 16px; color: #acd8d4; }
+    .scuba-kit-strip > span { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: .08em; }
+    .scuba-kit-strip .scuba-icon { width: 23px; height: 23px; }
+    .scuba-expedition-patch { display: flex; align-items: center; gap: 13px; padding: 14px 17px; border: 1px solid #a9d9d52e; border-radius: 12px; background: #03172750; color: #b1d8db; }
+    .scuba-expedition-patch > span:last-child { font-size: 9px; letter-spacing: .15em; line-height: 1.5; }
+    .scuba-expedition-patch strong { display: block; color: #e6e9dd; font-size: 12px; font-weight: 500; letter-spacing: .1em; }
+    .scuba-expedition-patch small { display: block; font-size: 8px; color: #a4bcc8; letter-spacing: .08em; }
+    .scuba-log-heading { display: flex; align-items: center; gap: 10px; }
+    .scuba-log-heading .scuba-dive-flag { width: 24px; height: 17px; }
+    .scuba-log-rule { display: flex; align-items: center; gap: 10px; padding: 0 0 16px; color: #9dc9cb; }
+    .scuba-log-rule > span { font-size: 9px; letter-spacing: .1em; white-space: nowrap; }
+    .scuba-log-rule > i { flex: 1; height: 1px; background: repeating-linear-gradient(90deg, #aedcde33 0 4px, transparent 4px 8px); }
+    .scuba-log-rule .scuba-icon { width: 24px; height: 24px; }
+    .scuba-log-rule .scuba-icon:last-of-type { width: 40px; }
+    @media (max-width: 760px) { .splash-header-note { display: none; } .scuba-expedition-patch { display: none; } .scuba-log-rule { gap: 6px; } .scuba-log-rule > span { font-size: 8px; letter-spacing: .02em; } .scuba-kit-strip { margin-top: 12px; gap: 12px; } }
+    .scuba-depth-rail { position: absolute; right: 15px; top: 23%; bottom: 24%; width: 29px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #b5e5e52b; color: #a3cbd17a; font: 8px 'Outfit', sans-serif; }
+    .scuba-depth-rail::before { content: ''; position: absolute; inset: 0 0 0 auto; width: 5px; background: repeating-linear-gradient(0deg, #b5e5e533 0 1px, transparent 1px 10px); }
+    .scuba-depth-rail > span:first-child { position: absolute; top: -28px; right: -4px; writing-mode: vertical-rl; font-size: 7px; letter-spacing: .1em; transform: translateY(-100%); }
+    @media (max-width: 760px) { .scuba-depth-rail { display: none; } }
+
+    /* Dive-gear palette: high-visibility yellow, aluminum, steel, and ocean blue. */
+    :is(#splash-screen, #briefing-screen, #debrief-screen) {
+      --scuba-yellow: #f4df32;
+      --scuba-aluminum: #c8d5df;
+      --scuba-steel: #7893a7;
+      --scuba-ocean: #287fb6;
+    }
+    .splash-eyebrow { color: #b9dbee; }
+    .splash-eyebrow > span { background: var(--scuba-yellow); }
+    .splash-launch, #briefing-screen .expedition-primary,
+    #debrief-screen :is(#btn-swap-redive, #btn-incident-new-dive) { color: #102b40; }
+    .splash-scuba-icon, .scuba-kit-strip .scuba-icon, .scuba-log-rule .scuba-icon { color: var(--scuba-aluminum); }
+    .scuba-kit-strip { color: #bdd2df; }
+    .scuba-expedition-patch {
+      border-color: #b5cadc70;
+      background: repeating-linear-gradient(0deg, #cbdbe505 0 1px, transparent 1px 3px), linear-gradient(130deg, #526d8070, #162f4380 45%, #708a9d36 70%, #173144a0);
+      box-shadow: inset 0 1px 0 #f1f7fc33, inset 0 -1px 0 #0004, 0 3px 12px #0002;
+      color: #c8d5df;
+    }
+    .scuba-expedition-patch strong { color: var(--scuba-yellow); }
+    .scuba-expedition-patch small { color: #bdcfdb; }
+    #briefing-screen .planning-tab[aria-selected="true"] { color: #edf6fd; background: linear-gradient(120deg, #287fb645, #1c527a30); border-color: #82b7d76b; box-shadow: inset 0 2px 0 var(--scuba-yellow); }
+    #briefing-screen :is(.brief-card, .brief-tile), #debrief-screen .expedition-stats > div { border-color: #7f9eb43d; background: linear-gradient(135deg, #173d5766, #081f33cc); box-shadow: inset 0 1px 0 #dce9f00c; }
+    #debrief-screen .expedition-collection h3 { color: #f4df32; }
+    #debrief-screen #debrief-teeth-gallery > div { border-color: #93aebe40; background: linear-gradient(150deg, #25475999, #0a2135); }
+    .scuba-log-rule { color: #bad0df; }
+    .scuba-log-rule > i { background: repeating-linear-gradient(90deg, #a8bccc55 0 4px, transparent 4px 8px); }
+
+    /* The prehistoric predator replaces the line-art diver on the opening page. */
+    .splash-megalodon-art { width: min(100%, 520px); aspect-ratio: 1.35; margin: 0 auto 10px; position: relative; }
+    .splash-megalodon-art img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; filter: drop-shadow(0 14px 24px #0005); }
+    @media (max-width: 760px) {
+      .splash-discovery { display: block; width: 100%; margin-top: 22px; }
+      .splash-megalodon-art { max-width: 330px; aspect-ratio: 1.3; margin-bottom: 0; }
+      .splash-discovery-line { height: 16px; margin-bottom: 10px; }
+      .splash-discovery h2 { font-size: 28px; }
+    }
+    @media (max-height: 650px) and (min-width: 761px) { .splash-megalodon-art { max-width: 290px; aspect-ratio: 1.2; } }
   </style>
 </head>
 <body>
+  <!-- Reusable scuba line art; decorative icons inherit the surrounding palette. -->
+  <svg class="scuba-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <linearGradient id="scuba-cylinder-yellow" x1="0" x2="1"><stop offset="0" stop-color="#b99d09"/><stop offset=".35" stop-color="#fff675"/><stop offset=".6" stop-color="#f4df32"/><stop offset="1" stop-color="#c4aa0c"/></linearGradient>
+    <linearGradient id="scuba-aluminum" x1="0" x2="1"><stop offset="0" stop-color="#718797"/><stop offset=".4" stop-color="#dce7ed"/><stop offset=".55" stop-color="#f5f9fc"/><stop offset="1" stop-color="#899eac"/></linearGradient>
+    <symbol id="scuba-mask" viewBox="0 0 48 48"><path d="M6 19 3 17v14l5-2m34-10 3-2v14l-5-2M9 15h30l3 9-4 12H28l-4-6-4 6H10L6 24Z"/><path d="M12 20h9v8l-4 4h-5l-3-8Zm15 0h9l3 4-3 8h-5l-4-4ZM35 15V7h7v5"/></symbol>
+    <symbol id="scuba-tank" viewBox="0 0 48 48"><rect x="13" y="12" width="22" height="32" rx="8" fill="url(#scuba-cylinder-yellow)" stroke="#f6ec8a"/><path d="M14 25h20v6H14Z" fill="#143047" stroke="none"/><path d="M20 12V6h8v6m-4-6V3m-5 0h10M13 25h22M13 31h22M35 17h4a4 4 0 0 1 4 4v12M19 38h10"/></symbol>
+    <symbol id="scuba-fins" viewBox="0 0 48 48"><path d="m8 4 10 2 2 13 1 21-16-3 4-20Zm22 1 10 3-2 13-6 21-14-7 9-19Z"/><path d="m9 17 10 2M6 31l14 3m7-18 11 5M22 30l13 6M13 22l-1 8m19-7-4 8"/></symbol>
+    <symbol id="scuba-compass" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="m31 14-4 13-13 7 7-13ZM24 5v5m19 14h-5M24 43v-5M5 24h5"/></symbol>
+    <symbol id="scuba-diver" viewBox="0 0 280 160"><circle cx="191" cy="63" r="16"/><path d="m192 53 16 4-1 12-15-2Zm-8 23 17 5 17-9 14 3m-55-3-31 6-31 24-26-7-30 11m68-14-16-9-28 4-27-9m91 10 20 16 27-3"/><path d="m56 100-24 1-14 16 40-6m0-31-24-11-16 4 36 17"/><rect x="136" y="53" width="42" height="17" rx="8" transform="rotate(-17 157 61)" fill="url(#scuba-cylinder-yellow)" stroke="#fff182"/><path d="M172 54q18-13 23 15m-53 10 8 11"/><circle cx="219" cy="46" r="5"/><circle cx="230" cy="27" r="4"/><circle cx="225" cy="11" r="2"/></symbol>
+  </defs></svg>
+
   <!-- Three.js Canvas -->
   <canvas id="game-canvas"></canvas>
 
@@ -1014,7 +1092,7 @@
   <!-- OPENING SPLASH PAGE (APEX OCEANIC + GIANT MEGALODON TOOTH)            -->
   <!-- ===================================================================== -->
   <div id="splash-screen" class="fixed inset-0 z-40">
-    <div class="splash-atmosphere" aria-hidden="true"><div class="splash-orbit"></div><div class="splash-sparkles"></div></div>
+    <div class="splash-atmosphere" aria-hidden="true"><div class="splash-orbit"></div><div class="splash-sparkles"></div><div class="scuba-depth-rail"><span>DEPTH / FT</span><span>00</span><span>30</span><span>60</span><span>90</span><span>120</span></div></div>
     <main class="splash-experience custom-scroll">
       <header class="splash-header">
         <div class="splash-brand">            <svg viewBox="0 0 1000 592" class="w-full h-auto block" role="img" aria-label="Apex Oceanic Logo">
@@ -1095,7 +1173,7 @@
                 <polygon points="0,0 25,0 86,34 86,46 61,46 0,12" fill="#FFFFFF" />
               </g>
             </svg></div>
-        <span class="splash-header-note">AN OCEAN OF DISCOVERY</span>
+        <span class="splash-header-note"><span class="scuba-dive-flag" aria-hidden="true"></span> AN OCEAN OF DISCOVERY</span>
         <span class="splash-location"><span></span> NORTH CAROLINA · ATLANTIC OCEAN</span>
       </header>
       <div class="splash-hero">
@@ -1108,7 +1186,7 @@
           <p class="splash-launch-note">Your expedition starts with a dive plan.</p>
         </section>
         <aside class="splash-discovery" aria-label="Expedition destination">
-          <div class="splash-discovery-star" aria-hidden="true">✧</div>
+          <div class="splash-megalodon-art"><img src="assets/megalodon-graphic.png" alt="Illustrated ocean-blue megalodon with open jaws and rows of triangular teeth" width="1536" height="1024" fetchpriority="high" decoding="async" /></div>
           <div class="splash-discovery-line"></div>
           <p>HIDDEN FOR MILLIONS OF YEARS.</p>
           <h2>Waiting for you.</h2>
@@ -1117,9 +1195,9 @@
       </div>
       <div class="splash-bottom">
         <div class="splash-highlights" aria-label="Adventure highlights">
-          <div><span class="splash-feature-icon" aria-hidden="true">◇</span><p><strong>Discover the extraordinary</strong><span>Ancient fossils. Unforgettable finds.</span></p></div>
-          <div><span class="splash-feature-icon" aria-hidden="true">≈</span><p><strong>Explore a living ocean</strong><span>A whole world beneath the surface.</span></p></div>
-          <div><span class="splash-feature-icon" aria-hidden="true">⌁</span><p><strong>Make every dive your own</strong><span>Gear up. Plan your dive. Go deeper.</span></p></div>
+          <div><svg class="scuba-icon splash-scuba-icon" aria-hidden="true"><use href="#scuba-compass"/></svg><p><strong>Discover the extraordinary</strong><span>Ancient fossils. Unforgettable finds.</span></p></div>
+          <div><svg class="scuba-icon splash-scuba-icon" aria-hidden="true"><use href="#scuba-mask"/></svg><p><strong>Explore a living ocean</strong><span>A whole world beneath the surface.</span></p></div>
+          <div><svg class="scuba-icon splash-scuba-icon" aria-hidden="true"><use href="#scuba-tank"/></svg><p><strong>Make every dive your own</strong><span>Gear up. Plan your dive. Go deeper.</span></p></div>
         </div>
         <footer class="splash-footer"><span>© 2026 Phillip Planes <span class="splash-footer-dot">·</span> iphilcreative.com</span><span>DEEP FOSSIL DIVE SIMULATOR</span><span id="splash-build-version" aria-label="App version"></span></footer>
       </div>
@@ -1475,8 +1553,9 @@
             Your adventure starts here.
           </h1>
           <p class="expedition-intro">Choose your waters. Prepare your gear. Discover what lies below.</p>
+          <div class="scuba-kit-strip"><span><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-mask"/></svg>MASK</span><span><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-tank"/></svg>CYLINDERS</span><span><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-fins"/></svg>FINS</span></div>
         </div>
-
+        <div class="scuba-expedition-patch" aria-label="Apex Oceanic scuba expedition"><span class="scuba-dive-flag" aria-hidden="true"></span><span>APEX OCEANIC<strong>DIVE EXPEDITION</strong><small>FRYING PAN SHOALS · NC</small></span></div>
       </div>
 
       <!-- Difficulty Level -->
@@ -2040,7 +2119,7 @@
     <div class="dive-panel rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-y-auto custom-scroll p-4 sm:p-5 border border-cyan-400/45 shadow-2xl">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/25 pb-2.5 mb-3">
         <div>
-          <p class="expedition-eyebrow">MEG LEDGE · YOUR EXPEDITION LOG</p>
+          <p class="expedition-eyebrow scuba-log-heading"><span class="scuba-dive-flag" aria-hidden="true"></span> MEG LEDGE · YOUR EXPEDITION LOG</p>
           <div id="debrief-status-tag" class="text-xs font-mono-tech tracking-widest text-emerald-400 uppercase">Dive Completed — Back On Boat</div>
           <h2 id="debrief-title" class="text-2xl sm:text-3xl font-bold text-white mt-0.5">DIVE LOG &amp; FOSSIL HAUL</h2>
         </div>
@@ -2053,6 +2132,7 @@
         </div>
       </div>
 
+      <div class="scuba-log-rule" aria-hidden="true"><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-compass"/></svg><span>DESCENT</span><i></i><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-mask"/></svg><span>DISCOVERY</span><i></i><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-diver"/></svg><span>BACK ON DECK</span></div>
       <!-- Summary Stats -->
       <div class="expedition-stats grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
         <div class="bg-slate-950/80 rounded-xl p-2 border border-slate-800">
