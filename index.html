@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MEG LEDGE: Deep Fossil Dive</title>
+  <!-- Google Analytics 4: direct tracking for visits and gameplay events. -->
+  <meta name="google-analytics-id" content="G-WG8BJC7X68" />
+  <script src="assets/analytics.js" defer></script>
   <link rel="icon" type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'%3E%3Crect x='0' y='0' width='60' height='44' rx='5' fill='%23C81E2B'/%3E%3Cpolygon points='0,0 24,0 60,32 60,44 36,44 0,12' fill='%23FFFFFF'/%3E%3C/svg%3E" />
 
@@ -77,6 +80,15 @@
       opacity: 0;
       transition: opacity 0.18s linear;
     }
+
+    #ear-pain-overlay { position: fixed; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(150, 0, 0, 0.03) 28%, rgba(195, 18, 25, 0.45) 76%, rgba(130, 0, 9, 0.85)); transition: opacity .2s linear; }
+    #equalize-panel { position: fixed; top: max(74px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 21; width: min(360px, calc(100vw - 28px)); padding: 10px 14px; border: 1px solid #6bb5c270; border-radius: 14px; background: #061d2fed; color: #d1f2f7; text-align: center; font: 500 13px/1.4 'Outfit', sans-serif; }
+    #equalize-panel[hidden] { display: none; }
+    #equalize-panel[data-pain="true"] { border-color: #fb7185; background: #350e1aee; color: #ffe4e6; }
+    #ear-status { display: block; margin-bottom: 7px; }
+    #btn-equalize { min-height: 44px; padding: 8px 18px; border: 1px solid #fff18c; border-radius: 9px; background: #ffe052; color: #12202b; font: 700 13px 'Black Ops One', sans-serif; letter-spacing: .08em; cursor: pointer; }
+    #btn-equalize:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    @media (max-height: 500px) { #equalize-panel { top: max(8px, env(safe-area-inset-top)); width: min(320px, calc(100vw - 28px)); padding: 6px 10px; } }
 
     /* Shearwater Perdix OLED Dive Computer Styling */
     .perdix-housing {
@@ -1549,6 +1561,11 @@
   <!-- Mask Vignette & Physiological Blackout Overlay -->
   <div id="mask-vignette"></div>
   <div id="blackout-overlay"></div>
+  <div id="ear-pain-overlay" aria-hidden="true"></div>
+  <div id="equalize-panel" hidden data-pain="false">
+    <span id="ear-status" role="status" aria-live="polite">Equalize every 30 feet of descent.</span>
+    <button id="btn-equalize" type="button">EQUALIZE [X]</button>
+  </div>
 
   <!-- Center Crosshair & Interaction Prompt -->
   <div id="crosshair" class="hidden flex flex-col items-center">
@@ -2493,6 +2510,7 @@
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">W A S D</span> Swim &amp; strafe</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SPACE / C</span> Ascend / Descend</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">Q / Z</span> BCD inflate / vent</div>
+          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">X</span> Equalize ears</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SHIFT</span> DPV cruise forward</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">B</span> Blow / fan sand</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E / CLICK</span> Recover tooth</div>
@@ -2598,6 +2616,7 @@
         <div><strong class="text-amber-300">Shift / B:</strong> DPV Forward / DPV Reverse Sand-Blow</div>
         <div><strong class="text-cyan-300">M:</strong> Sound On/Off</div>
         <div><strong class="text-emerald-300">G:</strong> Grab / Release Anchor Line or Rock</div>
+        <div><strong class="text-cyan-300">X / Equalize button:</strong> Equalize every 30 ft of descent. No clearing needed on ascent or within 20 ft of the bottom.</div>
         <div><strong class="text-cyan-300">P / F / V:</strong> Pony Bailout / Light / HUD Setup</div>
         <div><strong class="text-emerald-300">CCR only [T] [P] [O] [U]:</strong> Setpoint / bailout / hold O₂ flush / hold diluent flush</div>
         <div><strong class="text-emerald-300">O2 Rig:</strong> Click / tap at the 10 ft station swaps to pure O2 — click / tap again reverts to your primary regulator</div>
@@ -3780,6 +3799,40 @@
 
       // =========================================================================
       // =========================================================================
+      // BEGIN EAR PRESSURE MODULE — simulator tuning, not a physiological model.
+      const EarPressure = Object.freeze({
+        create: () => ({ clearedDepth: 0, previousDepth: 0, descentFpm: 0,
+          strain: 0, pain: 0, due: false, ascending: false, nearBottom: false }),
+        update(state, depth, dt, bottomDepth = Infinity) {
+          state.descentFpm = dt > 0 ? (depth - state.previousDepth) * 60 / dt : 0;
+          state.previousDepth = depth;
+          if (depth < 1) { Object.assign(state, this.create()); state.previousDepth = depth; return; }
+          if (state.descentFpm < -1) state.ascending = true;
+          else if (state.descentFpm > 1) state.ascending = false;
+          state.nearBottom = bottomDepth - depth <= 20;
+          // No clearing is required during ascent or while working near the bottom.
+          state.clearedDepth = Math.min(state.clearedDepth, depth);
+          if (state.nearBottom) state.clearedDepth = depth;
+          const interval = depth - state.clearedDepth;
+          state.due = !state.ascending && !state.nearBottom && interval >= 30 - 1e-6;
+          state.strain = state.due ? Math.max(0, interval - 30) : 0;
+          const target = state.due ? Math.min(1, 0.2 + state.strain / 15) : 0;
+          state.pain = state.due
+            ? state.pain + (target - state.pain) * Math.min(1, dt * 3)
+            : 0;
+        },
+        equalize(state, depth) {
+          if (!state.due || state.ascending || state.nearBottom) return 'not-needed';
+          if (state.descentFpm > 60) return 'fast';
+          state.clearedDepth = depth;
+          state.strain = 0;
+          state.pain = 0;
+          state.due = false;
+          return 'cleared';
+        }
+      });
+      // END EAR PRESSURE MODULE
+
       const game = {
         phase: 'splash',
         difficulty: (typeof localStorage !== 'undefined' && ['beginner','intermediate','advanced'].includes(localStorage.getItem('megledge-difficulty'))) ? localStorage.getItem('megledge-difficulty') : 'intermediate',
@@ -3852,6 +3905,7 @@
 
         depthHistory: [],
         ascentRateFpm: 0,
+        ears: EarPressure.create(),
         fastAscentViolations: 0,
         ndlViolated: false,
         ppo2Violated: false,
@@ -7603,6 +7657,7 @@
 
       function enterBriefingFromSplash() {
         if (game.phase !== 'splash') return;
+        window.MegAnalytics?.track('dive_planner_open');
         splashScreen.classList.add('hidden');
         briefingScreen.classList.remove('hidden');
         splashToothGroup.visible = false;
@@ -7750,6 +7805,7 @@
         if (game.phase !== 'playing') return;
         releaseBcdControls();
         game.phase = 'hudsetup';
+        renderEarPressure();
         player.keys = {};
         if (document.pointerLockElement === canvas && document.exitPointerLock) {
           try { document.exitPointerLock(); } catch (e) {}
@@ -7832,6 +7888,8 @@
         game.netBuoyancyLbs = 0;
         game.depthHistory = [];
         game.ascentRateFpm = 0;
+        game.ears = EarPressure.create();
+        renderEarPressure();
         game.fastAscentViolations = 0;
         game.ndlViolated = false;
         game.ppo2Violated = false;
@@ -7907,6 +7965,7 @@
         crosshair.classList.remove('hidden');
 
         game.phase = 'playing';
+        window.MegAnalytics?.track('dive_start', { tier: game.difficulty, repetitive: !!isRepetitive });
         if (game.ccrActive) {
           showToast(`CCR LOOP • SP ${game.ccr.setpoint.toFixed(1)} • SORB ${Math.round(game.ccr.scrubberMin)} MIN • [P] BAILOUT`, 'cyan');
         } else if (isRepetitive) {
@@ -7932,6 +7991,7 @@
         if (game.phase !== 'playing') return;
         releaseBcdControls();
         game.phase = 'paused';
+        renderEarPressure();
         player.keys = {};
         audio.setMuted(true);
         pauseScreen.classList.remove('hidden');
@@ -7948,8 +8008,14 @@
       }
 
       function endDive(incidentCause = null, boardedAtLadder = false) {
+        window.MegAnalytics?.track('dive_end', {
+          tier: game.difficulty, outcome: incidentCause ? 'incident' : 'returned',
+          duration_seconds: Math.round(game.diveTimeSec), max_depth_ft: Math.round(game.maxDepth),
+          fossils_collected: game.collectedTeeth.length
+        });
         releaseBcdControls();
         game.phase = 'debrief';
+        renderEarPressure();
         game.incidentCause = incidentCause;
         game.boardedAtLadder = boardedAtLadder;
         player.keys = {};
@@ -8399,6 +8465,34 @@
           : 'TOOTH BEACONS — NOTHING LEFT TO MARK', 'slate');
       }
 
+      const earPanel = document.getElementById('equalize-panel');
+      const earStatus = document.getElementById('ear-status');
+      const earOverlay = document.getElementById('ear-pain-overlay');
+      const equalizeButton = document.getElementById('btn-equalize');
+      equalizeButton.textContent = IS_TOUCH_DEVICE ? 'EQUALIZE' : 'EQUALIZE [X]';
+      equalizeButton.addEventListener('click', equalizeEars);
+      function renderEarPressure() {
+        const active = game.phase === 'playing' && game.ears.due;
+        earPanel.hidden = !active;
+        earOverlay.style.opacity = active ? (game.ears.pain * 0.85).toFixed(2) : '0';
+        if (!active) return;
+        const pain = game.ears.pain > 0.12;
+        earPanel.dataset.pain = String(pain);
+        const message = game.ears.descentFpm > 60
+          ? 'DESCENDING TOO FAST — Slow down and equalize.'
+          : pain ? 'EAR PAIN — Stop descending and equalize.'
+          : '30 FT DESCENT — Equalize before continuing down.';
+        if (earStatus.textContent !== message) earStatus.textContent = message;
+      }
+      function equalizeEars() {
+        if (game.phase !== 'playing') return;
+        const result = EarPressure.equalize(game.ears, Math.max(0, -player.pos.y));
+        if (result === 'not-needed') return;
+        showToast(result === 'fast' ? 'STOP DESCENDING — SLOW DOWN BEFORE EQUALIZING'
+          : 'EARS EQUALIZED', result === 'cleared' ? 'cyan' : 'red');
+        renderEarPressure();
+      }
+
       window.addEventListener('keydown', (e) => {
         const code = e.code;
         if (e.key === '!' && game.phase === 'playing') {
@@ -8421,6 +8515,7 @@
         }
         if (game.phase !== 'playing') return;
 
+        if (code === 'KeyX' && !e.repeat) { e.preventDefault(); equalizeEars(); }
         if (code === 'KeyF') toggleDiveLight();
         if (code === 'KeyL') toggleReelLine();
         if (code === 'KeyE') tryCollectTargetedTooth();
@@ -9329,6 +9424,8 @@
 
       function updateSimulation(dt) {
         const depth = Math.max(0, -player.pos.y);
+        EarPressure.update(game.ears, depth, dt, -getRenderedFloorY(player.pos.x, player.pos.z));
+        renderEarPressure();
         const ata = (depth / 33.0) + 1.0;
         const ccrLoop = game.ccrActive && !game.usingPony;
         if (depth > game.maxDepth) game.maxDepth = depth;
@@ -11502,7 +11599,7 @@
           if (open) renderShop();
           refreshWalletUI();
         }
-        function openShop() { setShopOpen(true); }
+        function openShop() { window.MegAnalytics?.track('dive_shop_open'); setShopOpen(true); }
         function closeShop() {
           setShopOpen(false);
           applyOwnership();

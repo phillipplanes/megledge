@@ -91,3 +91,35 @@ startup overhead; it is not an FPS benchmark. BCD HUD elements are also cached
 to avoid querying the DOM on each update.
 
 Run `node --test tools/*.test.mjs` to check gameplay and both model-loading paths.
+
+## Ear pressure and descent
+
+Press **X**, or tap **Equalize**, after each 30 feet of descent. An overdue
+clear builds a red ear-pain vignette. Rapid descent requires slowing or stopping
+before clearing. Prompts and pain stop during ascent and within 20 feet of the
+local seabed, including ledges; they also hide in menus and reset each dive.
+These thresholds are simulator tuning.
+
+Run `node --test tools/ear-pressure.test.mjs` for pressure and recovery checks.
+
+## Google Analytics 4
+
+Measurement ID **G-WG8BJC7X68** is configured in the `google-analytics-id` meta
+tag in `index.html`. The loader initializes `gtag`, configures the destination
+once (sending the initial page view), and loads Google's `gtag/js` asynchronously.
+Local files and localhost previews skip tracking. The previous GTM container is
+not loaded alongside it.
+
+Gameplay sends these custom events directly to GA4:
+
+- `dive_planner_open`
+- `dive_shop_open`
+- `dive_start`: `tier`, `repetitive`
+- `dive_end`: `tier`, `outcome`, `duration_seconds`, `max_depth_ft`, `fossils_collected`
+
+Career saves and wallet data are not sent. Google signals and advertising
+personalization signals are disabled. After deploying, verify the page view and
+game events with Tag Assistant and the property's Realtime report. No GTM tag
+publication is needed for this direct integration. Register gameplay parameters
+as custom dimensions/metrics in GA4 if needed in standard reports.
+See [Google's setup guide](https://developers.google.com/tag-platform/gtagjs).
