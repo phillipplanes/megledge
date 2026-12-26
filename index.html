@@ -1178,6 +1178,343 @@
       #hud-modal #hudm-positions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (prefers-reduced-motion: reduce) { .expedition-overlay .expedition-action { transition: none; } }
+
+    #splash-screen .splash-free-play { color: #f4df32; font-size: 12px; font-weight: 600; letter-spacing: .12em; line-height: 1.5; }
+    #splash-screen .splash-launch-note { max-width: 340px; color: #b0c5d0; font-size: 12px; line-height: 1.5; margin-left: 0; }
+
+    /* Planner layout: steady section spacing, independent weather, and a fixed action area. */
+    #briefing-screen > .dive-panel {
+      display: flex; flex-direction: column; width: 100%; max-width: 1180px;
+      max-height: 94dvh; padding: 22px; overflow: hidden;
+    }
+    #briefing-screen .planner-header { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; flex-shrink: 0; padding-bottom: 14px; margin-bottom: 12px; }
+    #briefing-screen .planner-header > div:first-child { flex: 1; min-width: 220px; }
+    #briefing-screen .planner-header h1 { font-size: 27px; line-height: 1.15; }
+    #briefing-screen .planner-header .expedition-intro { margin-top: 5px; font-size: 12px; }
+    #briefing-screen .planner-header .scuba-kit-strip,
+    #briefing-screen .planner-header .scuba-expedition-patch { display: none; }
+    #briefing-screen .planner-header > .font-mono-tech { font-size: 13px; font-weight: 500; white-space: nowrap; }
+    #briefing-screen .planning-tabs { flex-shrink: 0; margin-bottom: 14px; padding: 4px; border-radius: 12px; }
+    #briefing-screen .planning-tab { min-height: 38px; padding: 8px 16px; flex: 0 1 auto; }
+    #briefing-screen #dive-plan-panel { min-height: 0; flex: 1 1 auto; overflow-y: auto; padding-right: 8px; padding-bottom: 4px; scrollbar-gutter: stable; scroll-padding: 16px; }
+    #briefing-screen #dive-plan-panel:not([hidden]) { display: flex; flex-direction: column; gap: 20px; }
+    #briefing-screen :is(#dive-plan-panel, #economy-shop)[hidden] { display: none; }
+    #briefing-screen #economy-shop { min-height: 0; flex: 1 1 auto; overflow-y: auto; }
+    #briefing-screen .planner-section { margin: 0; min-width: 0; }
+    #briefing-screen .planner-section > .flex:has(> .brief-section-title) { flex-wrap: wrap; gap: 6px 10px; margin: 0 0 10px; }
+    #briefing-screen .brief-section-title { font-size: 12px; font-weight: 600; letter-spacing: .06em; }
+    #briefing-screen .brief-section-sub { font-size: 12px; line-height: 1.4; }
+    #briefing-screen .brief-card-label { font-size: 11px; letter-spacing: .055em; line-height: 1.4; }
+    #briefing-screen #difficulty-row { padding: 4px; border-radius: 12px; gap: 6px; }
+    #briefing-screen #difficulty-row > button { min-height: 40px; padding: 8px 12px; font-size: 12px; line-height: 1.4; }
+    #briefing-screen #difficulty-desc { margin-top: 7px; font-size: 12px; line-height: 1.5; }
+    #briefing-screen .planner-site-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: start; margin-bottom: 14px; }
+    #briefing-screen .planner-site-picker > div { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 1.1fr); gap: 5px 16px; align-items: start; }
+    #briefing-screen .planner-site-picker label { grid-column: 1; margin-bottom: 0; }
+    #briefing-screen #select-dive-site { grid-column: 1; min-height: 40px; font-size: 13px; font-weight: 500; padding: 9px 11px; }
+    #briefing-screen #brief-site-name { grid-column: 2; grid-row: 2; font-size: 12px; font-weight: 400; line-height: 1.5; color: #bed1dc; overflow-wrap: anywhere; }
+    #briefing-screen .planner-site-picker .brief-hint { grid-column: 1 / -1; margin-top: 2px; }
+    #briefing-screen #btn-reroll { align-self: start; margin-top: 20px; min-height: 40px; padding: 9px 15px; }
+    #briefing-screen .planner-conditions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; margin-bottom: 12px; }
+    #briefing-screen .planner-conditions > .brief-card { display: flex; flex-direction: column; justify-content: flex-start; gap: 9px; padding: 14px; min-width: 0; }
+    #briefing-screen .planner-conditions > .brief-card > .flex:first-child { flex-wrap: wrap; gap: 4px 10px; }
+    #briefing-screen .planner-conditions .brief-value { font-size: 27px; margin: 0; line-height: 1.2; }
+    #briefing-screen #brief-depth-mode { font-size: 10px; }
+    #briefing-screen .planner-conditions :is(input, select, .brief-hint) { margin-top: 0; }
+    #briefing-screen .planner-conditions select { min-height: 34px; max-width: 100%; }
+    #briefing-screen .planner-conditions input[type="range"] { margin-block: 9px 5px; }
+    #briefing-screen .brief-card { border-radius: 12px; }
+    #briefing-screen .brief-hint { font-size: 12px; line-height: 1.5; }
+    #briefing-screen .planner-weather { display: grid; grid-template-columns: 140px minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px 14px; }
+    #briefing-screen .planner-weather > .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; gap: 8px; }
+    #briefing-screen .planner-weather > .flex { flex-wrap: wrap; gap: 6px; }
+    #briefing-screen .planner-weather > .brief-hint { margin: 0; }
+    #briefing-screen .planner-weather .brief-tile { padding: 7px 5px; border-radius: 9px; }
+    #briefing-screen .planner-weather .tile-label { font-size: 10px; line-height: 1.4; }
+    #briefing-screen .planner-weather .tile-value { font-size: 17px; line-height: 1.3; }
+    #briefing-screen .planner-thermal-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: start; margin-bottom: 0; }
+    #briefing-screen .planner-thermal-grid > .brief-card { padding: 14px; gap: 8px; justify-content: flex-start; }
+    #briefing-screen .planner-thermal-grid > .brief-card > .flex:first-child { flex-wrap: wrap; gap: 5px 10px; }
+    #briefing-screen #suit-select-row { margin: 0; gap: 7px; }
+    #briefing-screen .loadout-slot { min-width: 0; padding: 9px 5px; gap: 4px; }
+    #briefing-screen .loadout-slot .slot-name { font-size: 11px; font-weight: 600; line-height: 1.2; letter-spacing: .035em; }
+    #briefing-screen .loadout-slot .slot-sub { font-size: 10px; font-weight: 400; line-height: 1.3; letter-spacing: 0; color: #9db5c5; }
+    #briefing-screen #suit-select-row .slot-art { height: 34px; }
+    #briefing-screen #brief-suit-name { font-size: 16px; font-weight: 600; }
+    #briefing-screen #brief-suit-name + span { font-size: 11px; }
+    #briefing-screen .planner-thermal-grid .mt-2.flex.items-baseline { flex-wrap: wrap; gap: 5px 10px; margin-top: 0; }
+    #briefing-screen #lead-belt { margin-block: 6px; }
+    #briefing-screen :is(#breathing-mode-panel, #opencircuit-options, #rebreather-options, #ccr-briefing) { margin: 0; padding: 14px; border-radius: 14px; }
+    #briefing-screen #breathing-loadout-section { margin-top: 14px; }
+    #briefing-screen .planner-loadout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin: 0; }
+    #briefing-screen .planner-loadout-grid > div { min-width: 0; }
+    #briefing-screen .planner-loadout-grid h2, #briefing-screen #brief-optgear-block h2 { font-size: 12px; font-weight: 500; letter-spacing: .05em; line-height: 1.4; margin-bottom: 9px; }
+    #briefing-screen .planner-loadout-grid .gear-card { padding: 14px; border-radius: 12px; }
+    #briefing-screen .planner-loadout-grid .flex.items-center.justify-between { flex-wrap: wrap; gap: 5px 10px; }
+    #briefing-screen :is(#tank-snap-label, #mix-snap-label) { font-size: 14px; font-weight: 600; }
+    #briefing-screen :is(#tank-pick-row, #gas-pick-row) { display: grid; gap: 7px; margin-top: 10px; }
+    #briefing-screen #tank-pick-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #briefing-screen #gas-pick-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #briefing-screen .planner-gas-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+    #briefing-screen .planner-gas-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+    #briefing-screen .planner-gas-metrics .brief-tile { text-align: left; padding: 10px 12px; }
+    #briefing-screen .planner-gas-metrics .tile-value { font-size: 19px; white-space: normal; }
+    #briefing-screen #brief-optgear-block { margin-top: 16px; }
+    #briefing-screen #brief-optgear-block > .grid { gap: 12px; }
+    #briefing-screen #brief-optgear-block .gear-card { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; row-gap: 5px; padding: 14px; border-radius: 12px; }
+    #briefing-screen #brief-optgear-block .gear-card > svg { grid-row: 1 / 3; align-self: center; max-width: 38px; margin: 0 auto; }
+    #briefing-screen #brief-optgear-block .gear-card > .flex { flex-wrap: wrap; gap: 5px 10px; }
+    #briefing-screen #brief-optgear-block .gear-card > .mt-1 { margin: 0; }
+    #briefing-screen #brief-controls-card { margin: 0; padding: 12px 14px; }
+    #briefing-screen .expedition-launch-bar { position: static; flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; margin: 14px 0 0; padding: 14px 0 0; }
+    #briefing-screen .expedition-launch-bar > div { font-size: 12px; line-height: 1.5; max-width: 560px; }
+    #briefing-screen .expedition-launch-bar .expedition-primary { min-height: 44px; padding: 11px 22px; }
+    @media (max-width: 1000px) {
+      #briefing-screen .planner-site-picker > div { grid-template-columns: minmax(0, 1fr); }
+      #briefing-screen #brief-site-name { grid-column: 1; grid-row: auto; }
+      #briefing-screen .planner-weather { grid-template-columns: 120px minmax(0, 1fr); }
+      #briefing-screen .planner-weather > .brief-hint { grid-column: 1 / -1; }
+      #briefing-screen .planner-thermal-grid, #briefing-screen .planner-loadout-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+      #briefing-screen > .dive-panel { padding: 14px; max-height: 96dvh; }
+      #briefing-screen .planner-header { padding-bottom: 10px; margin-bottom: 10px; gap: 7px; }
+      #briefing-screen .planner-header h1 { font-size: 23px; }
+      #briefing-screen .planning-tab { flex: 1; padding: 8px; font-size: 11px; }
+      #briefing-screen #dive-plan-panel { padding-right: 4px; }
+      #briefing-screen #dive-plan-panel:not([hidden]) { gap: 18px; }
+      #briefing-screen .planner-conditions { grid-template-columns: minmax(0, 1fr); }
+      #briefing-screen .planner-site-picker { gap: 10px; }
+      #briefing-screen #btn-reroll { padding-inline: 12px; font-size: 11px; }
+      #briefing-screen .planner-weather { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      #briefing-screen .planner-weather > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #briefing-screen #brief-optgear-block > .grid { grid-template-columns: minmax(0, 1fr); }
+      #briefing-screen .expedition-launch-bar { grid-template-columns: minmax(0, 1fr) auto; margin-top: 10px; padding-top: 10px; gap: 8px; }
+      #briefing-screen .expedition-launch-bar > div { grid-column: 1 / -1; font-size: 11px; }
+      #briefing-screen .expedition-launch-bar .expedition-primary { grid-column: 1; grid-row: 2; }
+      #briefing-screen #btn-about { grid-column: 2; grid-row: 2; }
+    }
+    @media (max-height: 650px) {
+      #briefing-screen > .dive-panel { max-height: 96dvh; padding: 12px 16px; }
+      #briefing-screen .planner-header { margin-bottom: 8px; padding-bottom: 8px; }
+      #briefing-screen .planner-header h1 { font-size: 22px; }
+      #briefing-screen .planner-header .expedition-intro { display: none; }
+      #briefing-screen .planning-tabs { margin-bottom: 10px; }
+      #briefing-screen .expedition-launch-bar { margin-top: 10px; padding-top: 10px; }
+    }
+
+    #briefing-screen .expedition-launch-bar.hidden { display: none; }
+    #briefing-screen .planner-tank-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+    #briefing-screen .planner-tank-body > .brief-tile { text-align: left; padding: 10px 12px; }
+    #briefing-screen .planner-tank-body .tile-value { font-size: 19px; }
+
+    /* Certification tests share the expedition dialog and use native modal focus control. */
+    dialog.certification-exam { position: fixed; inset: 0; margin: 0; padding: 20px; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; color: #e2f1ff; background: #020e1de8; }
+    dialog.certification-exam[open] { display: flex; align-items: center; justify-content: center; }
+    dialog.certification-exam:not([open]) { display: none; }
+    dialog.certification-exam::backdrop { background: #020b14b8; }
+    #certification-exam > .dive-panel { width: 100%; max-width: 760px; max-height: 92dvh; padding: clamp(18px, 3vw, 30px); overflow-y: auto; touch-action: pan-y; }
+    .certification-exam-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .certification-exam-head h2 { font-size: clamp(23px, 3vw, 30px); font-weight: 600; line-height: 1.2; letter-spacing: -.03em; }
+    .certification-exam-scope { color: #b0c5d0; font-size: 12px; line-height: 1.5; margin-top: 12px; }
+    .certification-exam-terms { color: #f4df32; font-size: 12px; line-height: 1.6; margin: 12px 0 20px; padding-bottom: 15px; border-bottom: 1px solid #a5e0e530; }
+    .certification-exam-question { padding: 14px; margin-bottom: 18px; border: 1px solid #7f9eb43d; border-radius: 12px; min-width: 0; background: #071c2d80; }
+    .certification-exam-question legend { color: #edf6fd; font-size: 14px; font-weight: 500; line-height: 1.5; padding-inline: 6px; max-width: 100%; }
+    .certification-exam-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px; min-height: 44px; border-radius: 8px; color: #c8d8e2; font-size: 13px; line-height: 1.5; cursor: pointer; }
+    .certification-exam-option:hover { background: #287fb61c; }
+    .certification-exam-option:has(input:checked) { background: #287fb633; color: #f0f7fb; }
+    .certification-exam-option input { flex-shrink: 0; margin-top: 4px; accent-color: #f4df32; }
+    .certification-exam-question.is-correct { border-color: #6ee7b755; }
+    .certification-exam-question.is-incorrect { border-color: #fca5a577; }
+    .certification-exam-explanation { color: #c0d5df; font-size: 12px; line-height: 1.6; border-top: 1px solid #a5e0e530; margin-top: 8px; padding-top: 12px; }
+    .certification-exam-feedback:empty { display: none; }
+    .certification-exam-feedback { padding: 15px; margin: 12px 0; border: 1px solid #f4df3255; border-radius: 12px; color: #f1df9b; font-size: 14px; line-height: 1.6; background: #f4df3209; }
+    .certification-exam-feedback.is-passed { color: #a4efcc; border-color: #6ee7b755; background: #6ee7b709; }
+    .certification-exam-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #a5e0e530; padding-top: 16px; }
+    .certification-exam-progress { margin-right: auto; font-size: 12px; color: #b0c5d0; }
+    #certification-exam [hidden] { display: none; }
+    #briefing-screen #economy-shop .certification-shop-note { color: #b0c5d0; font-size: 13px; line-height: 1.6; padding: 8px 0; }
+    .certification-shop-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
+    @media (max-width: 640px) { dialog.certification-exam { padding: 10px; } #certification-exam > .dive-panel { max-height: 96dvh; } .certification-exam-actions { flex-wrap: wrap; } .certification-shop-actions { flex-wrap: wrap; } }
+
+    /* Primary planner navigation: large, outlined dive-console controls. */
+    #briefing-screen .planning-tabs {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+      padding: 0; margin-bottom: 16px; background: none; border: 0; border-radius: 0;
+    }
+    #briefing-screen .planning-tab {
+      position: relative; display: flex; align-items: center; justify-content: center; gap: 13px;
+      min-height: 60px; padding: 14px 20px; border: 2px solid #8facbf;
+      border-radius: 12px; background: linear-gradient(155deg, #25475e, #0b253b 75%);
+      color: #dfedf6; font-family: 'Black Ops One', 'Barlow Condensed', sans-serif;
+      font-size: clamp(18px, 2vw, 23px); font-weight: 400; line-height: 1.2;
+      text-transform: uppercase; letter-spacing: .09em;
+      box-shadow: inset 0 0 0 3px #031521, inset 0 0 0 4px #9db8ca38, 0 3px 0 #020c16;
+      cursor: pointer; transition: border-color .15s, background .15s, color .15s;
+    }
+    #briefing-screen .planning-tab::before {
+      content: ''; width: 19px; height: 19px; flex-shrink: 0; border: 2px solid currentColor; border-radius: 50%;
+      background: linear-gradient(135deg, transparent 43%, currentColor 46% 54%, transparent 57%); opacity: .85;
+    }
+    #briefing-screen .planning-tab::after {
+      content: ''; position: absolute; inset: 7px; pointer-events: none;
+      background: radial-gradient(circle at 0 0, #bcd0df 0 1px, transparent 2px), radial-gradient(circle at 100% 0, #bcd0df 0 1px, transparent 2px), radial-gradient(circle at 0 100%, #bcd0df 0 1px, transparent 2px), radial-gradient(circle at 100% 100%, #bcd0df 0 1px, transparent 2px);
+    }
+    #briefing-screen .planning-tab:hover { color: #fff; border-color: #d8e9f5; background: linear-gradient(155deg, #315c78, #12324c); }
+    #briefing-screen .planning-tab[aria-selected="true"] {
+      color: #fff45c; border-color: #f4df32; background: linear-gradient(155deg, #244e68, #0c2a42 75%);
+      box-shadow: inset 0 0 0 3px #061827, inset 0 0 0 4px #f4df3259, 0 3px 0 #020c16, 0 0 18px #f4df3212;
+    }
+    #briefing-screen .planning-tab:focus-visible { outline: 3px solid #edf8ff; outline-offset: 4px; }
+    @media (max-width: 640px) {
+      #briefing-screen .planning-tabs { gap: 10px; margin-bottom: 14px; }
+      #briefing-screen .planning-tab { min-height: 54px; padding: 12px 10px; font-size: 17px; letter-spacing: .06em; gap: 9px; }
+      #briefing-screen .planning-tab::before { width: 15px; height: 15px; }
+    }
+    @media (max-height: 650px) and (min-width: 641px) { #briefing-screen .planning-tab { min-height: 48px; padding-block: 10px; font-size: 18px; } }
+    @media (prefers-reduced-motion: reduce) { #briefing-screen .planning-tab { transition: none; } }
+
+    /* A small weathered shop sign replaces the framed logo within the existing header. */
+    #briefing-screen #economy-shop .apex-shop-logo.apex-shop-sign {
+      width: 176px; flex: 0 0 176px; height: 68px; padding: 0;
+      border: 0; background: none; box-shadow: none; border-radius: 0; transform: none;
+    }
+    #briefing-screen #economy-shop .apex-shop-sign img {
+      display: block; width: 100%; height: 100%; object-fit: contain;
+      filter: drop-shadow(0 3px 4px #0005);
+    }
+    @media (max-width: 640px) {
+      #briefing-screen #economy-shop .apex-shop-logo.apex-shop-sign { width: 132px; flex-basis: 132px; height: 52px; }
+    }
+
+    /* Dive Plan stays a CSS control; the compact flag sign makes Dive Shop distinct. */
+    #briefing-screen .planning-tab.planning-tab-shop-sign { padding: 3px 14px; }
+    #briefing-screen .planning-tab.planning-tab-shop-sign::before,
+    #briefing-screen .planning-tab.planning-tab-shop-sign::after { display: none; }
+    #briefing-screen .planning-tab-shop-sign img { display: block; width: 156px; max-width: 100%; height: 50px; object-fit: contain; filter: drop-shadow(0 2px 3px #0006); }
+    @media (max-width: 640px) { #briefing-screen .planning-tab-shop-sign img { width: 132px; height: 44px; } }
+    @media (max-height: 650px) and (min-width: 641px) { #briefing-screen .planning-tab-shop-sign img { width: 124px; height: 40px; } }
+
+    #briefing-screen .planning-shop-upgrades { display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: left; font-family: 'Outfit', sans-serif; text-transform: none; letter-spacing: normal; }
+    #briefing-screen .planning-shop-upgrades strong { font-size: 13px; line-height: 1.25; font-weight: 600; color: #f4df32; }
+    #briefing-screen .planning-shop-upgrades > span { font-size: 11px; line-height: 1.35; font-weight: 400; color: #bbcedb; }
+    @media (min-width: 641px) and (max-width: 900px) { #briefing-screen .planning-tab-shop-sign img { width: 118px; height: 44px; flex-shrink: 0; } }
+    @media (max-width: 640px) {
+      #briefing-screen .planning-tab.planning-tab-shop-sign { flex-direction: column; gap: 3px; padding: 5px 10px; }
+      #briefing-screen .planning-tab-shop-sign img { width: 104px; height: 36px; }
+      #briefing-screen .planning-shop-upgrades { text-align: center; }
+      #briefing-screen .planning-shop-upgrades strong { font-size: 10px; }
+      #briefing-screen .planning-shop-upgrades > span { display: none; }
+    }
+
+    /* In-game cash balances: compact banknote badges with prominent numerals. */
+    #briefing-screen #economy-wallet-brief,
+    #briefing-screen #economy-shop #economy-shop-wallet {
+      display: inline-flex; align-items: center; gap: 12px; min-height: 60px;
+      padding: 10px 16px; border: 1px solid #8bce9d99; border-radius: 10px;
+      background: repeating-linear-gradient(135deg, #a6d9a307 0 1px, transparent 1px 4px), linear-gradient(125deg, #244f3b, #102d25);
+      color: #cde8ba !important; box-shadow: inset 0 0 0 3px #0a211b, inset 0 0 0 4px #95c99840, 0 3px 10px #0003;
+      white-space: normal; max-width: 100%; flex-shrink: 0;
+    }
+    .cash-wallet-symbol { display: grid; place-items: center; width: 32px; height: 38px; flex-shrink: 0; border: 1px solid #a4c99d80; border-radius: 50%; color: #d9edc7; font: 700 26px Georgia, serif; box-shadow: inset 0 0 0 3px #0b271f; }
+    .cash-wallet-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .cash-wallet-label { color: #b0d2b3; font: 500 9px/1.3 'Outfit', sans-serif; letter-spacing: .1em; }
+    .cash-wallet-value { color: #e2f6cf; font: 700 25px/1.15 Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: .015em; overflow-wrap: anywhere; }
+    #debrief-screen #economy-wallet-debrief { color: #b3e6be; font-size: 13px; font-weight: 500; }
+    #economy-checkout .checkout-wallet { color: #b3e6be; font-size: 14px; font-weight: 500; line-height: 1.6; }
+    @media (max-width: 640px), (max-height: 650px) {
+      #briefing-screen #economy-wallet-brief, #briefing-screen #economy-shop #economy-shop-wallet { min-height: 50px; padding: 8px 12px; gap: 9px; }
+      .cash-wallet-value { font-size: 22px; } .cash-wallet-symbol { width: 27px; height: 32px; font-size: 22px; }
+    }
+
+    /* Group spending and upgrades beside one another in the planner header. */
+    #briefing-screen .planner-header .planning-tabs {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      flex: 0 1 auto; margin: 0; padding: 0; min-width: 0;
+    }
+    #briefing-screen .planner-header .planning-tab { min-height: 60px; font-size: 17px; padding: 12px 18px; gap: 9px; }
+    #briefing-screen .planner-header .planning-tab-shop-sign { padding: 5px 12px; gap: 10px; }
+    #briefing-screen .planner-header .planning-tab-shop-sign img { width: 124px; height: 46px; flex-shrink: 0; }
+    @media (max-width: 1100px) {
+      #briefing-screen .planner-header .planning-tabs { width: 100%; }
+      #briefing-screen .planner-header .planning-tab { flex: 1; }
+    }
+    @media (max-width: 640px) {
+      #briefing-screen .planner-header .planning-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      #briefing-screen .planner-header #dive-plan-tab { grid-column: 1 / -1; min-height: 44px; padding: 10px 14px; }
+      #briefing-screen .planner-header #economy-wallet-brief { justify-content: center; min-width: 0; height: 100%; padding: 8px; gap: 7px; }
+      #briefing-screen .planner-header .planning-tab-shop-sign { min-height: 60px; padding: 5px 8px; gap: 3px; }
+      #briefing-screen .planner-header .planning-tab-shop-sign img { width: 104px; height: 36px; }
+      #briefing-screen .planner-header .cash-wallet-value { font-size: 20px; }
+      #briefing-screen .planner-header .cash-wallet-label { font-size: 8px; letter-spacing: .04em; }
+    }
+    @media (max-height: 650px) and (min-width: 641px) {
+      #briefing-screen .planner-header .planning-tab { min-height: 50px; font-size: 16px; padding-block: 9px; }
+      #briefing-screen .planner-header .planning-tab-shop-sign { padding-block: 3px; }
+      #briefing-screen .planner-header .planning-tab-shop-sign img { width: 118px; height: 42px; }
+    }
+
+    #briefing-screen #dive-plan-tab::before { display: none; }
+    #briefing-screen .planning-diver-icon { display: block; width: 42px; height: 28px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Compact computer + tactile BCD inflator: one console on desktop and touch. */
+    #perdix-scaler { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 7px; align-items: end; }
+    #perdix-scaler > .dive-computer-main, #perdix-scaler > #ccr-hud, #perdix-scaler > #bcd-bio-row { grid-column: 1; min-width: 0; }
+    #perdix-scaler .dive-computer-main .perdix-screen { padding: 7px 8px; }
+    #perdix-status-row { flex-wrap: wrap; gap: 5px 9px; font-size: 10px; }
+    #perdix-status-row > div { gap: 5px; }
+    #perdix-grid { gap: 5px; }
+    #perdix-stats-cell { font-size: 9px; }
+    #perdix-stats-cell strong { font-size: 11px; }
+    #bcd-bio-row { padding: 6px 8px; gap: 6px 12px; font-size: 10px; }
+    #bcd-bio-row .bcd-legacy-readout { display: none; }
+    #bcd-bio-row > div { min-width: 0; }
+    #bcd-inflator {
+      grid-column: 2; grid-row: 1 / span 3; align-self: end; position: relative; pointer-events: auto;
+      padding: 17px 9px 8px; border: 2px solid #3d4953; border-radius: 18px 18px 14px 14px;
+      background: repeating-linear-gradient(90deg, #ffffff03 0 1px, transparent 1px 4px), linear-gradient(135deg, #313942, #12191f 55%, #252c34);
+      box-shadow: inset 0 2px 2px #ffffff30, inset 0 -3px 7px #000b, 0 5px 15px #0008; color: #e4edf4; font-family: 'Outfit', sans-serif;
+    }
+    .bcd-hose { position: absolute; top: -13px; left: calc(50% - 13px); width: 26px; height: 24px; border: 2px solid #414c54; border-radius: 7px 7px 2px 2px; background: repeating-linear-gradient(0deg, #0a0d10 0 3px, #44505a 3px 5px, #1d252c 5px 7px); box-shadow: 0 2px 4px #0008; }
+    .bcd-inflator-title { text-align: center; font-size: 9px; font-weight: 600; letter-spacing: .13em; color: #b8c6cf; margin-bottom: 9px; }
+    .bcd-control-buttons { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+    .bcd-control-button { display: block; min-width: 0; min-height: 54px; padding: 0 0 3px; border: 0; background: transparent; color: #eef4f8; cursor: pointer; touch-action: none; -webkit-touch-callout: none; }
+    .bcd-button-face { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 51px; padding: 6px 5px 10px; border: 2px solid #69757e; border-radius: 11px; box-shadow: 0 3px 0 #030507, 0 4px 5px #0009, inset 0 1px 2px #ffffff55, inset 0 -4px 5px #0007; transition: transform .08s, box-shadow .08s; }
+    .bcd-button-face::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px; background: repeating-linear-gradient(90deg, #ffffff28 0 2px, #0004 2px 4px, transparent 4px 7px); pointer-events: none; }
+    .bcd-button-glyph { font: 600 20px/1 'Outfit', sans-serif; }
+    .bcd-inflate .bcd-button-face { background: linear-gradient(155deg, #f86563, #c62931 55%, #8c1420); border-color: #e37779 #84252d #54141c #a93c43; color: #fff5ee; text-shadow: 0 1px 2px #65010d; }
+    .bcd-deflate .bcd-button-face { background: linear-gradient(155deg, #454e58, #1e252d 45%, #080c11); border-color: #78848e #343e48 #090d12 #4b5863; color: #e1e8ed; text-shadow: 0 1px 2px #000; }
+    .bcd-control-button:is(:active, .is-held) .bcd-button-face { transform: translateY(3px); box-shadow: 0 1px 0 #030507, inset 0 2px 7px #0008, inset 0 -1px 2px #fff3; }
+    .bcd-control-button:focus-visible { outline: 2px solid #fff45c; outline-offset: 3px; border-radius: 9px; }
+    .bcd-button-label { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 10px; font-weight: 600; letter-spacing: .025em; line-height: 1.3; white-space: nowrap; }
+    .bcd-button-key { font: 600 9px 'JetBrains Mono', monospace; padding: 1px 3px; border: 1px solid #71808b; border-radius: 3px; color: #dce6eb; background: #10171d; }
+    body.is-touch .bcd-button-key { display: none; }
+    .bcd-pod-gauge { display: flex; align-items: center; gap: 10px; padding: 9px 8px; margin-top: 4px; border: 1px solid #53616b; border-radius: 10px; background: #030a10c9; box-shadow: inset 0 2px 5px #0008; }
+    #bcd-inflator #bcd-slider { width: 12px; height: 57px; border-color: #8397a255; background: #10212c; flex-shrink: 0; }
+    #bcd-slider-neutral { z-index: 1; min-height: 3px; background: #86efac; box-shadow: 0 0 5px #86efac; }
+    .bcd-pod-readout { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+    .bcd-pod-fill-label { display: flex; gap: 6px; align-items: baseline; font-size: 9px; letter-spacing: .06em; color: #adbfcd; }
+    #bcd-pod-pct { font: 700 16px/1.1 'JetBrains Mono', monospace; color: #b3eaff; }
+    #bcd-pod-trim { font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.3; white-space: normal; }
+    .bcd-neutral-legend { display: flex; align-items: center; gap: 4px; font-size: 7px; color: #b6d3c2; white-space: nowrap; }
+    .bcd-neutral-legend i { width: 8px; height: 2px; background: #86efac; }
+    .bcd-hold-note { display: block; font-size: 7px; letter-spacing: .12em; text-align: center; color: #a3b1bb; margin-top: 7px; }
+    @media (max-width: 860px) {
+      body.is-touch #perdix-scaler { grid-template-columns: minmax(0, 1fr) 132px; gap: 6px; }
+      body.is-touch #bcd-inflator { padding-inline: 7px; }
+      body.is-touch .bcd-button-face { width: 100%; height: 51px; }
+      body.is-touch #bcd-inflator #bcd-slider { height: 48px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bcd-button-face { transition: none; } }
+
+    /* Touch labels remain readable at the smallest saved HUD scale. */
+    body.is-touch #bcd-inflator .bcd-control-button { min-height: 56px; }
+    body.is-touch #bcd-inflator .bcd-button-face { height: 53px; }
+    body.is-touch #bcd-inflator .bcd-button-label { font-size: 12px; }
+    body.is-touch #bcd-inflator .bcd-inflator-title { font-size: 10px; }
+    body.is-touch #bcd-pod-trim { font-size: 12px; }
+    body.is-touch #bcd-pod-pct { font-size: 18px; }
+    body.is-touch .bcd-neutral-legend { font-size: 8px; }
   </style>
 </head>
 <body>
@@ -1299,12 +1636,12 @@
       </header>
       <div class="splash-hero">
         <section class="splash-story" aria-labelledby="splash-title">
-          <p class="splash-eyebrow"><span></span> NORTH CAROLINA · FOSSIL LEDGES</p>
+          <p class="splash-eyebrow splash-free-play"><span aria-hidden="true"></span> FREE-TO-PLAY DIVE SIMULATOR</p>
           <h1 id="splash-title">MEG<span class="splash-ledge">LEDGE<span class="splash-ledge-seabed" aria-hidden="true">LEDGE</span></span></h1>
           <p class="splash-tagline">Offshore ledges.<br>Deep-water fossil hunting.</p>
           <p class="splash-description">Drop onto the fossil ledges off North Carolina. Work the rubble for meg teeth, watch your gas and bottom time, and get back on the ladder with your finds.</p>
           <button id="btn-enter-briefing" class="splash-launch" type="button"><span>Plan your dive</span><span aria-hidden="true">↗</span></button>
-          <p class="splash-launch-note">Check the conditions. Set your gas. Pick your depth.</p>
+          <p class="splash-launch-note">Free to play. All dive costs use in-game currency.</p>
         </section>
         <aside class="splash-discovery" aria-label="Expedition destination">
           <div class="splash-megalodon-art"><img src="assets/megalodon-graphic.png" alt="Illustrated ocean-blue megalodon with open jaws and rows of triangular teeth" width="1536" height="1024" fetchpriority="high" decoding="async" /></div>
@@ -1320,7 +1657,7 @@
           <div><svg class="scuba-icon splash-scuba-icon" aria-hidden="true"><use href="#scuba-mask"/></svg><p><strong>02 · Descend &amp; explore</strong><span>Work the ledge. Monitor gas &amp; NDL.</span></p></div>
           <div><svg class="scuba-icon splash-scuba-icon" aria-hidden="true"><use href="#scuba-tank"/></svg><p><strong>03 · Ascend &amp; surface</strong><span>Controlled ascent, safety stop &amp; boat return.</span></p></div>
         </div>
-        <footer class="splash-footer"><span>© 2026 Phillip Planes <span class="splash-footer-dot">·</span> iphilcreative.com</span><span>DEEP FOSSIL DIVE SIMULATOR</span><span id="splash-build-version" aria-label="App version"></span></footer>
+        <footer class="splash-footer"><span>© 2026 Phillip Planes <span class="splash-footer-dot">·</span> iphilcreative.com</span><span>FREE-TO-PLAY SCUBA SIMULATOR</span><span id="splash-build-version" aria-label="App version"></span></footer>
       </div>
     </main>
   </div>
@@ -1398,7 +1735,7 @@
 
     <!-- BOTTOM CENTERED SHEARWATER PERDIX OLED + BCD & BIOMETRICS -->
     <div id="perdix-scaler" class="w-full max-w-2xl mx-auto flex flex-col gap-1.5 origin-bottom transition-transform duration-150">
-      <div class="perdix-housing rounded-2xl p-1.5 sm:p-2">
+      <div class="dive-computer-main perdix-housing rounded-2xl p-1.5 sm:p-2">
         <div class="perdix-screen rounded-xl px-2.5 py-2">
           <!-- Top Row: Integrated Digital Compass Ribbon + Mix & Ascent Preset -->
           <div id="perdix-status-row" class="flex items-center justify-between gap-2 border-b border-slate-800/90 pb-1.5 mb-1.5">
@@ -1532,7 +1869,7 @@
 
       <!-- COMPACT BCD BUOYANCY & BIOMETRICS BAR -->
       <div id="bcd-bio-row" class="dive-panel rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tech">
-        <div class="flex items-center gap-2 flex-1 min-w-[220px] px-2 py-1 -my-1 rounded-lg bg-cyan-950/40 border border-cyan-400/40">
+        <div class="bcd-legacy-readout flex items-center gap-2 flex-1 min-w-[220px] px-2 py-1 -my-1 rounded-lg bg-cyan-950/40 border border-cyan-400/40">
           <span class="whitespace-nowrap rounded-md bg-slate-950/70 border border-cyan-400/50 px-1.5 py-0.5 text-cyan-300 font-extrabold tracking-wider">BCD <strong id="hud-bcd-pct" class="text-cyan-100">27%</strong></span>
           <span class="hidden sm:inline text-[9px] text-cyan-200/70 font-bold whitespace-nowrap">[Q/Z]</span>
           <div class="flex items-center gap-1 flex-1 min-w-0">
@@ -1576,6 +1913,32 @@
           <span id="hud-asc-bar-wrap" class="hidden"></span>
         </div>
       </div>
+
+      <!-- Physical-style BCD inflator. Always available alongside the dive computer. -->
+      <section id="bcd-inflator" aria-label="BCD inflation controls">
+        <div class="bcd-hose" aria-hidden="true"></div>
+        <div class="bcd-inflator-title">BCD CONTROL</div>
+        <div class="bcd-control-buttons">
+          <button id="btn-bcd-inflate" type="button" class="bcd-control-button bcd-inflate" data-bcd-hold="KeyQ" aria-label="Hold to inflate BCD" title="Hold to inflate BCD [Q]">
+            <span class="bcd-button-face"><span class="bcd-button-glyph" aria-hidden="true">+</span><span class="bcd-button-label">INFLATE <kbd class="bcd-button-key">Q</kbd></span></span>
+          </button>
+          <button id="btn-bcd-deflate" type="button" class="bcd-control-button bcd-deflate" data-bcd-hold="KeyZ" aria-label="Hold to deflate BCD" title="Hold to deflate BCD [Z]">
+            <span class="bcd-button-face"><span class="bcd-button-glyph" aria-hidden="true">−</span><span class="bcd-button-label">DEFLATE <kbd class="bcd-button-key">Z</kbd></span></span>
+          </button>
+        </div>
+        <div class="bcd-pod-gauge">
+      <div id="bcd-slider" role="meter" aria-label="BCD inflation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="27" class="pointer-events-none relative w-2.5 h-32 rounded-full bg-slate-950/25 border border-cyan-400/30 overflow-hidden shrink-0">
+        <div id="bcd-slider-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cyan-500 to-cyan-300 transition-all duration-150" style="height: 27%"></div>
+        <div id="bcd-slider-neutral" class="absolute left-0 right-0 h-[2px] bg-emerald-300 shadow-[0_0_3px_rgba(52,211,153,0.9)]" style="bottom: 32%"></div>
+      </div>
+          <div class="bcd-pod-readout">
+            <span class="bcd-pod-fill-label">AIR <strong id="bcd-pod-pct">27%</strong></span>
+            <strong id="bcd-pod-trim" class="text-emerald-300">NEUTRAL</strong>
+            <span class="bcd-neutral-legend"><i aria-hidden="true"></i>NEUTRAL MARK</span>
+          </div>
+        </div>
+        <span class="bcd-hold-note">HOLD TO ADJUST</span>
+      </section>
 
     </div>
   </div>
@@ -1629,21 +1992,15 @@
       </div>
     </div>
 
-    <!-- Left thumb column: stick + BCD slider + INFLATE/DEFLATE -->
+    <!-- Left thumb: movement stick. BCD controls now live beside the dive computer. -->
     <div id="touch-left-col" style="top: 50%; left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed -translate-y-1/2 flex items-center gap-2">
       <div id="touch-stick-zone" class="w-32 h-32 rounded-full bg-slate-950/25 border-2 border-cyan-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl shrink-0">
       <div class="text-[9px] font-mono-tech text-cyan-300/60 uppercase tracking-widest pointer-events-none">SWIM</div>
       <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/30 border-2 border-cyan-200/50 shadow-lg pointer-events-none"></div>
       </div>
-      <!-- BCD inflation slider: full top, empty bottom, neutral tick -->
-      <div id="bcd-slider" class="pointer-events-none relative w-2.5 h-32 rounded-full bg-slate-950/25 border border-cyan-400/30 overflow-hidden shrink-0">
-        <div id="bcd-slider-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cyan-500 to-cyan-300 transition-all duration-150" style="height: 27%"></div>
-        <div id="bcd-slider-neutral" class="absolute left-0 right-0 h-[2px] bg-emerald-300 shadow-[0_0_3px_rgba(52,211,153,0.9)]" style="bottom: 32%"></div>
-      </div>
-      <div class="flex flex-col gap-3 shrink-0">
-        <button data-hold="KeyQ" class="touch-btn w-20 h-16 rounded-2xl font-mono-tech text-[11px] font-bold text-emerald-300 flex items-center justify-center">INFLATE</button>
-        <button data-hold="KeyZ" class="touch-btn w-20 h-16 rounded-2xl font-mono-tech text-[11px] font-bold text-amber-300 flex items-center justify-center">DEFLATE</button>
-      </div>
+
+
+
     </div>
 
     <!-- Right thumb column: ACTION/DPV/BLOW; swipe screen to look -->
@@ -1667,20 +2024,20 @@
   <div id="briefing-screen" class="expedition-overlay hidden fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md">
     <div class="dive-panel rounded-3xl w-full max-w-5xl max-h-[94vh] overflow-y-auto custom-scroll p-3 sm:p-4 border border-cyan-400/40">
       <!-- Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cyan-500/25 pb-2 mb-2.5">
+      <div class="planner-header flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cyan-500/25 pb-2 mb-2.5">
         <div>
           <div class="text-xs font-mono-tech tracking-[0.25em] text-cyan-400 uppercase">MEG LEDGE · THE EXPEDITION</div>
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
-            Your adventure starts here.
+            Dive planner
           </h1>
-          <p class="expedition-intro">Choose your waters. Prepare your gear. Discover what lies below.</p>
+          <p class="expedition-intro">Set your site, exposure protection, and gas before boarding.</p>
           <div class="scuba-kit-strip"><span><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-mask"/></svg>MASK</span><span><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-tank"/></svg>CYLINDERS</span><span><svg class="scuba-icon" aria-hidden="true"><use href="#scuba-fins"/></svg>FINS</span></div>
         </div>
         <div class="scuba-expedition-patch" aria-label="Apex Oceanic scuba expedition"><span class="scuba-dive-flag" aria-hidden="true"></span><span>APEX OCEANIC<strong>DIVE EXPEDITION</strong><small>FRYING PAN SHOALS · NC</small></span></div>
       </div>
 
       <!-- Difficulty Level -->
-      <div class="mb-2.5">
+      <div class="planner-section planner-difficulty mb-2.5">
         <div class="flex items-center gap-2 mb-1.5">
           <span class="w-1.5 h-4 rounded bg-amber-400"></span>
           <span class="brief-section-title text-amber-300">Dive Conditions Level</span>
@@ -1690,13 +2047,14 @@
         <div id="difficulty-desc" class="text-[12px] text-slate-400 mt-1.5 leading-snug"></div>
       </div>
 
+      <section class="planner-section planner-site">
       <!-- Site Conditions & Custom Overrides -->
       <div class="flex items-center gap-2 mb-1.5">
         <span class="w-1.5 h-4 rounded bg-cyan-400"></span>
         <span class="brief-section-title text-cyan-300">Site Conditions</span>
         <span class="brief-section-sub normal-case">depth • current • visibility • weather</span>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="planner-site-picker flex flex-wrap items-center justify-between gap-2 mb-3">
         <div class="min-w-0">
           <label for="select-dive-site" class="brief-card-label block mb-1">Dive Site</label>
           <select id="select-dive-site" class="w-full bg-slate-900 border border-cyan-500/40 rounded-lg px-3 py-2 text-sm font-bold text-white cursor-pointer" aria-describedby="brief-site-name"></select>
@@ -1707,7 +2065,7 @@
           <span>↻</span> RANDOM SITE
         </button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
+      <div class="planner-conditions grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-2">
         <!-- Target Ledge Depth (Random or Custom Slider) -->
         <div class="brief-card flex flex-col justify-between">
           <div class="flex items-center justify-between">
@@ -1755,7 +2113,9 @@
         </div>
 
         <!-- Surface Weather: sun, swells, air temp, water temps -->
-        <div class="brief-card flex flex-col justify-between" style="border-color: rgba(245, 158, 11, 0.35)">
+
+      </div>
+      <div class="planner-weather brief-card flex flex-col justify-between" style="border-color: rgba(245, 158, 11, 0.35)">
           <div class="flex items-center justify-between">
             <span class="brief-card-label" style="color:#fbbf24">Surface Weather</span>
             <span id="brief-wx-icon" class="text-xl leading-none" title="Sky conditions">☀️</span>
@@ -1780,15 +2140,18 @@
           </div>
           <div id="brief-wx-desc" class="brief-hint mt-1.5">Calm seas — easy giant stride &amp; ladder exit.</div>
         </div>
-      </div>
 
+
+      </section>
+
+      <section class="planner-section planner-exposure">
       <!-- Water Temp, Exposure Suit & Lead Weighting -->
       <div class="flex items-center gap-2 mb-1.5">
         <span class="w-1.5 h-4 rounded bg-emerald-400"></span>
         <span class="brief-section-title text-emerald-300">Thermal Exposure</span>
         <span class="brief-section-sub normal-case">suit choice changes your gas burn &amp; comfort in the water</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+      <div class="planner-thermal-grid grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <!-- Water temp + wetsuit thickness selector -->
         <div class="brief-card flex flex-col justify-between" style="border-color: rgba(52, 211, 153, 0.35)">
           <div class="flex items-center justify-between">
@@ -1858,6 +2221,8 @@
         </div>
       </div>
 
+      </section>
+
       <!-- Certified divers can choose their breathing system before every launch. -->
       <div id="breathing-mode-panel" class="hidden mb-2.5 p-2.5 rounded-2xl bg-slate-950/85 border border-emerald-500/35">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -1897,14 +2262,14 @@
         <div id="rebreather-checklist-slot"></div>
       </div>
 
-      <div id="breathing-loadout-section">
+      <div id="breathing-loadout-section" class="planner-section">
       <!-- Gear Selection Grid -->
       <div class="flex items-center gap-2 mb-1.5 mt-1">
         <span class="w-1.5 h-4 rounded bg-slate-400"></span>
         <span class="brief-section-title text-slate-300">Gear Loadout</span>
         <span class="brief-section-sub normal-case">cylinder • breathing gas • optional expedition gear</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+      <div class="planner-loadout-grid grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <!-- Tank Selection: snap slider + live tank graphic -->
         <div>
           <h2 id="brief-tank-heading" class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Primary Cylinder</h2>
@@ -1926,7 +2291,7 @@
                 <span id="tank-snap-label" class="font-mono-tech text-sm font-extrabold text-white">HP Steel 100</span>
                 <span id="tank-snap-spec" class="font-mono-tech text-[11px] text-cyan-300 font-bold">100 cu ft @ 3442 PSI</span>
               </div>
-              <div class="flex items-center gap-3 mt-1.5">
+              <div class="planner-tank-body flex items-center gap-3 mt-1.5">
                 <div class="flex-1 min-w-0">
                   <input id="input-brief-tank" type="range" min="0" max="2" step="1" value="1" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
                   <div class="flex gap-1.5 mt-1.5" id="tank-pick-row">
@@ -1955,7 +2320,7 @@
         </div>
 
         <!-- Gas Mix + Optional Gear -->
-        <div class="flex flex-col justify-between gap-3">
+        <div class="planner-gas-column">
           <div>
             <h2 id="brief-mix-heading" class="text-xs font-mono-tech uppercase tracking-widest text-slate-400 mb-2">Breathing Gas</h2>
             <div class="gear-card rounded-lg p-2 border border-slate-700/80 bg-slate-900/70">
@@ -1963,7 +2328,7 @@
                 <span id="mix-snap-label" class="font-mono-tech text-sm font-extrabold text-white">Nitrox EAN32</span>
                 <span id="mix-snap-mod" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">MOD 111 ft</span>
               </div>
-              <div class="flex items-center gap-3 mt-1.5">
+              <div class="planner-gas-body flex items-center gap-3 mt-1.5">
                 <div class="flex-1 min-w-0">
                   <input id="input-brief-mix" type="range" min="0" max="3" step="1" value="2" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
                   <div class="flex gap-1.5 mt-1.5" id="gas-pick-row">
@@ -1986,7 +2351,7 @@
                   </div>
                   <div id="mix-blurb" class="text-[12px] text-slate-400 mt-1">Popular ledge mix — long bottom time inside its MOD.</div>
                 </div>
-                <div class="flex flex-col gap-1.5 shrink-0" style="min-width: 8rem">
+                <div class="planner-gas-metrics flex flex-col gap-1.5 shrink-0">
                   <div class="brief-tile">
                     <span class="tile-label">Bottom NDL</span>
                     <span class="tile-value text-emerald-300"><span id="brief-ndl">22</span><span class="tile-unit text-emerald-400/80"> min</span></span>
@@ -2000,6 +2365,9 @@
             </div>
           </div>
 
+
+        </div>
+      </div>
           <div id="brief-optgear-block">
             <h2 class="text-xs font-mono-tech uppercase tracking-widest text-amber-300 mb-2">Optional Expedition Gear</h2>
             <div class="grid grid-cols-3 gap-2">
@@ -2031,8 +2399,7 @@
               </div>
             </div>
           </div>
-        </div>
-      </div>
+
       </div>
 
       <!-- Experimental CCR pre-dive checklist -->
@@ -2116,7 +2483,7 @@
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">B</span> Blow / fan sand</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E / CLICK</span> Recover tooth</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / O2 rig / rock (click anywhere on it)</div>
-          
+
         </div>
         <div class="text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-700/60">
           Pause anytime with <strong class="text-cyan-300">[ESC]</strong> — the pause screen shows the full control list, and you can resume or return to this briefing from there.
@@ -2126,7 +2493,7 @@
       <!-- Launch Footer: sticky so SPLASH IN is always visible, no scrolling needed -->
       <div class="expedition-launch-bar sticky bottom-0 z-10 -mx-3.5 sm:-mx-5 px-3.5 sm:px-5 py-2.5 -mb-3.5 sm:-mb-5 border-t border-cyan-500/25 bg-slate-950/95 backdrop-blur-sm rounded-b-3xl flex flex-col sm:flex-row items-center justify-between gap-2.5">
         <div class="text-[11px] text-slate-400 leading-relaxed max-w-xl">
-          <strong class="text-cyan-300">Dive Plan:</strong> Teeth sit in the rubble along the ledge base — blow sand off buried finds <strong class="text-amber-300">[R]</strong>, hold your <strong class="text-emerald-300">safety stop</strong> at the O₂ rig, board the <strong class="text-cyan-300">stern ladder</strong> for a bonus.
+          <strong class="text-cyan-300">Before entry:</strong> Confirm your gas, depth, and exposure protection. Checkout uses in-game currency.
         </div>
         <button id="btn-about" class="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 text-cyan-200 font-mono-tech text-xs font-bold tracking-wider cursor-pointer transition" title="About this simulator">
           ABOUT
@@ -6856,9 +7223,11 @@
             ? `bg-slate-800 text-white border-cyan-400/60 ${d.cls}`
             : unlocked ? `bg-slate-900/50 text-slate-400 border-transparent hover:bg-slate-800/70 hover:text-slate-200 cursor-pointer`
             : `bg-slate-900/50 text-slate-600 border-transparent opacity-50 cursor-not-allowed`}`;
+          tab.title = unlocked ? d.name + ' Expedition' : Economy.tierLockReason(d.key);
+          tab.setAttribute('aria-disabled', String(!unlocked));
           tab.innerHTML = `${d.name}${unlocked ? '' : ' 🔒'}<span class="ml-1.5 font-normal text-slate-500">${d.depthMin}–${d.depthMax}'</span>`;
           tab.addEventListener('click', () => {
-            if (!unlocked) { showToast(`${d.name} TIER LOCKED — UPGRADE IN THE DIVE SHOP`, 'amber'); return; }
+            if (!Economy.ownsTier(d.key)) { showToast(Economy.tierLockReason(d.key), 'amber'); return; }
             if (game.difficulty === d.key) return;
             game.difficulty = d.key;
             try { localStorage.setItem('megledge-difficulty', d.key); } catch (e) {}
@@ -7254,6 +7623,44 @@
 
       document.getElementById('btn-enter-briefing').addEventListener('click', () => { tryMobileFullscreen(); enterBriefingFromSplash(); });
 
+      /* BCD_CONTROLS_START */
+      const BcdControls = (function () {
+        function createHoldState() {
+          const sources = new Map();
+          return Object.freeze({
+            press: function (code, source) {
+              if (code !== 'KeyQ' && code !== 'KeyZ') return;
+              sources.set(source, code);
+            },
+            release: function (source) { sources.delete(source); },
+            clear: function () { sources.clear(); },
+            isHeld: function (code) { return Array.from(sources.values()).indexOf(code) >= 0; }
+          });
+        }
+        function gauge(volume, netBuoyancy) {
+          const capacity = 1.65; // Same maximum bladder volume as the simulation.
+          const clamp = function (value, min, max) { return Math.max(min, Math.min(max, value)); };
+          const safeVolume = Number.isFinite(volume) ? clamp(volume, 0, capacity) : 0;
+          const safeBuoyancy = Number.isFinite(netBuoyancy) ? netBuoyancy : 0;
+          const otherLift = safeBuoyancy - (safeVolume - 0.45) * 26;
+          const neutralVolume = 0.45 - otherLift / 26;
+          return {
+            percent: Math.round(safeVolume / capacity * 100),
+            neutralPercent: clamp(neutralVolume / capacity * 100, 0, 100),
+            neutralReachable: neutralVolume >= 0 && neutralVolume <= capacity,
+            neutral: Math.abs(safeBuoyancy) <= 2.2
+          };
+        }
+        function layout(viewportWidth, scale, touch) {
+          const sideControls = touch ? (viewportWidth <= 860 ? 112 : 144) : 0;
+          const edgeInset = touch ? sideControls + 12 : 14;
+          return { width: Math.min(640, Math.max(1, (viewportWidth - edgeInset * 2) / scale)), edgeInset: edgeInset };
+        }
+        return Object.freeze({ createHoldState: createHoldState, gauge: gauge, layout: layout });
+      })();
+      const bcdHoldState = BcdControls.createHoldState();
+      /* BCD_CONTROLS_END */
+
       const HUD_ELEMENT_DEFS = [
         { key: 'statusRow', label: 'Status Badges', domId: 'perdix-status-row', desc: 'HDG • anchor • current • ASC/mix' },
         { key: 'compass',   label: 'Compass Ribbon', domId: 'perdix-compass-ribbon', desc: 'Digital compass strip + marker' },
@@ -7261,7 +7668,7 @@
         { key: 'ndl',       label: 'NDL Cell', domId: 'perdix-ndl-cell', desc: 'No-deco limit • dive time' },
         { key: 'gas',       label: 'Gas Cell', domId: 'perdix-gas-cell', desc: 'PSI • ATR • pony' },
         { key: 'stats',     label: 'PPO2 Stack', domId: 'perdix-stats-cell', desc: 'PPO2 • CNS • narcosis • DPV' },
-        { key: 'bcd',       label: 'BCD & Biometrics', domId: 'bcd-bio-row', desc: 'Buoyancy • effort • HR/SpO2' },
+        { key: 'bcd',       label: 'Biometrics', domId: 'bcd-bio-row', desc: 'Effort • HR/SpO2 • BCD controls always stay visible' },
         { key: 'ctrlLegend', label: 'Control Legend', domId: 'ctrl-legend', desc: 'Bottom-right key hints' }
       ];
 
@@ -7272,15 +7679,17 @@
         const btn = document.getElementById('btn-hud-scale');
 
         if (scaler) {
+          const layout = BcdControls.layout(window.innerWidth, cfg.scale, IS_TOUCH_DEVICE);
           let anchor = 'left:50%; bottom:0.85rem;';
           let originX = 'center';
           let tx = '-50%';
-          if (pos === 'bottom-left')       { anchor = 'left:0.85rem; bottom:0.85rem;'; originX = 'left';   tx = '0'; }
-          else if (pos === 'bottom-right') { anchor = 'right:0.85rem; bottom:0.85rem;'; originX = 'right';  tx = '0'; }
-          else if (pos === 'top-left')     { anchor = 'left:0.85rem; top:0.85rem;'; originX = 'left';       tx = '0'; }
-          else if (pos === 'top-right')    { anchor = 'right:0.85rem; top:0.85rem;'; originX = 'right';     tx = '0'; }
+          if (pos === 'bottom-left')       { anchor = `left:${layout.edgeInset}px; bottom:0.85rem;`; originX = 'left';   tx = '0'; }
+          else if (pos === 'bottom-right') { anchor = `right:${layout.edgeInset}px; bottom:0.85rem;`; originX = 'right';  tx = '0'; }
+          else if (pos === 'top-left')     { anchor = `left:${layout.edgeInset}px; top:0.85rem;`; originX = 'left';       tx = '0'; }
+          else if (pos === 'top-right')    { anchor = `right:${layout.edgeInset}px; top:0.85rem;`; originX = 'right';     tx = '0'; }
           const originY = pos.indexOf('top') === 0 ? 'top' : 'bottom';
-          scaler.style.cssText = `position:fixed;${anchor}width:auto;max-width:min(42rem,92vw);` +
+          const consoleWidth = layout.width;
+          scaler.style.cssText = `position:fixed;${anchor}width:${consoleWidth}px;max-width:none;` +
             `transform:translateX(${tx}) scale(${cfg.scale});transform-origin:${originY} ${originX};`;
         }
 
@@ -7327,6 +7736,7 @@
       function openHudModal() {
         if (game.phase === 'hudsetup') { closeHudModal(); return; }
         if (game.phase !== 'playing') return;
+        releaseBcdControls();
         game.phase = 'hudsetup';
         player.keys = {};
         if (document.pointerLockElement === canvas && document.exitPointerLock) {
@@ -7361,6 +7771,9 @@
           }
         }
         if (!Economy.tryCharge(isRepetitive)) return;
+        releaseBcdControls();
+        game.activeDiveTier = game.difficulty;
+        game.tierDiveRecorded = false;
         audio.init();
         audio.setMuted(!game.soundOn);
 
@@ -7505,6 +7918,7 @@
 
       function pauseDive() {
         if (game.phase !== 'playing') return;
+        releaseBcdControls();
         game.phase = 'paused';
         player.keys = {};
         audio.setMuted(true);
@@ -7522,6 +7936,7 @@
       }
 
       function endDive(incidentCause = null, boardedAtLadder = false) {
+        releaseBcdControls();
         game.phase = 'debrief';
         game.incidentCause = incidentCause;
         game.boardedAtLadder = boardedAtLadder;
@@ -8273,6 +8688,46 @@
         tbtnAction.className = cls;
       }
 
+      // Dedicated pointer holds stay independent of Q/Z keyboard state and other fingers.
+      function releaseBcdControls() {
+        bcdHoldState.clear();
+        player.keys.KeyQ = false;
+        player.keys.KeyZ = false;
+        document.querySelectorAll('[data-bcd-hold]').forEach(function (button) { button.classList.remove('is-held'); });
+      }
+      document.querySelectorAll('[data-bcd-hold]').forEach(function (button) {
+        const code = button.dataset.bcdHold;
+        button.addEventListener('pointerdown', function (event) {
+          if (game.phase !== 'playing' || event.button !== 0) return;
+          event.preventDefault(); event.stopPropagation();
+          bcdHoldState.press(code, 'pointer:' + event.pointerId);
+          button.setPointerCapture(event.pointerId);
+          button.classList.add('is-held');
+        });
+        const releasePointer = function (event) {
+          bcdHoldState.release('pointer:' + event.pointerId);
+          button.classList.toggle('is-held', game.phase === 'playing' && (bcdHoldState.isHeld(code) || !!player.keys[code]));
+        };
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) { button.addEventListener(type, releasePointer); });
+        button.addEventListener('keydown', function (event) {
+          if (event.code !== 'Space' && event.code !== 'Enter') return;
+          event.preventDefault(); event.stopPropagation();
+          if (game.phase === 'playing') bcdHoldState.press(code, 'button:' + code + ':' + event.code);
+        });
+        button.addEventListener('keyup', function (event) {
+          if (event.code !== 'Space' && event.code !== 'Enter') return;
+          event.preventDefault(); event.stopPropagation();
+          bcdHoldState.release('button:' + code + ':' + event.code);
+        });
+        button.addEventListener('blur', function () {
+          bcdHoldState.release('button:' + code + ':Space');
+          bcdHoldState.release('button:' + code + ':Enter');
+        });
+        button.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+      });
+      window.addEventListener('blur', releaseBcdControls);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) releaseBcdControls(); });
+
       document.querySelectorAll('[data-hold]').forEach((btn) => {
         const code = btn.getAttribute('data-hold');
         const setHold = (active) => {
@@ -8934,11 +9389,11 @@
         const maxBladderVol = 1.65; // Max physical bladder volume (1.0 = ~35 lbs lift)
         const maxSurfaceMoles = maxBladderVol * ata;
 
-        if (player.keys['KeyQ']) {
+        if (player.keys['KeyQ'] || bcdHoldState.isHeld('KeyQ')) {
           game.bcdSurfaceMoles = Math.min(maxSurfaceMoles, game.bcdSurfaceMoles + dt * 0.6 * ata);
           if (bcdSoundTimer <= 0) { audio.playBcdSound(true); bcdSoundTimer = 0.22; }
         }
-        if (player.keys['KeyZ']) {
+        if (player.keys['KeyZ'] || bcdHoldState.isHeld('KeyZ')) {
           const hadGas = game.bcdSurfaceMoles > 0.004; // no gas left = no noise, no bubbles
           game.bcdSurfaceMoles = Math.max(0.0, game.bcdSurfaceMoles - dt * 0.95 * Math.max(1.0, ata * 0.65));
           if (hadGas && bcdSoundTimer <= 0) {
@@ -10266,7 +10721,8 @@
           }
         }
 
-        const bcdPct = Math.min(100, Math.round((game.bcdGasVol / 1.4) * 100));
+        const bcdGauge = BcdControls.gauge(game.bcdGasVol, game.netBuoyancyLbs);
+        const bcdPct = bcdGauge.percent;
         const bladderT = bcdPct <= 5 ? 0.5 : 3 + 21 * (bcdPct / 100);
         hudEls.bcdBladder.setAttribute('d',
           `M 8 30 C 20 ${30 - bladderT}, 64 ${30 - bladderT}, 76 30 C 64 ${30 - bladderT * 0.45}, 20 ${30 - bladderT * 0.45}, 8 30 Z`);
@@ -10283,12 +10739,17 @@
         hudEls.bcdMarker.style.bottom = `${50 + rateNorm * 45}%`;
         hudEls.bcdMarker.textContent = rateNorm > 0.08 ? '▲' : (rateNorm < -0.08 ? '▼' : '●');
         if (hudEls.bcdSliderFill) {
-          const bcdVolPct = Math.max(0, Math.min(100, (game.bcdGasVol / 1.65) * 100));
-          hudEls.bcdSliderFill.style.height = `${bcdVolPct}%`;
-          const restLbs = game.netBuoyancyLbs - (game.bcdGasVol - 0.45) * 26.0;
-          const neutralVol = Math.max(0, Math.min(1.65, 0.45 - restLbs / 26.0));
-          hudEls.bcdSliderNeutral.style.bottom = `${(neutralVol / 1.65) * 100}%`;
+          hudEls.bcdSliderFill.style.height = `${bcdPct}%`;
+          hudEls.bcdSliderNeutral.style.bottom = `${bcdGauge.neutralPercent}%`;
+          const meter = document.getElementById('bcd-slider');
+          meter.setAttribute('aria-valuenow', String(bcdPct));
+          meter.setAttribute('aria-valuetext', `${bcdPct}% full; neutral target ${Math.round(bcdGauge.neutralPercent)}%${bcdGauge.neutralReachable ? '' : ' (outside BCD capacity)'}`);
         }
+        document.getElementById('bcd-pod-pct').textContent = `${bcdPct}%`;
+        document.querySelectorAll('[data-bcd-hold]').forEach(function (button) {
+          const code = button.dataset.bcdHold;
+          button.classList.toggle('is-held', game.phase === 'playing' && (!!player.keys[code] || bcdHoldState.isHeld(code)));
+        });
         hudEls.bcdMarker.style.color = Math.abs(game.ascentRateFpm) > 60 ? '#f87171' : '#67e8f9';
         if (game.netBuoyancyLbs > 2.2) {
           hudEls.buoyancyLabel.textContent = `POS +${Math.round(game.netBuoyancyLbs)}lb`;
@@ -10300,6 +10761,10 @@
           hudEls.buoyancyLabel.textContent = 'NEUTRAL';
           hudEls.buoyancyLabel.className = 'font-bold text-emerald-300 whitespace-nowrap';
         }
+
+        const podTrim = document.getElementById('bcd-pod-trim');
+        podTrim.textContent = hudEls.buoyancyLabel.textContent;
+        podTrim.className = hudEls.buoyancyLabel.className;
 
         const clampedAscent = Math.max(0, game.ascentRateFpm);
         hudEls.ascentRate.textContent = `${Math.round(clampedAscent)} ft/m`;
@@ -10535,6 +11000,7 @@
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        applyHudPrefs();
 
         if (IS_TOUCH_DEVICE && window.innerHeight > window.innerWidth && game.phase === 'playing') {
           pauseDive();
@@ -10547,6 +11013,103 @@
       // maintenance and per-dive costs (boat charter + gas fill + consumables).
       // Save data lives in localStorage under megledge-career-v1.
       // =========================================================================
+      /* CERTIFICATION_KNOWLEDGE_START
+         Original simulator questions. Background references:
+         https://dan.org/alert-diver/article/nitrox-diving-safety/
+         https://www.padi.com/us/en/blog/deep-diving-what-to-expect
+         https://dan.org/alert-diver/article/drysuit-buoyancy/
+         https://world.dan.org/safety-prevention/diver-safety/divers-blog/proper-disposal-of-used-rebreather-scrubber/
+         In-game progression only; these tests do not award real diving qualifications. */
+      const CertificationKnowledge = (function () {
+        const bank = {
+          nitrox: [
+            { prompt: 'Before using a nitrox cylinder, what must match your dive plan?', options: ['The cylinder paint and your suit color', 'The analyzed oxygen mix, computer setting, and maximum operating depth', 'Only the cylinder pressure'], answer: 1, explanation: 'Analyze the gas and use its actual oxygen fraction when setting the computer and checking MOD. Cylinder color does not establish its contents.' },
+            { prompt: 'At the same oxygen partial-pressure limit, a higher oxygen fraction means…', options: ['A shallower maximum operating depth', 'An unlimited depth rating', 'A deeper maximum operating depth'], answer: 0, explanation: 'Increasing the oxygen fraction makes the oxygen limit occur at a shallower depth. Nitrox is not a way to extend the depth limit.' },
+            { prompt: 'Your planned ledge is deeper than the selected mix’s MOD. What should change?', options: ['Keep the mix and ignore the warning', 'Use a larger cylinder without changing the plan', 'Choose a compatible gas and depth before entering'], answer: 2, explanation: 'Match both gas and planned depth to the MOD. More cylinder capacity does not change oxygen exposure at a given depth.' },
+            { prompt: 'What does nitrox offer in this simulator when you stay inside its MOD?', options: ['No need to monitor gas', 'More no-decompression time than air at the same depth', 'Protection from every diving hazard'], answer: 1, explanation: 'The game gives nitrox a longer NDL at the same depth. Gas reserves, oxygen exposure, and ascent control still matter.' }
+          ],
+          deep: [
+            { prompt: 'On open circuit, how does going deeper affect gas use for the same breathing effort?', options: ['The same cylinder lasts longer', 'Depth has no effect', 'Gas is used faster because ambient pressure is higher'], answer: 2, explanation: 'A regulator supplies gas at ambient pressure. At greater depth, each breath uses more gas from the cylinder.' },
+            { prompt: 'Compared with a shallower dive, a deeper air dive generally has…', options: ['Less available no-decompression time', 'Unlimited bottom time', 'No need for a dive computer'], answer: 0, explanation: 'Greater depth increases inert-gas uptake and reduces available NDL. Watch both bottom time and gas.' },
+            { prompt: 'You become confused while hunting deep. Which response fits the game’s narcosis warning?', options: ['Keep hunting until the cylinder is empty', 'Stop the task and make a controlled move to shallower water', 'Descend farther to clear your head'], answer: 1, explanation: 'Narcosis can impair judgment. Stop the task rather than pushing deeper; reducing depth is the appropriate direction.' },
+            { prompt: 'What is the purpose of the planned turn pressure?', options: ['To leave only enough gas for one more fossil', 'To mark when a cylinder becomes empty', 'To preserve gas for the return and ascent'], answer: 2, explanation: 'Turn pressure is a planning boundary that protects return and ascent gas. Finding another tooth does not increase your reserve.' }
+          ],
+          drysuit: [
+            { prompt: 'What is the dry suit’s main role in the simulator?', options: ['Thermal protection in cold water', 'Producing breathing oxygen', 'Removing decompression obligations'], answer: 0, explanation: 'A dry suit provides exposure protection. It does not supply breathing gas or remove gas and decompression limits.' },
+            { prompt: 'As a diver ascends, gas trapped in a suit tends to…', options: ['Disappear', 'Expand and increase buoyancy', 'Stay the same volume at every depth'], answer: 1, explanation: 'Decreasing pressure lets gas expand. Dry suit diving requires practiced control of that changing gas volume.' },
+            { prompt: 'Before a dry suit dive, what deserves attention?', options: ['Only the color of the suit', 'Only the number of fossils expected', 'Seals, closures, valves, and appropriate weighting'], answer: 2, explanation: 'The complete exposure system and buoyancy setup matter. A dry suit is equipment that needs checks, maintenance, and suitable training.' },
+            { prompt: 'In Meg Ledge, passing the Dry Suit Diver test…', options: ['Immediately gives you a free dry suit', 'Unlocks the ability to purchase and use the dry suit', 'Makes every depth safe'], answer: 1, explanation: 'The certification unlock and the suit purchase are separate steps. Depth and gas restrictions still apply.' }
+          ],
+          rebreather: [
+            { prompt: 'What is the scrubber’s job?', options: ['Add unlimited oxygen', 'Increase cylinder pressure', 'Remove carbon dioxide from exhaled gas'], answer: 2, explanation: 'The absorbent removes carbon dioxide. An oxygen supply does not make an exhausted scrubber usable.' },
+            { prompt: 'What is the independent bailout cylinder for?', options: ['An open-circuit breathing supply if the loop is unsafe', 'A substitute for all pre-dive checks', 'Extra buoyancy only'], answer: 0, explanation: 'Bailout is a breathing system independent of the loop. In this simulator, [P] switches to bailout and ends the CCR dive.' },
+            { prompt: 'Before launching CCR in this game, what must be ready?', options: ['Only the setpoint button', 'Cell, loop, scrubber, and bailout checks, with bailout equipped', 'Only a full diluent cylinder'], answer: 1, explanation: 'The game requires the complete CCR checklist and an equipped bailout supply. One full cylinder is not a complete preflight.' },
+            { prompt: 'The loop has an unsafe gas alarm. What should you avoid doing?', options: ['Ending the fossil hunt', 'Using the independent bailout as needed', 'Assuming the controller will always fix the fault while you keep hunting'], answer: 2, explanation: 'Automation does not guarantee breathable loop gas. In the game, respond to an unsafe loop and abort on bailout rather than continuing the hunt.' }
+          ]
+        };
+        function questions(id) {
+          if (!Object.prototype.hasOwnProperty.call(bank, id)) throw new Error('Unknown certification');
+          return bank[id];
+        }
+        function grade(id, answers) {
+          const quiz = questions(id);
+          const complete = Array.isArray(answers) && answers.length === quiz.length && quiz.every(function (q, i) {
+            return Number.isInteger(answers[i]) && answers[i] >= 0 && answers[i] < q.options.length;
+          });
+          const correct = complete ? quiz.filter(function (q, i) { return answers[i] === q.answer; }).length : 0;
+          return { complete: complete, correct: correct, total: quiz.length, passed: complete && correct === quiz.length };
+        }
+        // One transaction gate: incomplete/failed tests and repeats never spend or unlock.
+        function complete(career, id, answers, price, reserve) {
+          const result = grade(id, answers);
+          if (!result.passed) return Object.assign(result, { status: 'retry' });
+          if (career.certs.indexOf(id) >= 0) return Object.assign(result, { status: 'owned' });
+          if (!Number.isFinite(price) || price < 0 || !Number.isFinite(reserve) || reserve < 0 || !Number.isFinite(career.wallet) || career.wallet - price < reserve) {
+            return Object.assign(result, { status: 'funds' });
+          }
+          career.wallet -= price;
+          career.spent += price;
+          career.certs.push(id);
+          return Object.assign(result, { status: 'awarded' });
+        }
+        return Object.freeze({ questions: questions, grade: grade, complete: complete });
+      })();
+      /* CERTIFICATION_KNOWLEDGE_END */
+
+      /* TIER_PROGRESSION_START */
+      const TierProgression = (function () {
+        const ids = ['beginner', 'intermediate', 'advanced'];
+        function counts(saved) {
+          const result = {};
+          ids.forEach(function (id) {
+            const value = saved && saved[id];
+            result[id] = Number.isSafeInteger(value) && value >= 0 ? value : 0;
+          });
+          return result;
+        }
+        function missing(career, id) {
+          if (ids.indexOf(id) < 0) return ['Unknown expedition tier'];
+          const requirements = [];
+          if (id !== 'beginner' && career.certs.indexOf('nitrox') < 0) requirements.push('Nitrox Diver certification');
+          if (id === 'advanced') {
+            if (career.tiers.indexOf('intermediate') < 0) requirements.push('Intermediate Expedition unlock');
+            if (counts(career.tierDives).intermediate < 1) requirements.push('1 completed Intermediate dive');
+          }
+          return requirements;
+        }
+        function canUse(career, id) {
+          return id === 'beginner' || (career.tiers.indexOf(id) >= 0 && missing(career, id).length === 0);
+        }
+        function recordDive(career, id, completed) {
+          if (!completed || ids.indexOf(id) < 0) return false;
+          career.tierDives = counts(career.tierDives);
+          career.tierDives[id] += 1;
+          return true;
+        }
+        return Object.freeze({ counts: counts, missing: missing, canUse: canUse, recordDive: recordDive });
+      })();
+      /* TIER_PROGRESSION_END */
+
       const Economy = (function () {
         const KEY = 'megledge-career-v1';
         const START_WALLET = 300;   // enough for 3 beginner trips (charter + AL80 air fill, ~$93 each)
@@ -10566,7 +11129,7 @@
         const CCR_DIVE_COST = 45; // sorb + oxygen per dive on the loop
 
         const CERTS = [
-          { id: 'nitrox',      name: 'Nitrox Diver',     price: 270, desc: 'Required to dive EAN28 / EAN32 / EAN36 fills. Longer NDL inside the MOD.' },
+          { id: 'nitrox',      name: 'Nitrox Diver',     price: 270, desc: 'Required for EAN28 / EAN32 / EAN36 fills and Intermediate / Advanced expedition tiers. Longer NDL inside the MOD.' },
           { id: 'deep',        name: 'Deep Diver',       price: 375, desc: 'Required below 100 ft. Raises the ledge-depth limit from 100 to 125 ft.' },
           { id: 'drysuit',     name: 'Dry Suit Diver',   price: 375, desc: 'Required to purchase and dive the dry suit.' },
           { id: 'rebreather',  name: 'Rebreather Diver', price: 600, desc: 'CCR setpoints, cell voting, scrubber management and open-circuit bailout procedures.' }
@@ -10594,6 +11157,7 @@
             owned: ['AL80', 'AIR', 'pony', 'reg'],
             certs: [],
             tiers: ['beginner'],
+            tierDives: { beginner: 0, intermediate: 0, advanced: 0 },
             sites: [0, 2],
             condition: { reg: 100, dpv: 100, drysuit: 100, rebreather: 100 },
             useRebreather: true,
@@ -10610,6 +11174,7 @@
             const legacy = p.econVersion !== 2;
             career = Object.assign(defaults(), p);
             career.condition = Object.assign(defaults().condition, p.condition || {});
+            career.tierDives = TierProgression.counts(p.tierDives);
             if (legacy) {
               // One-time top-up: every career can afford its first 3 beginner trips.
               career.wallet = Math.max(career.wallet, START_WALLET);
@@ -10626,7 +11191,12 @@
           return owns(id);
         }
         function ownsMix(id) { return id === 'AIR' || hasCert('nitrox'); }
-        function ownsTier(id) { return id === 'beginner' || career.tiers.indexOf(id) >= 0; }
+        function ownsTier(id) { return TierProgression.canUse(career, id); }
+        function tierLockReason(id) {
+          const missing = TierProgression.missing(career, id);
+          if (missing.length) return 'Requires ' + missing.join(' + ');
+          return ownsTier(id) ? '' : 'Purchase the ' + (id === 'advanced' ? 'Advanced' : 'Intermediate') + ' Expedition in the dive shop';
+        }
         function cond(id) { return career.condition[id] == null ? 100 : career.condition[id]; }
 
         // Both purchases are required for CCR. Open circuit always remains available.
@@ -10755,7 +11325,7 @@
           if (!ownsTank(game.selectedOcTank.id)) game.selectedOcTank = TANKS[0];
           game.selectedTank = rebreatherActive() ? game.selectedCcrTank : game.selectedOcTank;
           if (!ownsMix(game.selectedMix.id)) game.selectedMix = GAS_MIXES[0];
-          if (!ownsTier(game.difficulty)) game.difficulty = 'beginner';
+          if (!ownsTier(game.difficulty)) game.difficulty = ownsTier('intermediate') ? 'intermediate' : 'beginner';
         }
 
         // --- money ------------------------------------------------------------
@@ -10780,6 +11350,11 @@
           career.wallet += credited;
           career.earned += credited;
           career.dives += 1;
+          if (!game.tierDiveRecorded) {
+            // Entry alone does not count: finish an actual submerged dive without a fatal incident.
+            TierProgression.recordDive(career, game.activeDiveTier, !game.incidentCause && game.maxDepth >= 10);
+            game.tierDiveRecorded = true;
+          }
           SERVICEABLE.forEach(function (s) {
             const ownedItem = s.id === 'reg' || owns(s.id);
             const usedItem = s.id !== 'rebreather' || rebreatherActive();
@@ -10807,17 +11382,30 @@
         checkoutEl.classList.add('expedition-overlay');
 
         function walletChip(id) {
-          return el('span', 'font-mono-tech text-xs font-bold text-amber-300', '');
+          const chip = el('span', 'cash-wallet');
+          chip.id = id;
+          return chip;
+        }
+        function renderCashWallet(node) {
+          node.classList.add('cash-wallet');
+          node.setAttribute('role', 'group');
+          node.setAttribute('aria-label', 'In-game wallet: ' + money(career.wallet));
+          const badge = el('span', 'cash-wallet-symbol', '$');
+          badge.setAttribute('aria-hidden', 'true');
+          const copy = el('span', 'cash-wallet-copy');
+          copy.appendChild(el('span', 'cash-wallet-label', 'DIVE CASH · IN-GAME'));
+          copy.appendChild(el('span', 'cash-wallet-value', money(career.wallet)));
+          node.replaceChildren(badge, copy);
         }
         const walletSplash = walletChip('economy-wallet-splash');
         const walletBrief = walletChip('economy-wallet-brief');
         function refreshWalletUI() {
-          walletSplash.textContent = 'Wallet: ' + money(career.wallet);
-          walletBrief.textContent = 'Wallet: ' + money(career.wallet);
+          renderCashWallet(walletSplash);
+          renderCashWallet(walletBrief);
           const w = document.getElementById('economy-wallet-debrief');
           if (w) w.textContent = 'Career wallet: ' + money(career.wallet) + '  •  dives: ' + career.dives;
           const sw = document.getElementById('economy-shop-wallet');
-          if (sw) sw.textContent = 'Wallet: ' + money(career.wallet);
+          if (sw) renderCashWallet(sw);
         }
         function renderDebriefWallet() {
           const anchor = document.getElementById('debrief-value');
@@ -10844,25 +11432,14 @@
         const shopHead = el('div', 'apex-shop-head');
         const shopBrand = el('div', 'apex-shop-brand');
         shopBrand.setAttribute('aria-label', 'Apex Oceanic Dive Shop');
-        const shopLogo = el('div', 'apex-shop-logo');
-        const apexLogo = document.querySelector('svg[aria-label="Apex Oceanic Logo"]');
-        if (apexLogo) {
-          const logoSvg = apexLogo.cloneNode(true);
-          logoSvg.setAttribute('class', 'apex-shop-vector-logo');
-          logoSvg.setAttribute('aria-hidden', 'true');
-          logoSvg.removeAttribute('role');
-          logoSvg.removeAttribute('aria-label');
-          const logoGrad = logoSvg.querySelector('linearGradient');
-          if (logoGrad) {
-            logoGrad.id = 'apexShopBlueGrad';
-            logoSvg.querySelectorAll('[fill="url(#apexBlueGrad)"]').forEach(function (n) {
-              n.setAttribute('fill', 'url(#apexShopBlueGrad)');
-            });
-          }
-          shopLogo.appendChild(logoSvg);
-        } else {
-          shopLogo.textContent = 'AO';
-        }
+        const shopLogo = el('div', 'apex-shop-logo apex-shop-sign');
+        const shopSign = el('img');
+        shopSign.src = 'assets/dive-shop-flag-sign.png';
+        shopSign.alt = 'Apex Oceanic Dive Shop — weathered red-and-white diver-down flag sign';
+        shopSign.width = 2060;
+        shopSign.height = 763;
+        shopSign.decoding = 'async';
+        shopLogo.appendChild(shopSign);
         shopBrand.appendChild(shopLogo);
         const shopBrandText = el('div', 'apex-shop-brand-text');
         shopBrandText.appendChild(el('div', 'apex-shop-eyebrow', 'Your local dive headquarters'));
@@ -11020,14 +11597,147 @@
         }
 
         function renderCerts() {
-          CERTS.forEach(function (c) {
-            const owned = hasCert(c.id);
-            shopList.appendChild(itemRow(c.name, c.desc, owned
-              ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'CERTIFIED')
-              : buyBtn(money(c.price), affordable(c.price), function () {
-                  if (spend(c.price, c.name + ' certification')) { career.certs.push(c.id); save(); renderShop(); refreshLocks(); refreshDepthLimit(); }
-                })));
+          shopList.appendChild(el('p', 'certification-shop-note', 'Earn simulator certifications by passing a four-question test. All answers must be correct. Retries are free; the in-game fee is charged only on a pass.'));
+          CERTS.forEach(function (cert) {
+            const owned = hasCert(cert.id);
+            const actions = el('div', 'certification-shop-actions');
+            if (owned) actions.appendChild(el('span', 'text-xs text-emerald-300', 'CERTIFIED'));
+            const button = buyBtn(owned ? 'Review test' : 'Take test · ' + money(cert.price), owned || affordable(cert.price), function () {
+              openCertificationTest(cert);
+            });
+            actions.appendChild(button);
+            shopList.appendChild(itemRow(cert.name, cert.desc, actions));
           });
+        }
+
+        // The native dialog supplies focus trapping, Escape handling, and an inert background.
+        const certDialog = el('dialog', 'expedition-overlay certification-exam');
+        certDialog.id = 'certification-exam';
+        certDialog.setAttribute('aria-labelledby', 'certification-exam-title');
+        certDialog.setAttribute('aria-describedby', 'certification-exam-scope');
+        const certPanel = el('div', 'dive-panel');
+        certDialog.appendChild(certPanel);
+        document.body.appendChild(certDialog);
+        let certReturnFocus = null;
+        certDialog.addEventListener('close', function () {
+          if (certReturnFocus && certReturnFocus.isConnected) certReturnFocus.focus();
+          else if (storeTab) storeTab.focus();
+        });
+        function openCertificationTest(cert) {
+          if (game.phase !== 'briefing' || certDialog.open) return;
+          certReturnFocus = document.activeElement;
+          const reviewing = hasCert(cert.id);
+          const quiz = CertificationKnowledge.questions(cert.id);
+          let answers = new Array(quiz.length).fill(null);
+          let submitted = false;
+          certPanel.replaceChildren();
+          const head = el('div', 'certification-exam-head');
+          const titleBlock = el('div');
+          titleBlock.appendChild(el('div', 'expedition-dialog-eyebrow', 'APEX OCEANIC · KNOWLEDGE CHECK'));
+          const title = el('h2', null, cert.name + (reviewing ? ' · Review' : ' · Test'));
+          title.id = 'certification-exam-title';
+          titleBlock.appendChild(title);
+          head.appendChild(titleBlock);
+          const close = el('button', 'expedition-secondary', 'Close');
+          close.type = 'button';
+          close.addEventListener('click', function () { certDialog.close(); });
+          head.appendChild(close);
+          certPanel.appendChild(head);
+          const scope = el('p', 'certification-exam-scope', 'Simulator unlock only. This is not a real-world scuba qualification or a substitute for instructor-led training.');
+          scope.id = 'certification-exam-scope';
+          certPanel.appendChild(scope);
+          certPanel.appendChild(el('p', 'certification-exam-terms', '4 questions · All 4 required · Free retries · ' + (reviewing ? 'Already certified: review is free.' : money(cert.price) + ' in-game fee, charged only after you pass.')));
+          const form = el('form', 'certification-exam-form');
+          certPanel.appendChild(form);
+          const feedback = el('div', 'certification-exam-feedback');
+          feedback.setAttribute('role', 'status');
+          feedback.setAttribute('aria-live', 'polite');
+          feedback.tabIndex = -1;
+          const progress = el('p', 'certification-exam-progress', '0 of 4 answered');
+          const fields = [];
+          quiz.forEach(function (question, index) {
+            const field = el('fieldset', 'certification-exam-question');
+            field.appendChild(el('legend', null, (index + 1) + '. ' + question.prompt));
+            // Shuffle the presentation, preserving canonical answer indices for grading.
+            const order = question.options.map(function (_, i) { return i; });
+            for (let i = order.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              const swap = order[i]; order[i] = order[j]; order[j] = swap;
+            }
+            order.forEach(function (option) {
+              const label = el('label', 'certification-exam-option');
+              const input = el('input');
+              input.type = 'radio'; input.name = 'cert-answer-' + index;
+              input.value = String(option); input.required = true;
+              input.addEventListener('change', function () {
+                answers[index] = option;
+                const count = answers.filter(function (answer) { return answer !== null; }).length;
+                progress.textContent = count + ' of ' + quiz.length + ' answered';
+                submit.disabled = !CertificationKnowledge.grade(cert.id, answers).complete;
+              });
+              label.appendChild(input);
+              label.appendChild(el('span', null, question.options[option]));
+              field.appendChild(label);
+            });
+            fields.push(field);
+            form.appendChild(field);
+          });
+          form.appendChild(feedback);
+          const actions = el('div', 'certification-exam-actions');
+          actions.appendChild(progress);
+          const submit = el('button', 'expedition-action', 'Submit test');
+          submit.type = 'submit'; submit.disabled = true;
+          const retry = el('button', 'expedition-secondary', 'Retry test');
+          retry.type = 'button'; retry.hidden = true;
+          retry.addEventListener('click', function () {
+            certDialog.close(); openCertificationTest(cert);
+          });
+          const bottomClose = el('button', 'expedition-secondary', 'Close');
+          bottomClose.type = 'button';
+          bottomClose.addEventListener('click', function () { certDialog.close(); });
+          actions.appendChild(bottomClose);
+          actions.appendChild(retry);
+          actions.appendChild(submit);
+          form.appendChild(actions);
+          form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (submitted || game.phase !== 'briefing') return;
+            const assessed = CertificationKnowledge.grade(cert.id, answers);
+            if (!assessed.complete) return;
+            submitted = true;
+            const result = CertificationKnowledge.complete(career, cert.id, answers, cert.price, MIN_RESERVE);
+            submit.disabled = true;
+            fields.forEach(function (field, i) {
+              field.disabled = true;
+              const correct = answers[i] === quiz[i].answer;
+              field.classList.add(correct ? 'is-correct' : 'is-incorrect');
+              field.appendChild(el('p', 'certification-exam-explanation', (correct ? 'Correct. ' : 'Correct answer: ' + quiz[i].options[quiz[i].answer] + '. ') + quiz[i].explanation));
+            });
+            if (result.status === 'awarded') {
+              save(); renderShop(); applyOwnership(); refreshLocks(); refreshDepthLimit(); refreshWalletUI(); renderDifficultyCards(); updateBriefingUI();
+              feedback.textContent = '4/4 — ' + cert.name + ' unlocked. ' + money(cert.price) + ' in-game fee paid. ' + cert.desc;
+              feedback.classList.add('is-passed');
+              showToast(cert.name.toUpperCase() + ' — TEST PASSED', 'emerald');
+            } else if (result.status === 'owned') {
+              feedback.textContent = '4/4 — Review passed. Your certification stays unlocked. No fee charged.';
+              feedback.classList.add('is-passed');
+            } else if (result.status === 'funds') {
+              feedback.textContent = '4/4 — Knowledge check passed, but the unlock needs ' + money(cert.price) + ' plus ' + money(MIN_RESERVE) + ' kept for diving. No fee charged. Return when your wallet covers both.';
+              retry.hidden = false;
+            } else {
+              feedback.textContent = result.correct + '/' + result.total + ' — Review the explanations, then retry for 4/4. No fee charged.';
+              retry.hidden = false;
+            }
+            submit.hidden = true;
+            bottomClose.textContent = 'Continue';
+            if (result.status === 'awarded' || result.status === 'owned') {
+              bottomClose.classList.replace('expedition-secondary', 'expedition-action');
+            }
+            progress.textContent = result.correct + ' of ' + result.total + ' correct';
+            feedback.focus();
+          });
+          certDialog.showModal();
+          title.tabIndex = -1; title.focus();
         }
 
         function renderSites() {
@@ -11044,16 +11754,29 @@
         }
 
         function renderTiers() {
-          TIERS.forEach(function (t) {
-            const owned = ownsTier(t.id);
-            const reqOk = !t.requires || ownsTier(t.requires);
-            let sub = t.desc;
-            if (t.requires && !reqOk) sub += '  •  requires Intermediate Expedition first';
-            shopList.appendChild(itemRow(t.name, sub, owned
-              ? el('span', 'shrink-0 font-mono-tech text-xs font-bold text-emerald-300', 'UNLOCKED')
-              : buyBtn(money(t.price), reqOk && affordable(t.price), function () {
-                  if (spend(t.price, t.name)) { career.tiers.push(t.id); save(); renderShop(); renderDifficultyCards(); }
-                })));
+          TIERS.forEach(function (tier) {
+            const purchased = career.tiers.indexOf(tier.id) >= 0;
+            const unlocked = ownsTier(tier.id);
+            const missing = TierProgression.missing(career, tier.id);
+            let sub = tier.desc + '  •  Requires Nitrox Diver certification';
+            if (tier.id === 'advanced') {
+              sub += ' + Intermediate Expedition + 1 completed Intermediate dive (' + career.tierDives.intermediate + '/1)';
+            }
+            if (missing.length) sub += '  •  Still needed: ' + missing.join(' + ');
+            let action;
+            if (purchased) {
+              action = el('span', 'shrink-0 font-mono-tech text-xs font-bold ' + (unlocked ? 'text-emerald-300' : 'text-amber-300'), unlocked ? 'UNLOCKED' : 'PURCHASED · REQUIREMENTS PENDING');
+            } else {
+              action = buyBtn('UNLOCK ' + money(tier.price), missing.length === 0 && affordable(tier.price), function () {
+                // Recheck at purchase time as well as when rendering the button.
+                const stillMissing = TierProgression.missing(career, tier.id);
+                if (stillMissing.length) { showToast(tierLockReason(tier.id), 'amber'); return; }
+                if (career.tiers.indexOf(tier.id) >= 0) return;
+                if (spend(tier.price, tier.name)) { career.tiers.push(tier.id); save(); renderShop(); renderDifficultyCards(); }
+              });
+              if (missing.length) action.title = tierLockReason(tier.id);
+            }
+            shopList.appendChild(itemRow(tier.name, sub, action));
           });
         }
 
@@ -11209,7 +11932,30 @@
             tabs.setAttribute('role', 'tablist');
             tabs.setAttribute('aria-label', 'Dive planning');
             planTab = el('button', 'planning-tab', 'DIVE PLAN');
-            storeTab = el('button', 'planning-tab', 'Apex Oceanic Dive Shop');
+            const planDiver = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            planDiver.setAttribute('class', 'planning-diver-icon');
+            planDiver.setAttribute('aria-hidden', 'true');
+            planDiver.setAttribute('focusable', 'false');
+            const planDiverUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            planDiverUse.setAttribute('href', '#scuba-diver');
+            planDiver.appendChild(planDiverUse);
+            planTab.prepend(planDiver);
+            storeTab = el('button', 'planning-tab planning-tab-shop-sign');
+            storeTab.setAttribute('aria-label', 'Dive Shop — get upgrades, gear, gas, and certifications');
+            storeTab.title = 'Apex Oceanic Dive Shop — gear, gas, and certifications';
+            const shopTabSign = el('img');
+            shopTabSign.src = 'assets/dive-shop-flag-sign.png';
+            shopTabSign.alt = '';
+            shopTabSign.setAttribute('aria-hidden', 'true');
+            shopTabSign.width = 2060;
+            shopTabSign.height = 763;
+            shopTabSign.decoding = 'async';
+            storeTab.appendChild(shopTabSign);
+            const shopTabNote = el('span', 'planning-shop-upgrades');
+            shopTabNote.setAttribute('aria-hidden', 'true');
+            shopTabNote.appendChild(el('strong', null, 'Get upgrades'));
+            shopTabNote.appendChild(el('span', null, 'Gear · gas · certifications'));
+            storeTab.appendChild(shopTabNote);
             [planTab, storeTab].forEach(function (tab, i) {
               tab.type = 'button';
               tab.id = i ? 'dive-shop-tab' : 'dive-plan-tab';
@@ -11228,13 +11974,13 @@
             shopEl.setAttribute('role', 'tabpanel');
             shopEl.setAttribute('aria-labelledby', 'dive-shop-tab');
             shopEl.tabIndex = 0;
-            panel.insertBefore(tabs, footer);
+            // Keep the wallet beside the shop entrance in one accessible header tablist.
+            tabs.insertBefore(walletBrief, storeTab);
+            header.appendChild(tabs);
             panel.insertBefore(planningPanel, footer);
             panel.insertBefore(shopEl, footer);
             shopClose.addEventListener('click', function () { planTab.focus(); });
           }
-          const header = document.querySelector('#briefing-screen .dive-panel > div');
-          if (header) header.appendChild(walletBrief);
           document.querySelectorAll('[data-breathing-mode]').forEach(function (btn) {
             btn.addEventListener('click', function () { setRebreatherMode(btn.dataset.breathingMode === 'ccr'); });
           });
@@ -11258,6 +12004,7 @@
           ownsTank: ownsTank,
           ownsMix: ownsMix,
           ownsTier: ownsTier,
+          tierLockReason: tierLockReason,
           maxDepthFt: maxDepthFt,
           comfortF: comfortF,
           sacMultiplier: sacMultiplier,
