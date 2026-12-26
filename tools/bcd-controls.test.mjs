@@ -112,16 +112,16 @@ test('releasing a pointer does not clear a separately held Q keyboard key', () =
   assert.equal(f.inflate.classes.has('is-held'), true);
 });
 
-test('phone and tablet HUD widths reserve space for both thumb-control columns at every scale', () => {
+test('mobile readouts clear the joystick and the fixed bottom-right BCD dock at every scale', () => {
   for (const viewport of [568, 667, 736, 844, 1024, 1180, 1366]) {
     for (const scale of [0.84, 1, 1.16]) {
       const layout = controls.layout(viewport, scale, true);
       const renderedWidth = layout.width * scale;
-      const left = (viewport - renderedWidth) / 2;
+      const left = layout.left;
       const right = left + renderedWidth;
       const sideColumn = viewport <= 860 ? 112 : 144;
       assert.ok(left >= sideColumn + 11.9, `${viewport}px at scale ${scale}: left overlap`);
-      assert.ok(right <= viewport - sideColumn - 11.9, `${viewport}px at scale ${scale}: right overlap`);
+      assert.ok(right <= viewport - 155.9, `${viewport}px at scale ${scale}: right overlap`);
       assert.ok(layout.width > 0 && layout.width <= 640);
     }
   }

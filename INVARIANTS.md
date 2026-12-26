@@ -32,8 +32,11 @@ verify script in the same commit and say why in the PR.
 ## Build and push process
 - Never push to `main`. All work goes through feature branches and a PR that
   the owner merges.
-- Repo `index.html` loads the sibling `stingray-model.js` (single-file
-  artifacts inline the model; >~1 MB pushes are not possible).
+- Repo `index.html` loads `assets/model-loader.js`. All five animals use
+  separate binary `assets/models/*.glb` files on web hosts, avoiding base64
+  expansion and keeping the HTML small. Matching `*.js` payloads are loaded
+  only for direct `file://` previews. Keep both representations identical.
+  The older root `stingray-model.js` is retained as an archival source.
 - Every revision is two commits: change with `commit pending` tag, then the
   tag stamped with the first commit's short sha. The downloadable single-file
   twin keeps the same tag.

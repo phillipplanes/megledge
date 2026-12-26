@@ -43,9 +43,14 @@ ok('diverRepel eases over time (no teleport)', /const ease = Math\.min\(1, _repe
 // 5. SwimCore module is frozen; orbitCruise is the only orbit path.
 ok('SwimCore module is Object.freeze-d', /return Object\.freeze\(\{ kickGlide, bank, orbitCruise \}\);/.test(html));
 
-// 6. Structure: repo index.html must load the sibling model file, which must exist.
-ok('index.html loads stingray-model.js', /<script src="stingray-model\.js"><\/script>/.test(html));
-ok('stingray-model.js present in repo', existsSync(join(root, 'stingray-model.js')));
+// 6. All animal assets share the binary loader, with file:// compatibility.
+ok('index.html loads shared model loader', /<script src="assets\/model-loader\.js"><\/script>/.test(html));
+ok('models are external, not inline base64', !/<script>window\.MEG_/.test(html));
+for (const id of ['shark', 'bait', 'yellowtail', 'barracuda', 'stingray']) {
+  ok(id + ' binary and local fallback present', ['glb', 'js'].every(ext => existsSync(join(root, 'assets/models', id + '.' + ext))));
+}
+try { new Script(readFileSync(join(root, 'assets/model-loader.js'), 'utf8')); ok('model loader compiles', true); }
+catch (error) { ok('model loader compiles: ' + error.message, false); }
 
 // 7. Build tag stamped with a commit sha (never left 'pending').
 ok('buildTag is stamped (not pending)', /buildTag: 'v\d+ · (?!commit pending)[0-9a-f]{7}'/.test(html));

@@ -1,6 +1,6 @@
 # NC Meg Ledge: Deep Fossil Dive
 
-A single-file Three.js scuba & megalodon-tooth hunting simulator set on the Frying Pan Shoals fossil ledges off Wrightsville Beach, NC. Ride the charter out, drop onto the ledge, and hunt meg teeth while managing gas, deco, current, and visibility.
+A Three.js scuba & megalodon-tooth hunting simulator set on the Frying Pan Shoals fossil ledges off Wrightsville Beach, NC. Ride the charter out, drop onto the ledge, and hunt meg teeth while managing gas, deco, current, and visibility.
 
 **© 2026 Phillip Planes**
 
@@ -12,7 +12,9 @@ A single-file Three.js scuba & megalodon-tooth hunting simulator set on the Fryi
 
 ## Notes
 
-- The game is a self-contained HTML file (~1.4MB with embedded models) — open it in any browser with internet (needed for the three.js/Tailwind CDNs).
+- Serve the repository with any static web host, or open `index.html` directly with internet access for the Three.js/Tailwind CDNs. Keep the `assets` directory alongside it.
+- All five animal models use a shared loader: web hosts fetch cacheable binary GLBs; direct `file://` previews load matching base64 JavaScript fallbacks. Web loads avoid base64 decoding and its roughly 33% raw size overhead.
+- Splash and shop artwork use resized transparent WebP files. Original PNGs, historical base64 exports, and `stingray-model.js` remain as source archives and are not requested by the hosted game.
 - New revisions are committed with their version number in the message (e.g. `v51: mobile/iPad improvements`).
 
 ## Asset reassembly
@@ -72,3 +74,20 @@ The gauge shows bladder fill using the simulator's 1.65-unit capacity. Its green
 mark indicates the calculated fill needed for neutral buoyancy at the current
 load and depth. The signed buoyancy readout shows positive, negative, or neutral
 trim. Hiding biometrics does not hide the BCD controls.
+
+
+On touch screens the BCD pod is independently docked at the bottom-right, without
+HUD scaling. Movement stays on the left; Action/DPV/Blow sit just left of the pod.
+The dive readouts fit the remaining lower area, and the controls shortcut sits
+bottom-left. Desktop positioning and the attached computer/BCD layout are retained.
+
+## Loading size
+
+The optimized hosted HTML, loader, five GLBs, and two main graphics total about
+1.72 MB, compared with 7.34 MB before this asset change (76.5% fewer raw bytes,
+excluding unchanged CDN dependencies and HTTP compression). The animal GLBs
+retain the exact existing geometry and textures. This improves download and
+startup overhead; it is not an FPS benchmark. BCD HUD elements are also cached
+to avoid querying the DOM on each update.
+
+Run `node --test tools/*.test.mjs` to check gameplay and both model-loading paths.
