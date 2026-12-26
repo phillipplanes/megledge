@@ -4758,6 +4758,8 @@
       let causticsMesh = null;
       let bubbleParticles = [];
       let siltParticles = [];
+      let siltFree = [];
+      let siltBudget = null;
       let hiddenDebris = [];
       let safetyBuoyMesh = null;
       let o2StationPos = null;       // world position of the 10-ft pure O2 deco station
@@ -7505,6 +7507,8 @@
           worldGroup.add(ray);
           godRays.push(ray);
         }
+        spawnDiveLobsters(anchorPos);
+        initializeSandSilt();
       }
 
       // =========================================================================
@@ -7557,35 +7561,56 @@
         }
       }
 
-      function spawnSandSiltPlume(origin, holdT = 0) {
-        // Tight puff, not a dust storm: few small motes that rise briefly,
-        // then hang and get carried by the current. Each puff is tinted the
-        // color of the seabed it was blown off, so blowing ledge rubble
-        // throws a grey cloud and blowing sand a tan one.
+      // BEGIN SAND SILT
+      const SiltEmission = Object.freeze({
+        interval: 1 / 12,
+        capacity: 96,
+        create() { return { credit: this.interval }; },
+        take(state, dt) {
+          state.credit = Math.min(this.interval * 2, state.credit + dt);
+          if (state.credit + 1e-9 < this.interval) return false;
+          state.credit = Math.max(0, state.credit - this.interval);
+          return true;
+        }
+      });
+      function initializeSandSilt() {
+        siltFree = [];
+        siltBudget = SiltEmission.create();
+        const geometry = new THREE.SphereGeometry(0.2, 6, 6);
+        for (let i = 0; i < SiltEmission.capacity; i++) {
+          const material = new THREE.MeshBasicMaterial({ color: 0xb8aa8e,
+            transparent: true, opacity: 0.24, depthWrite: false });
+          const particle = new THREE.Mesh(geometry, material);
+          particle.visible = false;
+          particle.userData = { life: 0, vel: new THREE.Vector3() };
+          worldGroup.add(particle);
+          siltFree.push(particle);
+        }
+      }
+      function spawnSandSiltPlume(origin, holdT = 0, dt = 1 / 60) {
+        // Fixed-rate, bounded emission; reuse resources prepared with the world.
+        if (!siltBudget || !SiltEmission.take(siltBudget, dt) || !siltFree.length) return;
         const groundC = floorColorAt(origin.x, origin.z);
-        // Long holds mobilize more silt: the cloud lingers longer and can
-        // drift back over the spot, depending on the current.
         const holdBoost = Math.min(2.4, holdT * 0.45);
-        const siltGeo = new THREE.SphereGeometry(0.2, 6, 6);
-        for (let i = 0; i < 4; i++) {
-          const c = groundC.clone();
-          c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.06);   // grain-to-grain variation
-          c.multiplyScalar(0.92);                             // wet sediment reads darker
-          const siltMat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.24, depthWrite: false });   // 70% of the old 0.34, so stacked puffs stay translucent
-          const p = new THREE.Mesh(siltGeo, siltMat);
-          p.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.15 + Math.random() * 0.35, (Math.random() - 0.5) * 0.9));
-          p.userData = {
-            life: 1.1 + Math.random() * 0.7 + holdBoost,
-            vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 1.4)
-          };
-          worldGroup.add(p);
+        for (let i = 0; i < 4 && siltFree.length; i++) {
+          const p = siltFree.pop();
+          p.material.color.copy(groundC).offsetHSL(0, 0, (Math.random() - 0.5) * 0.06).multiplyScalar(0.92);
+          p.position.set(origin.x + (Math.random() - 0.5) * 0.9,
+            origin.y + 0.15 + Math.random() * 0.35, origin.z + (Math.random() - 0.5) * 0.9);
+          p.scale.setScalar(1);
+          p.visible = true;
+          p.userData.life = 1.1 + Math.random() * 0.7 + holdBoost;
+          p.userData.vel.set((Math.random() - 0.5) * 1.4, 0.5 + Math.random() * 0.7, (Math.random() - 0.5) * 1.4);
           siltParticles.push(p);
         }
-        spawnDiveLobsters(anchorPos);
       }
+      function releaseSandSilt(particle) {
+        particle.visible = false;
+        particle.userData.life = 0;
+        siltFree.push(particle);
+      }
+      // END SAND SILT
 
-      // =========================================================================
-      // =========================================================================
       const elBriefDepth = document.getElementById('brief-depth');
       const elBriefCurrent = document.getElementById('brief-current');
       const elBriefCurrentDir = document.getElementById('brief-current-dir');
@@ -9994,12 +10019,12 @@
           const seabedAtTarget = getRenderedFloorY(blowTarget.x, blowTarget.z);
           game.blowHoldTime = (game.blowHoldTime || 0) + dt;
           if (Math.abs(blowTarget.y - seabedAtTarget) < 5.5) {
-            spawnSandSiltPlume(new THREE.Vector3(blowTarget.x, seabedAtTarget + 0.25, blowTarget.z), game.blowHoldTime);
+            spawnSandSiltPlume(new THREE.Vector3(blowTarget.x, seabedAtTarget + 0.25, blowTarget.z), game.blowHoldTime, dt);
             const clearRate = dpvMode === -1 ? 0.72 : 0.09;
 
             for (const t of teethObjects) {
               if (!t.userData.collected && t.userData.buriedPct > 0) {
-                if (t.position.distanceTo(new THREE.Vector3(blowTarget.x, seabedAtTarget, blowTarget.z)) < 4.5) {
+                if (Math.hypot(t.position.x - blowTarget.x, t.position.y - seabedAtTarget, t.position.z - blowTarget.z) < 4.5) {
                   t.userData.buriedPct = Math.max(0, t.userData.buriedPct - dt * clearRate);
                   if (t.userData.decoyShard && t.visible === false && t.userData.buriedPct <= 0.5) {
                     t.userData.decoyShard.visible = false;
@@ -10037,6 +10062,7 @@
             }
           }
         } else {
+          if (siltBudget) siltBudget.credit = SiltEmission.interval;
           game.blowHoldTime = 0;   // blow released — next puff starts its hang time fresh
         }
 
@@ -10779,7 +10805,7 @@
               ud.fleeT = 8 + Math.random() * 4;
               const away = new THREE.Vector3(er.position.x - player.pos.x, 0, er.position.z - player.pos.z);
               ud.fleeVec = away.lengthSq() > 0.0001 ? away.normalize() : new THREE.Vector3(1, 0, 0);
-              spawnSandSiltPlume(new THREE.Vector3(er.position.x, er.position.y - 0.1, er.position.z), 1.6);
+              spawnSandSiltPlume(new THREE.Vector3(er.position.x, er.position.y - 0.1, er.position.z), 1.6, dt);
             }
           } else if (ud.state === 'cruise') {
             ud.cruiseT -= dt;
@@ -11059,7 +11085,7 @@
           s.position.z += game.currentVec.z * drift * dt;
           s.scale.addScalar(dt * 1.0);
           if (s.userData.life <= 0) {
-            worldGroup.remove(s);
+            releaseSandSilt(s);
             siltParticles.splice(i, 1);
           }
         }

@@ -159,3 +159,13 @@ avoid rocks and overhead footprints and account for uneven seabed height. Bag
 and legal-size rules stay unchanged. A startle cooldown prevents continuous
 fleeing. Grouper home selection is randomized across suitable structure, with
 a 33 ft exclusion around the anchor and the enlarged 4 ft model.
+
+## Sand blowing performance
+
+Sand blowing reuses a 96-mote pool prepared during world creation, with a fixed
+12-puff/second emission budget. Expired motes return to the pool instead of
+allocating new geometry/materials each frame. Tooth exposure and debris clearing
+remain frame-time based. Lobster population creation runs at world creation or
+a repetitive-dive start, never inside plume emission.
+
+Run `node --test tools/sand-silt.test.mjs` for sustained-use and resource bounds.
