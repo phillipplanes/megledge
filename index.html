@@ -3614,6 +3614,7 @@
       function patchSwimMaterial(mat, opts) {
         if (!mat || mat.userData._swimFlex) return;
         mat.userData._swimFlex = true;
+        mat.customProgramCacheKey = () => JSON.stringify(opts);
         const uSwimT = { value: 0 };
         const uSwimLen = { value: opts.len || 1 };
         const uSwimAmp = { value: opts.amp || 0.1 };
@@ -3626,14 +3627,94 @@
           const anchor = opts.skinned ? '#include <skinning_vertex>' : '#include <begin_vertex>';
           const flex =
             'float swimAlong = ' + along + ';\n' +
-            'float swimTail = clamp((0.2 * uSwimLen - swimAlong) / (0.9 * uSwimLen), 0.0, 1.0);\n' +
+            (opts.tailOnly
+              ? 'float swimTail = clamp((-0.08 * uSwimLen - swimAlong) / (0.42 * uSwimLen), 0.0, 1.0);\n'
+              : 'float swimTail = clamp((0.2 * uSwimLen - swimAlong) / (0.9 * uSwimLen), 0.0, 1.0);\n') +
             'swimTail = swimTail * swimTail;\n' +
-            lat + ' += sin(uSwimT * ' + (opts.freq || 4.0).toFixed(2) + ' + (modelMatrix[3].x + modelMatrix[3].z) * 2.3) * uSwimAmp * swimTail;';
+            lat + ' += sin(uSwimT * ' + (opts.freq || 4.0).toFixed(2) + ' + (modelMatrix[3].x + modelMatrix[3].z) * 2.3) * uSwimAmp * swimTail;' +
+            (opts.pectoral ? '\nfloat finMask = smoothstep(0.045 * uSwimLen, 0.085 * uSwimLen, abs(transformed.x)) * (1.0 - smoothstep(0.18 * uSwimLen, 0.32 * uSwimLen, abs(transformed.z - 0.03 * uSwimLen))) * (1.0 - smoothstep(0.02 * uSwimLen, 0.15 * uSwimLen, transformed.y));\ntransformed.y += sin(uSwimT * 5.0 + sign(transformed.x) * 0.6) * 0.022 * uSwimLen * finMask;\ntransformed.z += cos(uSwimT * 5.0) * 0.012 * uSwimLen * finMask;' : '');
           shader.vertexShader = 'uniform float uSwimT;\nuniform float uSwimLen;\nuniform float uSwimAmp;\n' + shader.vertexShader;
           shader.vertexShader = shader.vertexShader.replace(anchor, anchor + '\n' + flex);
           swimShaderRefs.push(shader);
         };
       }
+      // BEGIN NEW WILDLIFE MODELS
+      // Offline-prepared rest meshes face +Z; source rigs remain in models/.
+      const wildlifeTemplates = new Map();
+      const wildlifeSlots = new Map();
+      let wildlifeLoading = false;
+      function disposeWildlifePart(root) {
+        root.traverse(obj => {
+          if (obj.geometry && !obj.geometry.userData.sharedWildlife) obj.geometry.dispose();
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          materials.forEach(mat => { if (mat && !mat.userData.sharedWildlife) mat.dispose(); });
+        });
+      }
+      function applyWildlifeVisual(root, id) {
+        const template = wildlifeTemplates.get(id);
+        if (!template) return;
+        [...root.children].forEach(child => { root.remove(child); disposeWildlifePart(child); });
+        root.add(template.clone(true));
+        // Preserve the collectible root and all its legal-size/collection metadata.
+        if (id === 'lobster') {
+          root.userData.antL = root.userData.antR = root.userData.tailPivot = null;
+          root.userData.legs = null;
+          if (root.userData.berried) {
+            const mat = new THREE.MeshStandardMaterial({ color: 0xff8c1a, roughness: 0.7 });
+            for (let i = 0; i < 6; i++) {
+              const egg = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), mat);
+              egg.position.set(i % 2 ? 0.055 : -0.055, 0.08, -0.18 - i * 0.055);
+              root.add(egg);
+            }
+          }
+        }
+      }
+      function registerWildlife(root, id) {
+        if (!wildlifeSlots.has(id)) wildlifeSlots.set(id, new Set());
+        wildlifeSlots.get(id).add(root);
+        applyWildlifeVisual(root, id);
+        return root;
+      }
+      function loadNewWildlife() {
+        if (wildlifeLoading || !window.MegModelAssets) return;
+        wildlifeLoading = true;
+        const lengths = { grouper: 4.0, hogfish: 2.0, 'great-white': 20, lobster: 2.1 };
+        const jobs = Object.keys(lengths).filter(id => !wildlifeTemplates.has(id)).map(id => {
+          return window.MegModelAssets.load(THREE, id, gltf => {
+            const model = gltf.scene;
+            model.traverse(obj => {
+              if (!obj.isMesh) return;
+              obj.geometry.userData.sharedWildlife = true;
+              const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+              materials.forEach(mat => {
+                mat.userData.sharedWildlife = true;
+                if (id !== 'lobster') patchSwimMaterial(mat, {
+                  len: lengths[id], amp: lengths[id] * (id === 'hogfish' ? 0.006 : 0.035),
+                  freq: id === 'great-white' ? 2.0 : id === 'grouper' ? 2.4 : 1.4,
+                  tailOnly: id === 'grouper' || id === 'hogfish', pectoral: id === 'hogfish'
+                });
+              });
+              obj.frustumCulled = false; // vertex-flex bounds are conservative
+            });
+            wildlifeTemplates.set(id, model);
+            const slots = wildlifeSlots.get(id);
+            if (slots) slots.forEach(root => applyWildlifeVisual(root, id));
+          }, error => console.warn(id + ' model unavailable; keeping procedural wildlife:', error));
+        });
+        Promise.all(jobs).then(() => { wildlifeLoading = false; });
+      }
+      function createImportedFish(id) {
+        const root = new THREE.Group();
+        const white = id === 'great-white';
+        const length = white ? 20 : id === 'grouper' ? 4.0 : 2.0;
+        const mat = new THREE.MeshStandardMaterial({ color: white ? 0x8097a0 : id === 'grouper' ? 0x7c8170 : 0xb98670, roughness: 0.65 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat);
+        body.scale.set(length * 0.13, length * 0.16, length * 0.5);
+        root.add(body);
+        return registerWildlife(root, id);
+      }
+      // END NEW WILDLIFE MODELS
+
       (function loadSharkModel() {
         try {
           if (!window.MegModelAssets || typeof THREE.GLTFLoader === 'undefined') return;
@@ -4183,6 +4264,7 @@
       let sharks = [];
       let barracudas = [];
       let lobsters = [];
+      let reefResidents = [];
       let hidingFish = [];   // fish sheltering under ledge slabs / in solution holes
       let flounders = [];
       let seaTurtles = [];
@@ -4297,6 +4379,321 @@
         }
         return Object.freeze({ kickGlide, bank, orbitCruise });
       })();
+
+      // BEGIN LOBSTER POPULATION
+      const LobsterPopulation = Object.freeze({
+        plan(rocks, overheads, anchorX, anchorZ, random = Math.random) {
+          const count = 3 + Math.min(2, Math.floor(random() * 3));
+          const positions = [];
+          const clear = (x, z) => {
+            if (Math.hypot(x - anchorX, z - anchorZ) < 18) return false;
+            if (positions.some(p => Math.hypot(p.x - x, p.z - z) < 8)) return false;
+            if (rocks.some(r => Math.hypot(x - r.x, z - r.z) < r.radius + 1)) return false;
+            return !overheads.some(r => Math.hypot(x - r.x, z - r.z) < Math.hypot(r.halfW, r.halfD) + 1.2);
+          };
+          const features = rocks.filter(r => !r.isCoral && Math.hypot(r.x - anchorX, r.z - anchorZ) < 85)
+            .map(rock => ({ rock, order: random() })).sort((a, b) => a.order - b.order);
+          for (const { rock } of features) {
+            const phase = random() * Math.PI * 2;
+            for (let i = 0; i < 12; i++) {
+              const angle = phase + i * Math.PI / 6;
+              const radius = rock.radius + 1.6;
+              const x = rock.x + Math.cos(angle) * radius, z = rock.z + Math.sin(angle) * radius;
+              if (clear(x, z)) { positions.push({ x, z }); break; }
+            }
+            if (positions.length === count) break;
+          }
+          // Deterministic open-floor fallback fills the quota even on sparse sites.
+          const phase = random() * Math.PI * 2;
+          for (let radius = 24; positions.length < count && radius <= 180; radius += 8) {
+            for (let i = 0; i < 48 && positions.length < count; i++) {
+              const angle = phase + i * Math.PI / 24;
+              const x = anchorX + Math.cos(angle) * radius, z = anchorZ + Math.sin(angle) * radius;
+              if (clear(x, z)) positions.push({ x, z });
+            }
+          }
+          return positions;
+        },
+        floorY(x, z, height) {
+          return Math.max(height(x, z), height(x - 0.7, z), height(x + 0.7, z),
+            height(x, z - 0.7), height(x, z + 0.7)) + 0.08;
+        }
+      });
+      // END LOBSTER POPULATION
+
+      function spawnDiveLobsters(anchor) {
+        lobsters.forEach(lob => { worldGroup.remove(lob); disposeWildlifePart(lob); });
+        lobsters = [];
+        wildlifeSlots.delete('lobster');
+        const positions = LobsterPopulation.plan(rockColliders, overheadColliders, anchor.x, anchor.z);
+        positions.forEach(position => {
+          const lob = createSpinyLobster();
+          lob.position.set(position.x, LobsterPopulation.floorY(position.x, position.z, getRenderedFloorY), position.z);
+          lob.rotation.y = Math.random() * Math.PI * 2;
+          lob.userData.startleCooldown = 0;
+          worldGroup.add(lob);
+          lobsters.push(lob);
+        });
+      }
+
+      // BEGIN REEF TERRITORY
+      const ReefTerritory = Object.freeze({
+        create(species, homeX, homeZ, random = Math.random, cover = null) {
+          const grouper = species === 'grouper';
+          return { species, homeX, homeZ, targetX: homeX, targetZ: homeZ,
+            range: grouper ? 3 : 8, speed: grouper ? 0.22 : 0.6,
+            pause: random() * (grouper ? 15 : 6), seed: random() * Math.PI * 2,
+            mode: grouper ? 'hover' : 'feed', alert: 0, curiosityWait: 10 + random() * 25,
+            stillTime: 0, station: null, lift: 0, cover };
+        },
+        pathFree(position, x, z, free) {
+          const steps = Math.max(1, Math.ceil(Math.hypot(x - position.x, z - position.z) / 0.5));
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            if (!free(position.x + (x - position.x) * t, position.z + (z - position.z) * t)) return false;
+          }
+          return true;
+        },
+        target(state, position, x, z, free) {
+          if (!this.pathFree(position, x, z, free)) return false;
+          state.targetX = x; state.targetZ = z;
+          return true;
+        },
+        wander(state, position, free, random, minimum = 0.5) {
+          // A deterministic angular sweep also finds exits after unlucky random picks.
+          const phase = random() * Math.PI * 2;
+          for (let i = 0; i < 24; i++) {
+            const angle = phase + i * 2.399963;
+            const radius = state.range * (0.45 + 0.55 * random());
+            const x = state.homeX + Math.cos(angle) * radius;
+            const z = state.homeZ + Math.sin(angle) * radius;
+            if (Math.hypot(x - position.x, z - position.z) < minimum) continue;
+            if (this.target(state, position, x, z, free)) return true;
+          }
+          return false;
+        },
+        seekCover(state, position, diver, free) {
+          if (!state.cover) {
+            const dx = position.x - diver.x, dz = position.z - diver.z;
+            const d = Math.max(0.1, Math.hypot(dx, dz));
+            return this.target(state, position, position.x + dx / d * 3, position.z + dz / d * 3, free);
+          }
+          const rock = state.cover;
+          const desired = Math.atan2(rock.z - diver.z, rock.x - diver.x);
+          const current = Math.atan2(position.z - rock.z, position.x - rock.x);
+          const delta = Math.atan2(Math.sin(desired - current), Math.cos(desired - current));
+          const angle = current + Math.max(-0.35, Math.min(0.35, delta));
+          const radius = rock.radius + 2.4;
+          // Short waypoints keep the solid feature between fish and diver, never
+          // asking the collision solver to push a fish through the wreck.
+          return this.target(state, position, rock.x + Math.cos(angle) * radius,
+            rock.z + Math.sin(angle) * radius, free);
+        },
+        observe(state, position, dt) {
+          if (!state.station) state.station = { x: position.x, y: position.y || 0, z: position.z };
+          const moved = Math.hypot(position.x - state.station.x,
+            (position.y || 0) - state.station.y, position.z - state.station.z);
+          if (moved >= 0.5) {
+            state.station = { x: position.x, y: position.y || 0, z: position.z };
+            state.stillTime = 0;
+          } else state.stillTime += dt;
+        },
+        step(state, position, dt, free = () => true, random = Math.random, diver = null) {
+          const grouper = state.species === 'grouper';
+          state.alert = Math.max(0, state.alert - dt);
+          state.curiosityWait = Math.max(0, state.curiosityWait - dt);
+          let speed = state.speed;
+          if (diver) {
+            const distance = Math.hypot(diver.x - position.x, diver.z - position.z,
+              (diver.y || 0) - (position.y || 0));
+            const closing = diver.closing || 0;
+            if (grouper && (distance < 14 || (closing > 1.2 && distance < 20))) {
+              state.mode = 'retreat'; state.alert = 6; state.pause = 0;
+              this.seekCover(state, position, diver, free);
+            } else if (grouper && state.alert > 0) {
+              this.seekCover(state, position, diver, free); state.pause = 0;
+            } else if (!grouper && (distance < 3 || (closing > 1.5 && distance < 7))) {
+              if (state.mode !== 'avoid' || Math.hypot(state.targetX - position.x, state.targetZ - position.z) < 0.4) {
+                const dx = position.x - diver.x, dz = position.z - diver.z;
+                const d = Math.max(0.1, Math.hypot(dx, dz));
+                this.target(state, position, position.x + dx / d * 4, position.z + dz / d * 4, free);
+              }
+              state.mode = 'avoid'; state.alert = 4; state.pause = 0; state.curiosityWait = 25;
+            } else if (!grouper && state.alert === 0 && state.curiosityWait === 0 &&
+                distance > 5 && distance < 10 && closing < 0.8 && random() < 1 - Math.exp(-dt * 0.06)) {
+              const dx = position.x - diver.x, dz = position.z - diver.z;
+              const d = Math.max(0.1, Math.hypot(dx, dz));
+              const x = diver.x + dx / d * 4.5, z = diver.z + dz / d * 4.5;
+              if (Math.hypot(x - state.homeX, z - state.homeZ) < state.range * 1.5 && this.target(state, position, x, z, free)) {
+                state.mode = 'inspect'; state.pause = 0; state.curiosityWait = 35;
+              }
+            }
+          }
+          if (state.alert > 0) speed = grouper ? 1.8 : 1.5;
+          else if (state.mode === 'retreat' || state.mode === 'avoid') {
+            if (grouper) { state.homeX = position.x; state.homeZ = position.z; }
+            state.mode = grouper ? 'hover' : 'feed'; state.pause = 2;
+          }
+          // Begin recovery at 150 real seconds, leaving 30 seconds before the
+          // user's hard three-minute limit. Observe actual post-collision motion.
+          if (state.stillTime >= 150) {
+            state.mode = 'relocate'; state.pause = 0; speed = Math.max(speed, 0.35);
+            if (Math.hypot(state.targetX - position.x, state.targetZ - position.z) < 1 || state.stillTime >= 155) {
+              if (!this.wander(state, position, free, random, 1)) { state.lift = 1.2; return; }
+            }
+          }
+          if (state.pause > 0) { state.pause = Math.max(0, state.pause - dt); return; }
+          const dx = state.targetX - position.x, dz = state.targetZ - position.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance < 0.12) {
+            if (state.alert > 0) return;
+            this.wander(state, position, free, random);
+            state.mode = grouper ? 'hover' : 'feed';
+            state.pause = grouper ? 8 + random() * 24 : 2 + random() * 5;
+            return;
+          }
+          const step = Math.min(distance, speed * dt);
+          const x = position.x + dx / distance * step, z = position.z + dz / distance * step;
+          if (free(x, z)) { position.x = x; position.z = z; }
+          else { state.targetX = position.x; state.targetZ = position.z; state.pause = 0; }
+        },
+        homes(rocks, anchorX, anchorZ, random = Math.random) {
+          const features = rocks.filter(r => !r.isCoral && r.height >= 0.6)
+            .slice().sort((a, b) => Math.hypot(a.x - anchorX, a.z - anchorZ) - Math.hypot(b.x - anchorX, b.z - anchorZ));
+          const homes = [];
+          for (const species of ['grouper', 'hogfish', 'grouper', 'hogfish']) {
+            const shuffled = features.map(rock => ({ rock, order: random() })).sort((a, b) => a.order - b.order).map(item => item.rock);
+            const preferred = species === 'grouper'
+              ? [...shuffled.filter(r => r.isWreck), ...shuffled.filter(r => !r.isWreck)] : shuffled;
+            let home;
+            for (const rock of preferred) {
+              const start = Math.atan2(anchorZ - rock.z, anchorX - rock.x) + random() * 0.6;
+              for (let i = 0; i < 8; i++) {
+                const angle = start + i * Math.PI / 4;
+                const distance = rock.radius + (species === 'grouper' ? 2.4 : 5);
+                const x = rock.x + Math.cos(angle) * distance;
+                const z = rock.z + Math.sin(angle) * distance;
+                if (species === 'grouper' && Math.hypot(x - anchorX, z - anchorZ) < 33) continue;
+                if (homes.some(h => Math.hypot(h.x - x, h.z - z) < 14)) continue;
+                if (rocks.some(r => Math.hypot(r.x - x, r.z - z) < r.radius + 1.2)) continue;
+                home = { species, x, z, cover: { x: rock.x, z: rock.z, radius: rock.radius, height: rock.height } }; break;
+              }
+              if (home) break;
+            }
+            if (!home) {
+              const angle = homes.length * 1.7 + random();
+              const radius = species === 'grouper' ? 45 + random() * 25 : 35;
+              home = { species, x: anchorX + Math.cos(angle) * radius, z: anchorZ + Math.sin(angle) * radius };
+            }
+            homes.push(home);
+          }
+          return homes;
+        }
+      });
+      // END REEF TERRITORY
+
+      function updateReefResident(fish, dt) {
+        const ud = fish.userData;
+        const px = fish.position.x, py = fish.position.y, pz = fish.position.z;
+        const distance = Math.hypot(player.pos.x - px, player.pos.y - py, player.pos.z - pz);
+        const closing = ud.diverDistance === undefined ? 0 : (ud.diverDistance - distance) / Math.max(dt, 0.001);
+        ud.diverDistance = distance;
+        const free = (x, z) => !rockColliders.some(r =>
+          fish.position.y - 0.65 < r.y + r.height && Math.hypot(r.x - x, r.z - z) < r.radius + 1.2);
+        ReefTerritory.step(ud, fish.position, dt, free, Math.random,
+          { x: player.pos.x, y: player.pos.y, z: player.pos.z, closing });
+        const floor = getRenderedFloorY(fish.position.x, fish.position.z);
+        const feeding = ud.species === 'hogfish' && ud.mode === 'feed' && ud.pause > 0;
+        const hover = ud.species === 'grouper' ? 1.1 : feeding ? 0.8 : 1.3;
+        if (ud.lift > 0) {
+          // A trapped fish lifts into clear water instead of freezing against a rock.
+          const ceiling = overheadColliders.filter(r => py < r.ceilY)
+            .reduce((limit, r) => Math.hypot(px - r.x, pz - r.z) < Math.hypot(r.halfW, r.halfD) ? Math.min(limit, r.ceilY - 0.8) : limit, Infinity);
+          fish.position.y += Math.max(0, Math.min(dt * 0.35, ceiling - fish.position.y));
+          if (ud.stillTime < 1) ud.lift = 0;
+        } else fish.position.y = easedY(ud, floor + hover + Math.sin(game.realTimeSec * 0.6 + ud.seed) * 0.025, dt);
+        resolveWildlifeCollision(fish, 0.75, undefined, Math.min(1, dt * 3));
+        faceAlongMotion(fish, px, py, pz, dt, 2.5);
+        if (ud.mode === 'inspect' && Math.hypot(fish.position.x - px, fish.position.z - pz) < 0.002) {
+          smoothFaceTowards(fish, player.pos.x, fish.position.y, player.pos.z, dt, 1.5);
+        }
+        const visual = fish.children[0];
+        if (ud.species === 'hogfish' && visual) {
+          const pitch = feeding ? 0.22 + Math.sin(game.realTimeSec * 2.2 + ud.seed) * 0.025 : 0;
+          visual.rotation.x += (pitch - visual.rotation.x) * Math.min(1, dt * 3);
+        }
+        ReefTerritory.observe(ud, fish.position, dt);
+      }
+
+      // BEGIN GREAT WHITE PASS
+      const GreatWhitePass = Object.freeze({
+        create: () => ({ wait: 8, active: false, endX: 0, endZ: 0 }),
+        shouldStart(state, dt, depth, bottomDepth, ascentFpm, maxDepth, nearLine, random = Math.random) {
+          state.wait = Math.max(0, state.wait - dt);
+          if (state.active || state.wait > 0 || !nearLine) return false;
+          // Start an approach while the diver is still below/above the sighting band.
+          const half = bottomDepth * 0.5;
+          if (Math.abs(depth - half) > Math.max(15, bottomDepth * 0.3)) return false;
+          const ascending = ascentFpm > 3 && maxDepth > half + 8;
+          const descending = ascentFpm < -3;
+          const rate = ascending ? 0.4 : descending ? 0.025 : 0;
+          return random() < 1 - Math.exp(-rate * dt);
+        },
+        route(startX, startZ, lineX, lineZ, side = 1) {
+          const dx = lineX - startX, dz = lineZ - startZ;
+          const distance = Math.max(1, Math.hypot(dx, dz));
+          const crossX = lineX - dz / distance * 18 * side;
+          const crossZ = lineZ + dx / distance * 18 * side;
+          const length = Math.max(1, Math.hypot(crossX - startX, crossZ - startZ));
+          return { endX: crossX + (crossX - startX) / length * 65,
+            endZ: crossZ + (crossZ - startZ) / length * 65 };
+        },
+        finish(state, random = Math.random) {
+          state.active = false;
+          state.wait = 75 + random() * 45;
+        }
+      });
+      // END GREAT WHITE PASS
+
+      function updateGreatWhite(shark, dt, depth) {
+        const ud = shark.userData, encounter = ud.encounter;
+        const line = getAnchorLinePointAtY(-game.bottomDepth * 0.5);
+        const nearLine = Math.hypot(player.pos.x - line.x, player.pos.z - line.z) < 45;
+        if (GreatWhitePass.shouldStart(encounter, dt, depth, game.bottomDepth,
+            game.ascentRateFpm, game.maxDepth, nearLine)) {
+          Object.assign(encounter, GreatWhitePass.route(shark.position.x, shark.position.z,
+            line.x, line.z, Math.random() < 0.5 ? -1 : 1));
+          encounter.active = true;
+        }
+        if (encounter.active) {
+          const px = shark.position.x, py = shark.position.y, pz = shark.position.z;
+          const dx = encounter.endX - px, dz = encounter.endZ - pz;
+          const distance = Math.hypot(dx, dz);
+          const step = Math.min(distance, dt * 4.2);
+          if (distance > 0.001) {
+            shark.position.x += dx / distance * step;
+            shark.position.z += dz / distance * step;
+          }
+          const floor = getRenderedFloorY(shark.position.x, shark.position.z);
+          shark.position.y = easedY(ud, Math.max(line.y, floor + 4), dt);
+          resolveWildlifeCollision(shark, 2.4, undefined, Math.min(1, dt * 6));
+          const repel = diverRepel(shark.position.x, shark.position.z, shark.position.y, 12);
+          if (repel) { shark.position.x += repel.x; shark.position.z += repel.z; }
+          faceAlongMotion(shark, px, py, pz, dt, 3.5);
+          if (distance < 1) {
+            GreatWhitePass.finish(encounter);
+            // Join the holding orbit at the current position, with no position snap.
+            ud.centerX = line.x; ud.centerZ = line.z;
+            ud.radius = Math.max(40, Math.hypot(shark.position.x - line.x, shark.position.z - line.z));
+            ud.angle = Math.atan2(shark.position.z - line.z, shark.position.x - line.x);
+            ud.speed = 3.2 / ud.radius;
+          }
+        } else {
+          ud.y = line.y;
+          SwimCore.orbitCruise(shark, dt, { sineAmp: 0.35, floorClear: 4,
+            orbitClear: 2.5, bodyR: 2.4, repelR: 12, faceRate: 3.5, maxRoll: 0, beat: 1.4 });
+        }
+      }
 
       // Horizontal push vector that carries a point `clearR` ft away from the
       // diver (ignored when far above/below him). Returned as {x, z} or null.
@@ -5287,7 +5684,7 @@
             tailPivot.add(egg);
           }
         }
-        return g;
+        return registerWildlife(g, 'lobster');
       }
 
       let flounderSkinTex = null;
@@ -5603,10 +6000,10 @@
       function buildUnderwaterWorld() {
         scene.remove(worldGroup);
         worldGroup.traverse((obj) => {
-          if (obj.geometry) obj.geometry.dispose();
+          if (obj.geometry && !obj.geometry.userData.sharedWildlife) obj.geometry.dispose();
           if (obj.material) {
-            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-            else obj.material.dispose();
+            if (Array.isArray(obj.material)) obj.material.forEach(m => { if (!m.userData.sharedWildlife) m.dispose(); });
+            else if (!obj.material.userData.sharedWildlife) obj.material.dispose();
           }
         });
 
@@ -5618,6 +6015,8 @@
         sharks = [];
         barracudas = [];
         lobsters = [];
+        reefResidents = [];
+        wildlifeSlots.clear();
         hidingFish = [];
         flounders = [];
         seaTurtles = [];
@@ -6158,13 +6557,7 @@
             if (fType === 'sponge') {
               rockColliders.push({ x: fx, y: fy, z: fz, radius: 0.55, height: 0.8, isCoral: true });
             }
-            if (Math.random() < 0.18) {
-              const lob = createSpinyLobster();
-              lob.position.set(fx + (Math.random() - 0.5) * 1.6, fy + 0.14, fz + (Math.random() - 0.5) * 1.6);
-              lob.rotation.y = Math.random() * Math.PI * 2;
-              worldGroup.add(lob);
-              lobsters.push(lob);
-            }
+
           }
 
           // One modest feature at ~1 in 4 outcrops — capped small, no monoliths
@@ -6327,7 +6720,7 @@
             const oz = wz + Math.cos(wreckGroup.rotation.y) * offset;
             const segR = isPartial ? 4.8 : 5.2;
             const segH = isPartial ? 5.4 : 6.2;
-            rockColliders.push({ x: ox, y: getRenderedFloorY(ox, oz), z: oz, radius: segR, height: segH });
+            rockColliders.push({ x: ox, y: getRenderedFloorY(ox, oz), z: oz, radius: segR, height: segH, isWreck: true });
           }
 
           fishSchools.push(createFishSchool(18, 0xfbbf24, wreckCenter, 12));
@@ -6350,18 +6743,6 @@
             };
             worldGroup.add(wShark);
             sharks.push(wShark);
-          }
-
-          for (let wl = 0; wl < 3; wl++) {
-            const wlob = createSpinyLobster();
-            const lw = (Math.random() - 0.5) * 5;
-            const segZ = segOffsets[wl % segOffsets.length] + (Math.random() - 0.5) * 4;
-            const lobX = wx + lw * 2.6, lobZ = wz + segZ * 1.35;   // clear of the hull footprint
-            wlob.position.set(lobX, getRenderedFloorY(lobX, lobZ) + 0.14, lobZ);
-            wlob.userData.onWreck = true;
-            wlob.rotation.y = Math.random() * Math.PI * 2;
-            worldGroup.add(wlob);
-            lobsters.push(wlob);
           }
 
           for (let wb = 0; wb < 2; wb++) {
@@ -6731,6 +7112,27 @@
           worldGroup.add(shark);
           sharks.push(shark);
         }
+
+        const greatWhite = createImportedFish('great-white');
+        const whiteLine = getAnchorLinePointAtY(-game.bottomDepth * 0.5);
+        greatWhite.userData = {
+          radius: 54, y: whiteLine.y, angle: Math.PI * 0.35,
+          speed: 3.2 / 54, centerX: whiteLine.x, centerZ: whiteLine.z,
+          encounter: GreatWhitePass.create()
+        };
+        greatWhite.position.set(whiteLine.x + Math.cos(greatWhite.userData.angle) * 54,
+          whiteLine.y, whiteLine.z + Math.sin(greatWhite.userData.angle) * 54);
+        worldGroup.add(greatWhite);
+        sharks.push(greatWhite);
+
+        ReefTerritory.homes(rockColliders, anchorPos.x, anchorPos.z).forEach(home => {
+          const fish = createImportedFish(home.species);
+          fish.userData = ReefTerritory.create(home.species, home.x, home.z, Math.random, home.cover);
+          fish.position.set(home.x, getRenderedFloorY(home.x, home.z) + 1.3, home.z);
+          fish.rotation.y = Math.random() * Math.PI * 2;
+          worldGroup.add(fish);
+          reefResidents.push(fish);
+        });
 
         for (let b = 0; b < 5; b++) {
           const cuda = createBarracuda();
@@ -7179,6 +7581,7 @@
           worldGroup.add(p);
           siltParticles.push(p);
         }
+        spawnDiveLobsters(anchorPos);
       }
 
       // =========================================================================
@@ -7657,6 +8060,7 @@
 
       function enterBriefingFromSplash() {
         if (game.phase !== 'splash') return;
+        loadNewWildlife();
         window.MegAnalytics?.track('dive_planner_open');
         splashScreen.classList.add('hidden');
         briefingScreen.classList.remove('hidden');
@@ -7824,6 +8228,7 @@
       }
 
       function startDive(isRepetitive = false) {
+        loadNewWildlife();
         Economy.applyOwnership();
         if (Economy.rebreatherActive()) {
           if (!game.hasPony) {
@@ -7853,6 +8258,7 @@
           buildUnderwaterWorld();
         } else {
           game.diveNumber += 1;
+          spawnDiveLobsters(getAnchorLinePointAtY(-game.bottomDepth));
         }
 
         game.usingPony = false;
@@ -10216,6 +10622,7 @@
         });
 
         sharks.forEach((sh) => {
+          if (sh.userData.encounter) { updateGreatWhite(sh, dt, depth); return; }
           const kick = SwimCore.orbitCruise(sh, dt, { sineAmp: 0.9, floorClear: 1.6, orbitClear: 1.4, bodyR: 1.2, repelR: 9, faceRate: 4.0, maxRoll: 0.06, beat: 1.5 });
           // Tail beat frequency and sweep both scale with the kick-glide surge.
           const beatT = game.realTimeSec * (1.6 + kick * 1.6) + sh.userData.angle;
@@ -10231,6 +10638,8 @@
             });
           }
         });
+
+        reefResidents.forEach(fish => updateReefResident(fish, dt));
 
         barracudas.forEach((bc) => {
           const kick = SwimCore.orbitCruise(bc, dt, { sineAmp: 0.35, floorClear: 1.4, orbitClear: 0.7, bodyR: 0.45, repelR: 7, faceRate: 6.0, maxRoll: 0.04, beat: 2.2 });
@@ -10281,6 +10690,8 @@
         });
 
         lobsters.forEach((lob, idx) => {
+          if (lob.userData.lobsterCollected) return;
+          lob.userData.startleCooldown = Math.max(0, (lob.userData.startleCooldown || 0) - dt);
           const wave = Math.sin(game.realTimeSec * 3.2 + idx) * 0.16;
           if (lob.userData.antL) lob.userData.antL.rotation.z = 0.28 + wave;
           if (lob.userData.antR) lob.userData.antR.rotation.z = -0.28 - wave;
@@ -10300,16 +10711,17 @@
             if (lob.userData.tailPivot && d < 4.6) {
               lob.userData.tailPivot.rotation.x = -0.4 + Math.sin(game.realTimeSec * 15) * 0.2;
             }
-          } else if (d < 4.6 && lob.userData.startleT <= 0) {
+          } else if (d < 4.6 && lob.userData.startleT <= 0 && lob.userData.startleCooldown <= 0) {
             lob.userData.startleT = 0.75;
+            lob.userData.startleCooldown = 7 + Math.random() * 5;
             const away = new THREE.Vector3(lob.position.x - player.pos.x, 0, lob.position.z - player.pos.z);
             lob.userData.fleeVec = away.lengthSq() > 0.0001 ? away.normalize() : new THREE.Vector3(1, 0, 0);
           }
           if (lob.userData.startleT > 0) {
             lob.userData.startleT -= dt;
             lob.position.addScaledVector(lob.userData.fleeVec, dt * 4.0);
-            lob.position.y = getRenderedFloorY(lob.position.x, lob.position.z) + 0.14;
-            if (!lob.userData.onWreck) resolveWildlifeCollision(lob, 0.32, true);
+            lob.position.y = LobsterPopulation.floorY(lob.position.x, lob.position.z, getRenderedFloorY);
+            if (!lob.userData.onWreck) resolveWildlifeCollision(lob, 0.9, false, Math.min(1, dt * 8));
             if (lob.userData.tailPivot) {
               lob.userData.tailPivot.rotation.x = -0.5 + Math.sin(game.realTimeSec * 17) * 0.28;
             }

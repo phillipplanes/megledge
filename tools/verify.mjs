@@ -46,7 +46,7 @@ ok('SwimCore module is Object.freeze-d', /return Object\.freeze\(\{ kickGlide, b
 // 6. All animal assets share the binary loader, with file:// compatibility.
 ok('index.html loads shared model loader', /<script src="assets\/model-loader\.js"><\/script>/.test(html));
 ok('models are external, not inline base64', !/<script>window\.MEG_/.test(html));
-for (const id of ['shark', 'bait', 'yellowtail', 'barracuda', 'stingray']) {
+for (const id of ['shark', 'bait', 'yellowtail', 'barracuda', 'stingray', 'grouper', 'hogfish', 'great-white', 'lobster']) {
   ok(id + ' binary and local fallback present', ['glb', 'js'].every(ext => existsSync(join(root, 'assets/models', id + '.' + ext))));
 }
 try { new Script(readFileSync(join(root, 'assets/model-loader.js'), 'utf8')); ok('model loader compiles', true); }

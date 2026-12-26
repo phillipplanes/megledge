@@ -83,7 +83,7 @@ bottom-left. Desktop positioning and the attached computer/BCD layout are retain
 
 ## Loading size
 
-The optimized hosted HTML, loader, five GLBs, and two main graphics total about
+Before the additional wildlife below, hosted HTML, loader, five GLBs, and two main graphics totaled about
 1.72 MB, compared with 7.34 MB before this asset change (76.5% fewer raw bytes,
 excluding unchanged CDN dependencies and HTTP compression). The animal GLBs
 retain the exact existing geometry and textures. This improves download and
@@ -123,3 +123,39 @@ game events with Tag Assistant and the property's Realtime report. No GTM tag
 publication is needed for this direct integration. Register gameplay parameters
 as custom dimensions/metrics in GA4 if needed in standard reports.
 See [Google's setup guide](https://developers.google.com/tag-platform/gtagjs).
+
+## Added wildlife models
+
+`models/` holds the original uploaded grouper, hogfish, great white, and spiny
+lobster GLBs. Their rigs contain no animation clips. Runtime copies under
+`assets/models/` use static rest meshes, resized opaque JPEG textures, and the
+existing fish-flex shader. Originals stay untouched for future rig/animation work.
+The four runtime GLBs total about 2.10 MB versus 26.59 MB for the sources.
+
+Regenerate them on macOS with `python3 tools/prepare-wildlife.py` (uses `sips`).
+The build normalizes forward to +Z and emits matching local-file JS payloads.
+Their approximate full model lengths are grouper 4 ft, hogfish 2 ft, great
+white 20 ft, and lobster 2.1 ft including antennae.
+
+These assets load on entering the planner, keeping their download off the splash
+page. Late arrivals replace only the creature visual. Two grouper and two hogfish occupy separate territories. Gag hover near
+structure, retreat around it when divers approach, and retain gentle tail motion
+while stationary. Hogfish make pectoral-led foraging moves, dip to feed in sand,
+and can tolerate or inspect calm divers while avoiding close/rapid approaches.
+A post-collision movement watchdog begins recovery after 150 real seconds,
+before the three-minute stationary limit. See the research and implementation
+notes in [docs/wildlife-behavior.md](docs/wildlife-behavior.md).
+A 20 ft great white holds farther out at half the site depth, occasionally
+crossing about 18 ft from the anchor line. Passes are strongly favored during
+ascent, with rarer descent encounters and a 75–120 second wait between passes.
+The existing sand tigers retain their patrols. Lobsters keep their original size, egg-bearing, bag-limit, and
+collection metadata. Current-world slots are reset on site changes, and shared
+model geometry/materials survive world disposal. Procedural fallbacks remain if
+an asset fails to load.
+
+Lobster populations are explicitly seeded at 3–5 per dive, including repetitive
+dives. Clear ground beside reef/wreck features is preferred; all placements
+avoid rocks and overhead footprints and account for uneven seabed height. Bag
+and legal-size rules stay unchanged. A startle cooldown prevents continuous
+fleeing. Grouper home selection is randomized across suitable structure, with
+a 33 ft exclusion around the anchor and the enlarged 4 ft model.

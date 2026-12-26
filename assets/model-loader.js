@@ -3,7 +3,8 @@
   'use strict';
   const models = {
     shark: 'SHARK', bait: 'BAIT', yellowtail: 'YELLOW',
-    barracuda: 'CUDA', stingray: 'STINGRAY'
+    barracuda: 'CUDA', stingray: 'STINGRAY',
+    grouper: 'GROUPER', hogfish: 'HOGFISH', lobster: 'LOBSTER', 'great-white': 'GREAT_WHITE'
   };
   const pending = new Map();
 

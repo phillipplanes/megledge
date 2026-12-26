@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../assets/model-loader.js', import.meta.url), 'utf8');
-const ids = ['shark', 'bait', 'yellowtail', 'barracuda', 'stingray'];
+const ids = ['shark', 'bait', 'yellowtail', 'barracuda', 'stingray', 'grouper', 'hogfish', 'great-white', 'lobster'];
 const bytes = id => readFileSync(new URL('../assets/models/' + id + '.glb', import.meta.url));
 const arrayBuffer = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 function harness(protocol, fail = false) {
@@ -58,7 +58,7 @@ test('hosted models fetch and parse once across concurrent requests', async () =
 test('file previews use matching scripts, release base64 globals, and never fetch', async () => {
   const h = harness('file:');
   for (const id of ids) assert.deepEqual(Buffer.from((await h.load(id)).buffer), bytes(id));
-  assert.deepEqual(h.calls, { fetch: 0, script: 5, parse: 5, removed: 5 });
+  assert.deepEqual(h.calls, { fetch: 0, script: ids.length, parse: ids.length, removed: ids.length });
   assert.deepEqual(Object.keys(h.window).sort(), ['MegModelAssets', 'location']);
 });
 for (const protocol of ['https:', 'file:']) {

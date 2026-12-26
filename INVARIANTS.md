@@ -14,6 +14,16 @@ verify script in the same commit and say why in the PR.
   geometry (snout taper / caudal fin plane / skeleton bone cluster) before
   touching a yaw constant. Do not trust old code comments.
 
+- Added grouper, hogfish, and great-white source meshes face -X. The preparation
+  script rotates their POSITION/NORMAL data +90° about Y, so runtime GLBs face +Z.
+  Lobster source geometry already faces +Z. Do not add another runtime yaw flip.
+- `models/` contains untouched rigged originals. They have no animation clips;
+  `tools/prepare-wildlife.py` produces static rest meshes with resized opaque
+  textures. Fish flex uses the existing shader; keep the originals for rig work.
+- New wildlife shares template geometry/materials across instances. Resources
+  marked `sharedWildlife` must not be disposed when rerolling a world. Pending
+  visual replacements must use current `wildlifeSlots`, preserving root metadata.
+
 ## Creature orientation and motion
 - Creatures face motion via `faceAlongMotion` -> quaternion slerp only.
   NEVER write `rotation.z` (world-frame Euler) on a creature whose quaternion
@@ -32,7 +42,7 @@ verify script in the same commit and say why in the PR.
 ## Build and push process
 - Never push to `main`. All work goes through feature branches and a PR that
   the owner merges.
-- Repo `index.html` loads `assets/model-loader.js`. All five animals use
+- Repo `index.html` loads `assets/model-loader.js`. All nine animal assets use
   separate binary `assets/models/*.glb` files on web hosts, avoiding base64
   expansion and keeping the HTML small. Matching `*.js` payloads are loaded
   only for direct `file://` previews. Keep both representations identical.
