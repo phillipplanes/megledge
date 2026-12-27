@@ -227,3 +227,11 @@ and shop/debrief layouts use the available width. Narrow layouts retain readable
 single-column fallbacks, and long content remains scrollable. An isolated Chrome
 fixture at 844 px wide reduced planner content from 1,764 to 1,035 px; actual
 height varies with loadout and live descriptions.
+
+The mobile splash keeps its header, hero, and footer in normal flow so the
+footer cannot overlap artwork or the launch button. Short landscape viewports
+use a compact title/copy arrangement beside the shark; narrow layouts retain
+vertical scrolling and wrapping footer/step content. Chrome phone emulation
+checks covered 320×568, 375×667, 390×844, 430×932, 568×320, 667×375,
+740×360, 844×390, and 932×430: no checked section overlaps or horizontal
+overflow, with the launch button reachable at every size.

@@ -1688,6 +1688,53 @@
       body.is-touch #bcd-inflator .bcd-control-buttons { gap: 3px; }
       body.is-touch #touch-propulsion-dock { gap: 4px; padding-bottom: 5px; margin-bottom: 4px; }
     }
+
+    /* Splash sections must grow with their content instead of overlapping. */
+    .splash-header, .splash-bottom { flex: 0 0 auto; min-width: 0; }
+    .splash-hero { flex: 1 0 auto; min-width: 0; }
+    .splash-story, .splash-discovery { min-width: 0; }
+    .splash-highlights { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .splash-highlights > div { min-width: 0; }
+    .splash-highlights p { min-width: 0; overflow-wrap: break-word; }
+    body.is-touch .splash-experience { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+    body.is-touch .splash-footer { flex-wrap: wrap; }
+    body.is-touch #splash-build-version { overflow-wrap: anywhere; }
+    @media (max-width: 480px) {
+      .splash-highlights > div { flex-direction: column; gap: 6px; }
+      .splash-highlights > div + div { padding-left: 10px; }
+      .splash-highlights strong { font-size: 11px; }
+      .splash-megalodon-art { max-width: 250px; }
+      .splash-header { gap: 12px; }
+      .splash-location { max-width: 170px; text-align: right; line-height: 1.5; }
+      .splash-footer { flex-wrap: wrap; gap: 8px 12px; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      body.is-touch .splash-experience { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+      body.is-touch .splash-header { gap: 14px; }
+      body.is-touch .splash-brand { width: 66px; }
+      body.is-touch .splash-header-note { display: none; }
+      body.is-touch .splash-hero { grid-template-columns: minmax(0, 1.65fr) minmax(0, .7fr); align-items: center; gap: 18px; min-height: 0; padding: 12px 0; }
+      body.is-touch .splash-story { max-width: none; display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 1fr); gap: 8px 14px; align-items: start; }
+      body.is-touch .splash-eyebrow { grid-column: 1 / -1; margin: 0; font-size: 10px; letter-spacing: .12em; }
+      body.is-touch #splash-title { grid-column: 1; grid-row: 2 / span 2; margin: 0; font-size: clamp(42px, 7.3vw, 64px); }
+      body.is-touch .splash-tagline { grid-column: 2; grid-row: 2; margin: 0; font-size: 19px; line-height: 1.2; }
+      body.is-touch .splash-description { grid-column: 2; grid-row: 3; max-width: none; margin: 0; font-size: 12px; line-height: 1.45; }
+      body.is-touch .splash-launch { grid-column: 1; grid-row: 4; min-width: 0; min-height: 44px; padding: 0 12px; gap: 10px; font-size: 12px; }
+      body.is-touch .splash-launch > span:last-child { font-size: 22px; }
+      body.is-touch #splash-screen .splash-launch-note { grid-column: 2; grid-row: 4; max-width: none; margin: 0; align-self: center; font-size: 11px; line-height: 1.5; }
+      body.is-touch .splash-discovery { display: block; width: auto; margin: 0; padding: 0; align-self: center; }
+      body.is-touch .splash-megalodon-art { width: 100%; max-width: 190px; aspect-ratio: 1.45; margin-bottom: 4px; }
+      body.is-touch .splash-discovery-line { height: 10px; margin: 4px auto 6px; }
+      body.is-touch .splash-discovery p { font-size: 8px; letter-spacing: .1em; margin-bottom: 5px; }
+      body.is-touch .splash-discovery h2 { font-size: 22px; margin-bottom: 5px; }
+      body.is-touch .splash-discovery > span { font-size: 8px; letter-spacing: .1em; }
+      body.is-touch .splash-highlights { padding: 9px 0; gap: 12px; }
+      body.is-touch .splash-highlights > div { gap: 8px; }
+      body.is-touch .splash-highlights > div + div { padding-left: 12px; }
+      body.is-touch .splash-highlights strong { font-size: 11px; }
+      body.is-touch .splash-highlights p span { display: none; }
+      body.is-touch .splash-footer { padding-top: 8px; gap: 8px; }
+    }
   </style>
 </head>
 <body>
