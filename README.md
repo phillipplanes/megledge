@@ -188,8 +188,8 @@ guidance activates. It stays available even when the desktop compass ribbon is
 hidden or its HUD preference is off.
 
 The right-thumb cluster uses a smaller BCD housing with two vertically stacked
-44 px faces, the fill/neutral gauge, and trim. DPV and Blow sit side by side
-beneath the context action, alongside the dock. Bottom readouts reserve the
+44 px faces, the fill/neutral gauge, and trim. DPV and Blow are stacked above Inflate/Deflate in the same dock, with
+matching 44 px faces. The separate context action appears only when usable. Bottom readouts reserve the
 entire cluster width. Touch navigation updates skip the hidden desktop ribbon.
 
 When equalization is overdue, a high-pitched sine tone increases in pitch and
@@ -218,3 +218,12 @@ owned skeleton resources are released when replacing visuals or rebuilding sites
 
 Run `node --test tools/great-white-rig.test.mjs` for bind-pose, skin-weight,
 loop-continuity, swim-motion, and lifecycle checks.
+
+On landscape touch screens at least 680 px wide, the planner places site and
+exposure sections side by side and keeps tank/gas cards in two columns. The
+difficulty row is horizontal; cards and decorative artwork use less vertical
+space. Checkout uses item/total columns, certification questions use two columns,
+and shop/debrief layouts use the available width. Narrow layouts retain readable
+single-column fallbacks, and long content remains scrollable. An isolated Chrome
+fixture at 844 px wide reduced planner content from 1,764 to 1,035 px; actual
+height varies with loadout and live descriptions.
