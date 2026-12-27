@@ -127,10 +127,11 @@ See [Google's setup guide](https://developers.google.com/tag-platform/gtagjs).
 ## Added wildlife models
 
 `models/` holds the original uploaded grouper, hogfish, great white, and spiny
-lobster GLBs. Their rigs contain no animation clips. Runtime copies under
-`assets/models/` use static rest meshes, resized opaque JPEG textures, and the
-existing fish-flex shader. Originals stay untouched for future rig/animation work.
-The four runtime GLBs total about 2.13 MB versus 26.59 MB for the sources.
+lobster GLBs, including an archived earlier shark. Originals stay untouched.
+Runtime copies under `assets/models/` use resized opaque JPEG textures. Grouper
+and hogfish use the existing fin-flex shaders, and lobster uses appendage masks.
+The replacement great white has an authored seven-joint skin and swim clip.
+The four runtime GLBs total about 2.46 MB.
 
 Regenerate them on macOS with `python3 tools/prepare-wildlife.py` (uses `sips`).
 The build normalizes forward to +Z and emits matching local-file JS payloads.
@@ -196,3 +197,24 @@ level with pressure and elapsed warning time. It is capped below the main
 alerts, follows the sound toggle, and fades out promptly on equalization, ascent,
 entering the near-bottom exemption, or leaving active play. The oscillator is
 reused; no audio asset downloads or per-frame oscillator creation are required.
+
+## Replacement great white rig
+
+`tools/great_white_rig.py`, invoked by the wildlife preparation script, uses
+`models/Meshy_AI_great_white_shark_lowpoly_500_20261227_texture_remesh_tri.glb`.
+Its +Z-forward orientation and 500 triangles are preserved; runtime length is
+20 ft. Opaque base-color textures are resized to 1024 px and normal/roughness
+maps to 512 px, reducing the 9.78 MB upload to about 515 KB including the rig.
+A matching base64 fallback remains available for direct-file previews.
+
+The rig has five spine/tail joints and two pectoral stabilizers with normalized
+blended skin weights. Its 2.4-second loop keeps the head quiet while amplitude
+and phase lag increase toward the tail. Subtle pectoral adjustments avoid a
+flapping appearance. The game clones the skeleton independently, runs the clip
+with AnimationMixer, and eases its tempo up slightly during flybys. Existing
+half-depth encounters and ascent preference are retained. The old shader body
+flex is disabled for this shark, preventing double deformation. Mixers and
+owned skeleton resources are released when replacing visuals or rebuilding sites.
+
+Run `node --test tools/great-white-rig.test.mjs` for bind-pose, skin-weight,
+loop-continuity, swim-motion, and lifecycle checks.

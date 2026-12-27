@@ -55,7 +55,7 @@ test('active flybys move continuously at cruise speed and target half depth', ()
   const lineRequests = [];
   let faced = 0;
   const update = runInNewContext(updateSource + '\nupdateGreatWhite;', {
-    GreatWhitePass: patrol, game: { bottomDepth: 100, ascentRateFpm: 30, maxDepth: 95 },
+    wildlifeMixers: new WeakMap(), GreatWhitePass: patrol, game: { bottomDepth: 100, ascentRateFpm: 30, maxDepth: 95 },
     player: { pos: { x: 10, z: -7 } },
     getAnchorLinePointAtY(y) { lineRequests.push(y); return { x: 10, y, z: -7 }; },
     getRenderedFloorY: () => -100, easedY: (ud, y) => y,

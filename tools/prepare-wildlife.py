@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build lightweight, +Z-facing static wildlife GLBs from the models/ originals.
-Requires macOS sips. Originals have no animation clips; strip their unused rigs,
-retain mesh topology/UVs, resize opaque textures, and generate file:// fallbacks.
+"""Build lightweight +Z-facing wildlife GLBs from the models/ originals.
+Requires macOS sips. Preserve topology/UVs and generate file:// fallbacks.
+Other wildlife uses rest meshes; the great white gets a new rig and swim clip.
 """
 import base64
+import importlib.util
 import copy
 import json
 import struct
@@ -15,11 +16,17 @@ ROOT = Path(__file__).resolve().parent.parent
 SPECS = {
     'grouper': ('Meshy_AI_RiggedLowPolyGagGrouper_20261226_animate.glb', 4.0, True),
     'hogfish': ('Meshy_AI_RiggedLowPolyHogfish_20261226_animate.glb', 2.0, True),
-    'great-white': ('Meshy_AI_Rigged_Low_Poly_Shark_20261226_animate.glb', 20.0, True),
+    'great-white': ('Meshy_AI_great_white_shark_lowpoly_500_20261227_texture_remesh_tri.glb', 20.0, False),
     'lobster': ('Meshy_AI_rigged_spiny_lobster_20261226_animate.glb', 2.1, False),
 }
 
 def prepare(id, filename, length, fish):
+    if id == 'great-white':
+        spec = importlib.util.spec_from_file_location('great_white_rig', ROOT / 'tools/great_white_rig.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.prepare_great_white(ROOT, filename, length)
+        return
     source = (ROOT / 'models' / filename).read_bytes()
     json_size = struct.unpack_from('<I', source, 12)[0]
     original = json.loads(source[20:20 + json_size])

@@ -14,12 +14,16 @@ verify script in the same commit and say why in the PR.
   geometry (snout taper / caudal fin plane / skeleton bone cluster) before
   touching a yaw constant. Do not trust old code comments.
 
-- Added grouper, hogfish, and great-white source meshes face -X. The preparation
+- Grouper, hogfish, and the archived first great-white source face -X. The preparation
   script rotates their POSITION/NORMAL data +90° about Y, so runtime GLBs face +Z.
-  Lobster source geometry already faces +Z. Do not add another runtime yaw flip.
+  Lobster and the replacement great-white source already face +Z. Do not add another runtime yaw flip.
 - `models/` contains untouched rigged originals. They have no animation clips;
   `tools/prepare-wildlife.py` produces static rest meshes with resized opaque
-  textures. Fish flex uses the existing shader; keep the originals for rig work.
+  textures for other wildlife. The replacement great white uses
+  `tools/great_white_rig.py`: seven joints and a closed swim clip. Clone it with
+  SkeletonUtils, keep its AnimationMixer outside userData, and do not apply
+  shader body flex on top of skeletal swimming. Release mixers on world rebuild.
+  Keep the originals for further rig work.
 - New wildlife shares template geometry/materials across instances. Resources
   marked `sharedWildlife` must not be disposed when rerolling a world. Pending
   visual replacements must use current `wildlifeSlots`, preserving root metadata.

@@ -5,23 +5,28 @@ import { runInNewContext } from 'node:vm';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const spec = { grouper: 4.0, hogfish: 2, 'great-white': 20, lobster: 2.1 };
 for (const [id, length] of Object.entries(spec)) {
-  test(id + ' runtime mesh is small, static, scaled, and derived from its original', () => {
+  test(id + ' runtime mesh is small, scaled, and derived from its original', () => {
     const bytes = readFileSync(new URL('../assets/models/' + id + '.glb', import.meta.url));
     const jsonLength = bytes.readUInt32LE(12);
     const doc = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString());
     assert.equal(doc.asset.extras.forward, '+Z');
-    assert.equal(doc.asset.extras.staticRestPose, true);
+    assert.equal(doc.asset.extras.staticRestPose, id !== 'great-white');
     assert.ok(bytes.length < 900_000);
-    assert.equal(doc.skins, undefined);
-    assert.equal(doc.animations, undefined);
-    assert.equal(doc.nodes.length, 1);
+    if (id === 'great-white') {
+      assert.equal(doc.skins[0].joints.length, 7);
+      assert.equal(doc.animations.length, 1);
+    } else {
+      assert.equal(doc.skins, undefined);
+      assert.equal(doc.animations, undefined);
+      assert.equal(doc.nodes.length, 1);
+    }
     const original = readFileSync(new URL('../' + doc.asset.extras.source, import.meta.url));
     const source = JSON.parse(original.subarray(20, 20 + original.readUInt32LE(12)).toString());
     const primitive = doc.meshes[0].primitives[0];
     const position = doc.accessors[primitive.attributes.POSITION];
     const sourcePosition = source.accessors[source.meshes[0].primitives[0].attributes.POSITION];
     assert.equal(position.count, sourcePosition.count);
-    assert.equal(primitive.attributes.JOINTS_0, undefined);
+    if (id !== 'great-white') assert.equal(primitive.attributes.JOINTS_0, undefined);
     assert.ok(Math.abs(position.max[2] - position.min[2] - length) < 1e-5);
     if (id === 'lobster') assert.equal(position.min[1], 0);
     else assert.ok(Math.abs(position.max[1] + position.min[1]) < 1e-6);
@@ -31,9 +36,9 @@ for (const [id, length] of Object.entries(spec)) {
     const [x, y, z] = [0, 4, 8].map(n => original.readFloatLE(offset + n));
     const runtimeView = doc.bufferViews[position.bufferView];
     const runtimeOffset = 28 + jsonLength + (runtimeView.byteOffset || 0);
-    const originalLength = id === 'lobster' ? sourcePosition.max[2] - sourcePosition.min[2] : sourcePosition.max[0] - sourcePosition.min[0];
+    const originalLength = (id === 'lobster' || id === 'great-white') ? sourcePosition.max[2] - sourcePosition.min[2] : sourcePosition.max[0] - sourcePosition.min[0];
     const scale = length / originalLength;
-    const forward = id === 'lobster' ? z - (sourcePosition.min[2] + sourcePosition.max[2]) / 2
+    const forward = (id === 'lobster' || id === 'great-white') ? z - (sourcePosition.min[2] + sourcePosition.max[2]) / 2
       : -x + (sourcePosition.min[0] + sourcePosition.max[0]) / 2;
     assert.ok(Math.abs(bytes.readFloatLE(runtimeOffset + 8) - forward * scale) < 1e-5);
   });

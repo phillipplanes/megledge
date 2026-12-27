@@ -1591,6 +1591,103 @@
       body.is-touch #touch-compass { padding: 5px 7px; gap: 2px; }
       body.is-touch #touch-compass-cue { display: none; }
     }
+
+    /* One right-thumb column: propulsion above the two BCD controls. */
+    #touch-propulsion-dock { display: none; }
+    body.is-touch #touch-propulsion-dock { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid #8ba7b740; }
+    body.is-touch #touch-propulsion-dock .touch-btn { width: 100%; height: 44px; min-height: 44px; border-radius: 9px; border: 2px solid #577b8e; background: linear-gradient(155deg, #28465a, #0a2435); color: #ffe578; font: 400 12px 'Black Ops One', sans-serif; letter-spacing: .035em; box-shadow: 0 3px 0 #030507, inset 0 1px 2px #ffffff30; }
+    body.is-touch #touch-propulsion-dock .touch-btn:active,
+    body.is-touch #touch-propulsion-dock .touch-btn.active { transform: translateY(2px); background: #176176; }
+    body.is-touch #touch-right-col { grid-template-columns: minmax(0, 1fr); }
+    body.is-touch #tbtn-action[hidden] { display: none; }
+    /* Full-width mobile dialogs and denser cards, without shrinking body copy. */
+    body.is-touch .expedition-overlay { padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+    body.is-touch #briefing-screen { padding: 6px; }
+    body.is-touch #briefing-screen > .dive-panel { max-width: 1400px; max-height: calc(100dvh - 12px); padding: 10px; }
+    body.is-touch #briefing-screen #dive-plan-panel:not([hidden]) { gap: 12px; }
+    body.is-touch #briefing-screen .planner-header { gap: 8px 12px; margin-bottom: 8px; padding-bottom: 8px; }
+    body.is-touch #briefing-screen .planner-header h1 { font-size: 22px; }
+    body.is-touch #briefing-screen .planner-header .expedition-intro { display: none; }
+    body.is-touch #briefing-screen .planning-tabs { margin: 0; padding: 3px; gap: 7px; }
+    body.is-touch #briefing-screen .planning-tab { min-height: 44px; padding: 6px 12px; font-size: 17px; }
+    body.is-touch #briefing-screen .planner-section > .flex:has(> .brief-section-title) { margin-bottom: 6px; }
+    body.is-touch #briefing-screen .planner-site-picker { margin-bottom: 8px; gap: 6px 10px; }
+    body.is-touch #briefing-screen .planner-site-picker > div { gap: 4px 8px; }
+    body.is-touch #briefing-screen .planner-conditions { gap: 8px; margin-bottom: 8px; }
+    body.is-touch #briefing-screen .planner-conditions > .brief-card { padding: 8px; gap: 5px; }
+    body.is-touch #briefing-screen .planner-conditions .brief-value { font-size: 23px; }
+    body.is-touch #briefing-screen .planner-weather { padding: 8px; gap: 6px; }
+    body.is-touch #briefing-screen .planner-weather > .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    body.is-touch #briefing-screen .planner-weather .tile-value { font-size: 15px; }
+    body.is-touch #briefing-screen .planner-weather .brief-tile { padding: 5px 3px; }
+    body.is-touch #briefing-screen .planner-thermal-grid > .brief-card,
+    body.is-touch #briefing-screen .planner-loadout-grid .gear-card { padding: 9px; gap: 6px; }
+    body.is-touch #briefing-screen .planner-loadout-grid { gap: 10px; }
+    body.is-touch #briefing-screen :is(#suit-select-row, #tank-pick-row, #gas-pick-row) { gap: 4px; margin-top: 6px; }
+    body.is-touch #briefing-screen .loadout-slot { min-height: 44px; padding: 6px 3px; }
+    body.is-touch #briefing-screen .loadout-slot .slot-art { max-height: 25px; }
+    body.is-touch #briefing-screen .planner-loadout-grid .gear-card > svg { max-height: 58px; max-width: 45px; }
+    body.is-touch #briefing-screen :is(.planner-tank-body, .planner-gas-body) { margin-top: 6px; gap: 6px; }
+    body.is-touch #briefing-screen .planner-gas-metrics .brief-tile,
+    body.is-touch #briefing-screen .planner-tank-body > .brief-tile { padding: 6px 8px; }
+    body.is-touch #briefing-screen .expedition-launch-bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-top: 8px; padding-top: 8px; }
+    body.is-touch #briefing-screen .expedition-launch-bar > div { grid-column: auto; font-size: 11px; }
+    body.is-touch #briefing-screen .expedition-launch-bar .expedition-primary,
+    body.is-touch #briefing-screen #btn-about { grid-column: auto; grid-row: auto; min-height: 44px; padding: 8px 14px; }
+    @media (min-width: 680px) and (orientation: landscape) {
+      body.is-touch #briefing-screen .planner-header { display: grid; grid-template-columns: minmax(120px, .6fr) minmax(0, 1.4fr); }
+      body.is-touch #briefing-screen .planner-header > div:first-child { min-width: 0; }
+      body.is-touch #briefing-screen #dive-plan-panel:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; gap: 12px; }
+      body.is-touch #briefing-screen #dive-plan-panel > * { grid-column: 1 / -1; }
+      body.is-touch #briefing-screen .planner-difficulty { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px 10px; }
+      body.is-touch #briefing-screen .planner-difficulty > .flex:first-child { margin: 0; }
+      body.is-touch #briefing-screen .planner-difficulty .brief-section-sub { display: none; }
+      body.is-touch #briefing-screen #difficulty-desc { grid-column: 1 / -1; margin: 0; }
+      body.is-touch #briefing-screen #difficulty-desc:empty { display: none; }
+      body.is-touch #briefing-screen .planner-exposure #lead-belt { display: none; }
+      body.is-touch #briefing-screen #economy-shop .apex-shop-list > :not(.apex-shop-item) { grid-column: 1 / -1; }
+      body.is-touch #briefing-screen #dive-plan-panel > .planner-site { grid-column: 1; }
+      body.is-touch #briefing-screen #dive-plan-panel > .planner-exposure { grid-column: 2; }
+      body.is-touch #briefing-screen .planner-conditions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      body.is-touch #briefing-screen .planner-weather { grid-template-columns: minmax(0, 1fr); }
+      body.is-touch #briefing-screen .planner-thermal-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      body.is-touch #briefing-screen .planner-loadout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body.is-touch #briefing-screen #brief-optgear-block > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      body.is-touch #briefing-screen #economy-shop .apex-shop-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      body.is-touch #briefing-screen #economy-shop .apex-shop-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+      body.is-touch #briefing-screen #economy-shop .apex-shop-tab { min-height: 44px; padding: 5px; font-size: 11px; white-space: normal; }
+      body.is-touch #briefing-screen #economy-shop .apex-shop-item { padding: 10px; }
+      body.is-touch #certification-exam > .dive-panel { max-width: 1100px; max-height: calc(100dvh - 12px); padding: 12px; }
+      body.is-touch .certification-exam-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      body.is-touch .certification-exam-form > :not(fieldset) { grid-column: 1 / -1; }
+      body.is-touch .certification-exam-question { margin: 0; padding: 8px; }
+      body.is-touch .certification-exam-option { min-height: 44px; padding: 7px; }
+      body.is-touch .certification-exam-terms { margin-block: 6px 10px; padding-bottom: 8px; }
+      body.is-touch .certification-exam-actions { position: sticky; bottom: -12px; z-index: 1; background: #061b2af5; padding: 8px; gap: 8px; }
+      body.is-touch .checkout-panel { max-width: 900px; display: grid; grid-template-columns: 1.15fr 1fr; align-content: start; align-items: start; gap: 8px 18px; padding: 14px; }
+      body.is-touch .checkout-panel > :is(.expedition-dialog-eyebrow, h2, .expedition-dialog-intro, .checkout-actions) { grid-column: 1 / -1; margin: 0; }
+      body.is-touch .checkout-panel .checkout-line-items { grid-column: 1; grid-row: 4 / span 4; margin: 0; }
+      body.is-touch .checkout-panel .checkout-total { grid-column: 2; grid-row: 4; }
+      body.is-touch .checkout-panel .checkout-wallet { grid-column: 2; grid-row: 5; margin: 0; }
+      body.is-touch .checkout-panel .checkout-reminder { grid-column: 2; grid-row: 6; margin: 0; }
+      body.is-touch .checkout-panel .checkout-warning { grid-column: 2; grid-row: 7; margin: 0; }
+      body.is-touch .checkout-panel .checkout-actions { grid-row: 8; }
+      body.is-touch #debrief-screen > .dive-panel { max-width: 1200px; max-height: calc(100dvh - 12px); padding: 12px; }
+      body.is-touch #debrief-screen .expedition-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      body.is-touch #debrief-screen .expedition-stats > div { min-width: 0; padding: 8px; }
+      body.is-touch #debrief-screen .expedition-collection,
+      body.is-touch #debrief-screen #repetitive-dive-panel { padding: 10px; }
+    }
+    @media (max-width: 679px) {
+      body.is-touch #briefing-screen .expedition-launch-bar { grid-template-columns: minmax(0, 1fr) auto; }
+      body.is-touch #briefing-screen .expedition-launch-bar > div { grid-column: 1 / -1; }
+    }
+    @media (max-height: 320px) {
+      body.is-touch #bcd-inflator .bcd-inflator-title { display: none; }
+      body.is-touch #bcd-inflator .bcd-pod-gauge { margin-top: 3px; padding-block: 3px; }
+      body.is-touch #bcd-inflator .bcd-control-buttons { gap: 3px; }
+      body.is-touch #touch-propulsion-dock { gap: 4px; padding-bottom: 5px; margin-bottom: 4px; }
+    }
   </style>
 </head>
 <body>
@@ -1998,6 +2095,7 @@
       <!-- Physical-style BCD inflator. Always available alongside the dive computer. -->
       <section id="bcd-inflator" aria-label="BCD inflation controls">
         <div class="bcd-hose" aria-hidden="true"></div>
+        <div id="touch-propulsion-dock" aria-label="DPV and sand blowing controls"></div>
         <div class="bcd-inflator-title">BCD CONTROL</div>
         <div class="bcd-control-buttons">
           <button id="btn-bcd-inflate" type="button" class="bcd-control-button bcd-inflate" data-bcd-hold="KeyQ" aria-label="Hold to inflate BCD" title="Hold to inflate BCD [Q]">
@@ -3721,6 +3819,8 @@
       // BEGIN NEW WILDLIFE MODELS
       // Offline-prepared rest meshes face +Z; source rigs remain in models/.
       const wildlifeTemplates = new Map();
+      const wildlifeClips = new Map();
+      const wildlifeMixers = new WeakMap();
       const wildlifeSlots = new Map();
       let wildlifeLoading = false;
       function prepareLobsterMotion(root, visual) {
@@ -3766,7 +3866,17 @@
           obj.frustumCulled = false;
         });
       }
+      function releaseWildlifeMixer(root) {
+        const mixer = wildlifeMixers.get(root);
+        if (!mixer) return;
+        const visual = mixer.getRoot();
+        mixer.stopAllAction();
+        mixer.uncacheRoot(visual);
+        visual.traverse(obj => { if (obj.isSkinnedMesh && obj.skeleton && obj.skeleton.dispose) obj.skeleton.dispose(); });
+        wildlifeMixers.delete(root);
+      }
       function disposeWildlifePart(root) {
+        releaseWildlifeMixer(root);
         root.traverse(obj => {
           if (obj.geometry && !obj.geometry.userData.sharedWildlife) obj.geometry.dispose();
           const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
@@ -3776,9 +3886,18 @@
       function applyWildlifeVisual(root, id) {
         const template = wildlifeTemplates.get(id);
         if (!template) return;
+        const clips = wildlifeClips.get(id) || [];
+        if (clips.length && (!THREE.SkeletonUtils || !THREE.SkeletonUtils.clone || !THREE.AnimationMixer)) return;
+        releaseWildlifeMixer(root);
         [...root.children].forEach(child => { root.remove(child); disposeWildlifePart(child); });
-        const visual = template.clone(true);
+        const visual = clips.length ? THREE.SkeletonUtils.clone(template) : template.clone(true);
         root.add(visual);
+        if (clips.length) {
+          const mixer = new THREE.AnimationMixer(visual);
+          mixer.clipAction(clips[0]).play();
+          mixer.update(Math.random() * clips[0].duration);
+          wildlifeMixers.set(root, mixer);
+        }
         // Preserve the collectible root and all its legal-size/collection metadata.
         if (id === 'lobster') {
           prepareLobsterMotion(root, visual);
@@ -3813,7 +3932,7 @@
               const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
               materials.forEach(mat => {
                 mat.userData.sharedWildlife = true;
-                if (id !== 'lobster') patchSwimMaterial(mat, {
+                if (id !== 'lobster' && id !== 'great-white') patchSwimMaterial(mat, {
                   len: lengths[id], amp: lengths[id] * (id === 'hogfish' ? 0.006 : 0.035),
                   freq: id === 'great-white' ? 2.0 : id === 'grouper' ? 2.4 : 1.4,
                   tailOnly: id === 'grouper' || id === 'hogfish', pectoral: id === 'hogfish'
@@ -3821,6 +3940,7 @@
               });
               obj.frustumCulled = false; // vertex-flex bounds are conservative
             });
+            wildlifeClips.set(id, gltf.animations || []);
             wildlifeTemplates.set(id, model);
             const slots = wildlifeSlots.get(id);
             if (slots) slots.forEach(root => applyWildlifeVisual(root, id));
@@ -4846,6 +4966,12 @@
 
       function updateGreatWhite(shark, dt, depth) {
         const ud = shark.userData, encounter = ud.encounter;
+        const mixer = wildlifeMixers.get(shark);
+        if (mixer) {
+          const tempo = encounter.active ? 1.18 : 1;
+          mixer.timeScale += (tempo - mixer.timeScale) * Math.min(1, dt * 2);
+          mixer.update(dt);
+        }
         const line = getAnchorLinePointAtY(-game.bottomDepth * 0.5);
         const nearLine = Math.hypot(player.pos.x - line.x, player.pos.z - line.z) < 45;
         if (GreatWhitePass.shouldStart(encounter, dt, depth, game.bottomDepth,
@@ -6189,6 +6315,7 @@
       // =========================================================================
       // =========================================================================
       function buildUnderwaterWorld() {
+        wildlifeSlots.forEach(slots => slots.forEach(releaseWildlifeMixer));
         scene.remove(worldGroup);
         worldGroup.traverse((obj) => {
           if (obj.geometry && !obj.geometry.userData.sharedWildlife) obj.geometry.dispose();
@@ -8350,6 +8477,17 @@
       });
       // END TOUCH NAVIGATION
 
+      function dockTouchPropulsion() {
+        const dock = document.getElementById('touch-propulsion-dock');
+        const original = document.getElementById('touch-right-col');
+        const parent = IS_TOUCH_DEVICE ? dock : original;
+        if (!parent) return;
+        ['ShiftLeft', 'KeyR'].forEach(code => {
+          const button = document.querySelector(`#touch-controls [data-hold="${code}"], #touch-propulsion-dock [data-hold="${code}"]`);
+          if (button && button.parentNode !== parent) parent.appendChild(button);
+        });
+      }
+
       const HUD_ELEMENT_DEFS = [
         { key: 'statusRow', label: 'Status Badges', domId: 'perdix-status-row', desc: 'HDG • anchor • current • ASC/mix' },
         { key: 'compass',   label: 'Compass Ribbon', domId: 'perdix-compass-ribbon', desc: 'Digital compass strip + marker' },
@@ -8362,6 +8500,7 @@
       ];
 
       function applyHudPrefs() {
+        dockTouchPropulsion();
         const scaler = document.getElementById('perdix-scaler');
         const cfg = HUD_SCALES[game.hudPrefs.sizeIdx] || HUD_SCALES[0];
         const pos = game.hudPrefs.pos;
@@ -9428,6 +9567,7 @@
         }
         tbtnAction.textContent = label;
         tbtnAction.className = cls;
+        tbtnAction.hidden = label === '—';
       }
 
       // Dedicated pointer holds stay independent of Q/Z keyboard state and other fingers.
@@ -12524,7 +12664,7 @@
         }
 
         // Checkout modal
-        const coPanel = el('div', 'dive-panel rounded-2xl max-w-md w-full p-5 border border-cyan-400/50');
+        const coPanel = el('div', 'dive-panel checkout-panel rounded-2xl max-w-md w-full p-5 border border-cyan-400/50');
         checkoutEl.appendChild(coPanel);
         coPanel.appendChild(el('div', 'expedition-dialog-eyebrow', 'APEX OCEANIC · EXPEDITION DESK'));
         coPanel.appendChild(el('h2', 'text-lg font-bold text-white mb-1', 'PRE-DIVE CHECKOUT'));
@@ -12537,10 +12677,10 @@
         const coWallet = el('div', 'font-mono-tech text-xs text-amber-300 mt-1');
         coWallet.classList.add('checkout-wallet');
         coPanel.appendChild(coWallet);
-        coPanel.appendChild(el('div', 'text-[11px] font-mono-tech text-emerald-300 mt-2', 'Reminder: find teeth and fossils on this dive to add money back to your account.'));
-        const coWarn = el('div', 'text-[11px] font-mono-tech text-red-400 mt-2 hidden');
+        coPanel.appendChild(el('div', 'checkout-reminder text-[11px] font-mono-tech text-emerald-300 mt-2', 'Reminder: find teeth and fossils on this dive to add money back to your account.'));
+        const coWarn = el('div', 'checkout-warning text-[11px] font-mono-tech text-red-400 mt-2 hidden');
         coPanel.appendChild(coWarn);
-        const coBtns = el('div', 'flex justify-end gap-2 mt-4');
+        const coBtns = el('div', 'checkout-actions flex justify-end gap-2 mt-4');
         coPanel.appendChild(coBtns);
         const coCancel = el('button', 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-mono-tech text-xs font-bold cursor-pointer', 'CANCEL');
         coCancel.type = 'button';
