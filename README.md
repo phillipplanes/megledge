@@ -94,7 +94,7 @@ Run `node --test tools/*.test.mjs` to check gameplay and both model-loading path
 
 ## Ear pressure and descent
 
-Press **X**, or tap **Equalize**, after each 30 feet of descent. An overdue
+Press **E**, or tap **Equalize**, after each 30 feet of descent. An overdue
 clear builds a red ear-pain vignette. Rapid descent requires slowing or stopping
 before clearing. Prompts and pain stop during ascent and within 20 feet of the
 local seabed, including ledges; they also hide in menus and reset each dive.
@@ -235,3 +235,11 @@ vertical scrolling and wrapping footer/step content. Chrome phone emulation
 checks covered 320×568, 375×667, 390×844, 430×932, 568×320, 667×375,
 740×360, 844×390, and 932×430: no checked section overlaps or horizontal
 overflow, with the launch button reachable at every size.
+
+Desktop shortcuts: **E** equalizes; **X** or a mouse click collects teeth and lobsters.
+
+On touch devices, the planner now uses one outer page scroll. Its header and
+launch footer scroll with the options; neither reserves a fixed strip of the
+short landscape viewport. Plan/shop panels expand naturally instead of creating
+nested scroll areas. Changing planner/shop tabs returns the page to the top.
+Desktop planner scrolling is unchanged.

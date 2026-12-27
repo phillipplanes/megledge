@@ -1735,6 +1735,19 @@
       body.is-touch .splash-highlights p span { display: none; }
       body.is-touch .splash-footer { padding-top: 8px; gap: 8px; }
     }
+
+    /* Mobile planner has one page scroll: header and launch footer flow with it. */
+    body.is-touch #briefing-screen > .dive-panel {
+      display: block; overflow-y: auto; overflow-x: hidden;
+      overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+      scroll-padding-block: 12px;
+    }
+    body.is-touch #briefing-screen :is(#dive-plan-panel, #economy-shop) {
+      flex: none; height: auto; max-height: none; overflow: visible;
+      scrollbar-gutter: auto; padding-right: 0;
+    }
+    body.is-touch #briefing-screen .planner-header,
+    body.is-touch #briefing-screen .expedition-launch-bar { position: static; }
   </style>
 </head>
 <body>
@@ -1758,7 +1771,7 @@
   <div id="ear-pain-overlay" aria-hidden="true"></div>
   <div id="equalize-panel" hidden data-pain="false">
     <span id="ear-status" role="status" aria-live="polite">Equalize every 30 feet of descent.</span>
-    <button id="btn-equalize" type="button">EQUALIZE [X]</button>
+    <button id="btn-equalize" type="button">EQUALIZE [E]</button>
   </div>
 
   <!-- Center Crosshair & Interaction Prompt -->
@@ -1767,7 +1780,7 @@
       <div class="w-1 h-1 rounded-full bg-cyan-200"></div>
     </div>
     <div id="interact-prompt" class="hidden mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-amber-400/80 text-amber-300 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg">
-      [E / CLICK] RECOVER MEGALODON TOOTH
+      [X / CLICK] RECOVER MEGALODON TOOTH
     </div>
   </div>
 
@@ -2710,10 +2723,10 @@
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">W A S D</span> Swim &amp; strafe</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SPACE / C</span> Ascend / Descend</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">Q / Z</span> BCD inflate / vent</div>
-          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">X</span> Equalize ears</div>
+          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E</span> Equalize ears</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">SHIFT</span> DPV cruise forward</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">B</span> Blow / fan sand</div>
-          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">E / CLICK</span> Recover tooth</div>
+          <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">X / CLICK</span> Recover tooth</div>
           <div class="flex items-center gap-2"><span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-cyan-500/40 text-cyan-200 font-bold text-[10px]">CLICK / TAP</span> Grab line / O2 rig / rock (click anywhere on it)</div>
 
         </div>
@@ -2814,9 +2827,10 @@
         <div><strong class="text-cyan-300">Mouse Wheel / [ ]:</strong> Ascent speed (Slow/Std/Fast)</div>
         <div><strong class="text-cyan-300">Q / Z:</strong> Inflate / Vent BCD (compresses with depth!)</div>
         <div><strong class="text-amber-300">Shift / B:</strong> DPV Forward / DPV Reverse Sand-Blow</div>
+        <div><strong class="text-cyan-300">X / Click:</strong> Collect a tooth or lobster</div>
         <div><strong class="text-cyan-300">M:</strong> Sound On/Off</div>
         <div><strong class="text-emerald-300">G:</strong> Grab / Release Anchor Line or Rock</div>
-        <div><strong class="text-cyan-300">X / Equalize button:</strong> Equalize every 30 ft of descent. No clearing needed on ascent or within 20 ft of the bottom.</div>
+        <div><strong class="text-cyan-300">E / Equalize button:</strong> Equalize every 30 ft of descent. No clearing needed on ascent or within 20 ft of the bottom.</div>
         <div><strong class="text-cyan-300">P / F / V:</strong> Pony Bailout / Light / HUD Setup</div>
         <div><strong class="text-emerald-300">CCR only [T] [P] [O] [U]:</strong> Setpoint / bailout / hold O₂ flush / hold diluent flush</div>
         <div><strong class="text-emerald-300">O2 Rig:</strong> Click / tap at the 10 ft station swaps to pure O2 — click / tap again reverts to your primary regulator</div>
@@ -9289,7 +9303,7 @@
       const earStatus = document.getElementById('ear-status');
       const earOverlay = document.getElementById('ear-pain-overlay');
       const equalizeButton = document.getElementById('btn-equalize');
-      equalizeButton.textContent = IS_TOUCH_DEVICE ? 'EQUALIZE' : 'EQUALIZE [X]';
+      equalizeButton.textContent = IS_TOUCH_DEVICE ? 'EQUALIZE' : 'EQUALIZE [E]';
       equalizeButton.addEventListener('click', equalizeEars);
       function renderEarPressure() {
         const active = game.phase === 'playing' && game.ears.due;
@@ -9336,10 +9350,10 @@
         }
         if (game.phase !== 'playing') return;
 
-        if (code === 'KeyX' && !e.repeat) { e.preventDefault(); equalizeEars(); }
+        if (code === 'KeyE' && !e.repeat) { e.preventDefault(); equalizeEars(); }
         if (code === 'KeyF') toggleDiveLight();
         if (code === 'KeyL') toggleReelLine();
-        if (code === 'KeyE') tryCollectTargetedTooth();
+        if (code === 'KeyX') tryCollectTargetedTooth();
         if (code === 'KeyP') switchToPony();
         if (code === 'KeyT' && CCR) CCR.cycleSetpoint();
         if (code === 'KeyV') openHudModal();
@@ -10249,7 +10263,7 @@
       // =========================================================================
       // =========================================================================
       const raycaster = new THREE.Raycaster();
-      const E_KEY = IS_TOUCH_DEVICE ? '⛏' : '[E / CLICK]';
+      const COLLECT_KEY = IS_TOUCH_DEVICE ? '⛏' : '[X / CLICK]';
       const G_KEY = IS_TOUCH_DEVICE ? '⭕' : 'CLICK';
       const tmpColorTop = new THREE.Color();
       const tmpColorBot = new THREE.Color();
@@ -11526,7 +11540,7 @@
             hudEls.interactPrompt.className = 'mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-cyan-400/80 text-cyan-200 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg';
           } else {
             const condTag = foundTooth.userData.isBroken ? 'BROKEN ' : '';
-            hudEls.interactPrompt.textContent = `${E_KEY} RECOVER ~${foundTooth.userData.sizeInches.toFixed(1)}" ${condTag}${foundTooth.userData.findLabel || 'MEG TOOTH'}`;
+            hudEls.interactPrompt.textContent = `${COLLECT_KEY} RECOVER ~${foundTooth.userData.sizeInches.toFixed(1)}" ${condTag}${foundTooth.userData.findLabel || 'MEG TOOTH'}`;
             hudEls.interactPrompt.className = 'mt-2.5 px-3 py-1 rounded-lg bg-slate-950/90 border border-amber-400/80 text-amber-300 text-xs font-mono-tech tracking-wider whitespace-nowrap shadow-lg';
           }
           hudEls.interactPrompt.classList.remove('hidden');
@@ -12401,6 +12415,7 @@
             storeTab.tabIndex = open ? 0 : -1;
           }
           if (open) renderShop();
+          if (IS_TOUCH_DEVICE && planningPanel && planningPanel.parentElement) planningPanel.parentElement.scrollTop = 0;
           refreshWalletUI();
         }
         function openShop() { window.MegAnalytics?.track('dive_shop_open'); setShopOpen(true); }
