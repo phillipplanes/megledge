@@ -90,10 +90,11 @@ test('equalization UI follows playing state and clears its effect outside a dive
   const panel = { hidden: true, dataset: {} };
   const overlay = { style: {} };
   const status = { textContent: '' };
-  const game = { phase: 'playing', ears: ears.create() };
+  const game = { phase: 'playing', soundOn: true, ears: ears.create() };
+  const tones = [];
   const toasts = [];
   const ui = runInNewContext(uiSource + '\n({renderEarPressure, equalizeEars});', {
-    game, earPanel: panel, earOverlay: overlay, earStatus: status, EarPressure: ears,
+    game, audio: { setEarPressure(...args) { tones.push(args); } }, earPanel: panel, earOverlay: overlay, earStatus: status, EarPressure: ears,
     player: { pos: { y: -35 } }, showToast: message => toasts.push(message)
   });
   descend(game.ears, 35);
@@ -101,11 +102,18 @@ test('equalization UI follows playing state and clears its effect outside a dive
   assert.equal(panel.hidden, false);
   assert.ok(Number(overlay.style.opacity) > 0);
   assert.match(status.textContent, /EAR PAIN/);
+  assert.equal(tones.at(-1)[0], true);
+  game.soundOn = false;
+  ui.renderEarPressure();
+  assert.equal(tones.at(-1)[0], false);
+  assert.equal(panel.hidden, false);
+  game.soundOn = true;
   for (const phase of ['paused', 'hudsetup', 'debrief', 'briefing', 'splash']) {
     game.phase = phase;
     ui.renderEarPressure();
     assert.equal(panel.hidden, true);
     assert.equal(overlay.style.opacity, '0');
+    assert.equal(tones.at(-1)[0], false);
     ui.equalizeEars();
   }
   assert.equal(toasts.length, 0);
@@ -113,6 +121,8 @@ test('equalization UI follows playing state and clears its effect outside a dive
   ears.update(game.ears, 35, 0.05);
   ui.equalizeEars();
   assert.equal(toasts[0], 'EARS EQUALIZED');
+  assert.equal(tones.at(-1)[0], false);
+  assert.equal(game.ears.warningSeconds, 0);
   assert.equal(panel.hidden, true);
   assert.equal(Number(overlay.style.opacity), 0);
 });

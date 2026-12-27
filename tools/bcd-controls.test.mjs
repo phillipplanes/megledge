@@ -121,7 +121,7 @@ test('mobile readouts clear the joystick and the fixed bottom-right BCD dock at 
       const right = left + renderedWidth;
       const sideColumn = viewport <= 860 ? 112 : 144;
       assert.ok(left >= sideColumn + 11.9, `${viewport}px at scale ${scale}: left overlap`);
-      assert.ok(right <= viewport - 155.9, `${viewport}px at scale ${scale}: right overlap`);
+      assert.ok(right <= viewport - 247.9, `${viewport}px at scale ${scale}: right overlap`);
       assert.ok(layout.width > 0 && layout.width <= 640);
     }
   }

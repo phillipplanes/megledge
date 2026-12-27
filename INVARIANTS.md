@@ -25,7 +25,9 @@ verify script in the same commit and say why in the PR.
   visual replacements must use current `wildlifeSlots`, preserving root metadata.
 
 ## Creature orientation and motion
-- Creatures face motion via `faceAlongMotion` -> quaternion slerp only.
+- Swimming fish face motion via `faceAlongMotion` -> quaternion slerp only.
+  Lobster tail-flip escapes intentionally face opposite motion: +Z remains the
+  head, local -Z propels the tail-first retreat. Never flip their model yaw.
   NEVER write `rotation.z` (world-frame Euler) on a creature whose quaternion
   is driven elsewhere. That is what made sharks swim on their side (v173).
 - `SwimCore.bank` deliberately returns 0: all creatures swim upright (v174).

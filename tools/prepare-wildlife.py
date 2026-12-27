@@ -89,6 +89,30 @@ def prepare(id, filename, length, fish):
                 for key, value in primitive['attributes'].items() if not key.startswith(('JOINTS_', 'WEIGHTS_'))}
             primitive['indices'] = copy_accessor(primitive['indices'])
 
+    if id == 'lobster':
+        # Retain lightweight appendage weights, rather than a full runtime skeleton.
+        def values(index):
+            a = original['accessors'][index]
+            v = original['bufferViews'][a['bufferView']]
+            dimensions = {'VEC4': 4, 'MAT4': 16}[a['type']]
+            fmt = '<' + {5126: 'f', 5123: 'H', 5121: 'B'}[a['componentType']] * dimensions
+            stride = v.get('byteStride', struct.calcsize(fmt))
+            offset = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+            return [struct.unpack_from(fmt, binary, offset + i * stride) for i in range(a['count'])]
+        source_primitive = original['meshes'][0]['primitives'][0]
+        attrs = source_primitive['attributes']
+        joints, weights = values(attrs['JOINTS_0']), values(attrs['WEIGHTS_0'])
+        names = [original['nodes'][i]['name'] for i in original['skins'][0]['joints']]
+        tail_names = {'Bone_001', 'Bone_002', 'Bone_003'}
+        leg_names = {'Bone_004', 'Bone_005', 'Bone_006', 'Bone_007', 'Bone_008', 'Bone_009'}
+        masks = [(sum(w for j, w in zip(js, ws) if names[j] in tail_names),
+                  sum(w for j, w in zip(js, ws) if names[j] in leg_names)) for js, ws in zip(joints, weights)]
+        view = append_view(b''.join(struct.pack('<ff', *mask) for mask in masks), 34962)
+        index = len(doc['accessors'])
+        doc['accessors'].append({'bufferView': view, 'componentType': 5126,
+          'count': len(masks), 'type': 'VEC2'})
+        doc['meshes'][0]['primitives'][0]['attributes']['_LOBSTER_PART'] = index
+
     base_images = {doc['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source'] for m in doc['materials']}
     assert all(m.get('alphaMode', 'OPAQUE') == 'OPAQUE' for m in doc['materials'])
     with tempfile.TemporaryDirectory() as temp:

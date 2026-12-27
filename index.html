@@ -1541,6 +1541,56 @@
       width: 100px; min-height: 44px; padding: 6px 8px !important; align-items: center !important; text-align: center;
     }
     body.is-touch #ctrl-legend .kl-act { font-size: 10px; letter-spacing: .04em; line-height: 1.3; }
+
+    /* Compact thumb controls: keep the center/right water column visible. */
+    body.is-touch #hud-root > #bcd-inflator { width: 112px; padding: 7px; border-radius: 13px; }
+    body.is-touch #bcd-inflator .bcd-hose,
+    body.is-touch #bcd-inflator .bcd-hold-note,
+    body.is-touch #bcd-inflator .bcd-neutral-legend { display: none; }
+    body.is-touch #bcd-inflator .bcd-inflator-title { font-size: 9px; margin-bottom: 5px; letter-spacing: .08em; }
+    body.is-touch #bcd-inflator .bcd-control-buttons { gap: 5px; }
+    body.is-touch #bcd-inflator .bcd-control-button { min-height: 47px; padding-bottom: 3px; }
+    body.is-touch #bcd-inflator .bcd-button-face { height: 44px; padding: 5px 3px 8px; gap: 3px; border-radius: 9px; }
+    body.is-touch #bcd-inflator .bcd-button-label { font-size: 12px; letter-spacing: .01em; }
+    body.is-touch #bcd-inflator .bcd-button-glyph { font-size: 17px; }
+    body.is-touch #bcd-inflator .bcd-pod-gauge { padding: 5px; gap: 6px; margin-top: 5px; }
+    body.is-touch #bcd-inflator #bcd-slider { height: 34px; width: 9px; }
+    body.is-touch #bcd-pod-pct { font-size: 15px; }
+    body.is-touch #bcd-pod-trim { font-size: 10px; line-height: 1.15; }
+    body.is-touch #bcd-inflator .bcd-pod-readout { gap: 3px; }
+    body.is-touch #bcd-inflator .bcd-pod-fill-label { font-size: 8px; gap: 4px; }
+    body.is-touch #touch-right-col {
+      top: auto !important; bottom: max(0.75rem, env(safe-area-inset-bottom));
+      right: calc(max(0.75rem, env(safe-area-inset-right)) + 120px) !important;
+      transform: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 104px; gap: 6px;
+    }
+    body.is-touch #touch-right-col .touch-btn { width: 100%; min-width: 0; height: 44px; min-height: 44px; border-radius: 10px; font-size: 11px; }
+    body.is-touch #tbtn-action { grid-column: 1 / -1; font-size: 12px !important; }
+    #touch-compass { display: none; }
+    body.is-touch #touch-compass {
+      display: flex; flex-direction: column; gap: 3px; position: absolute; left: 0;
+      bottom: calc(100% + 10px); width: 112px; padding: 7px 8px; border: 1px solid #408a9d80;
+      border-radius: 12px; background: #051827d9; color: #d5f4fc; pointer-events: none;
+      box-shadow: 0 2px 10px #0003; font-family: 'JetBrains Mono', monospace;
+    }
+    #touch-compass-heading { font-size: 15px; line-height: 1.2; font-weight: 700; }
+    .touch-compass-return { display: flex; align-items: center; gap: 7px; font-size: 10px; line-height: 1.3; color: #84e4ed; }
+    #touch-compass-arrow { display: inline-block; font: 700 18px/1 'Outfit', sans-serif; width: 14px; text-align: center; }
+    #touch-compass-cue { color: #b1c6d5; font-size: 8px; line-height: 1.3; letter-spacing: .02em; }
+    @media (max-width: 740px) {
+      body.is-touch #hud-depth, body.is-touch #hud-ndl, body.is-touch #hud-psi { font-size: 18px; }
+      body.is-touch #perdix-grid { gap: 2px; }
+      body.is-touch #perdix-grid > div { padding-inline: 3px; }
+      body.is-touch #hud-root .hud-unit { font-size: 8px; }
+    }
+    @media (max-height: 320px) {
+      body.is-touch #touch-left-col { top: calc(50% + 32px) !important; }
+      body.is-touch #touch-stick-zone { width: 88px; height: 88px; }
+      body.is-touch #touch-stick-knob { width: 34px; height: 34px; }
+      body.is-touch #touch-compass { padding: 5px 7px; gap: 2px; }
+      body.is-touch #touch-compass-cue { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -2025,6 +2075,11 @@
 
     <!-- Left thumb: movement stick. BCD controls now live beside the dive computer. -->
     <div id="touch-left-col" style="top: 50%; left: max(0.75rem, env(safe-area-inset-left));" class="pointer-events-auto fixed -translate-y-1/2 flex items-center gap-2">
+      <div id="touch-compass" role="group" aria-label="Compass and return navigation">
+        <strong id="touch-compass-heading">000° N</strong>
+        <div class="touch-compass-return"><span id="touch-compass-arrow" aria-hidden="true">↑</span><span id="touch-compass-target">LINE · 0 ft</span></div>
+        <span id="touch-compass-cue">AT LINE</span>
+      </div>
       <div id="touch-stick-zone" class="w-32 h-32 rounded-full bg-slate-950/25 border-2 border-cyan-400/30 flex items-center justify-center backdrop-blur-sm shadow-xl shrink-0">
       <div class="text-[9px] font-mono-tech text-cyan-300/60 uppercase tracking-widest pointer-events-none">SWIM</div>
       <div id="touch-stick-knob" class="w-12 h-12 rounded-full bg-cyan-400/30 border-2 border-cyan-200/50 shadow-lg pointer-events-none"></div>
@@ -3269,6 +3324,9 @@
           this.ambientFilter = null;
           this.dpvGain = null;
           this.dpvOsc = null;
+          this.earOsc = null;
+          this.earGain = null;
+          this.earLevel = 0;
           this.noiseBuffer = null;
           this.breathTimer = 1.1;
           this.isInhaling = true;
@@ -3325,6 +3383,16 @@
             this.dpvGain.connect(this.masterGain);
             this.dpvOsc.start();
 
+            // One reusable sine tone for ear pressure; silent until overdue.
+            this.earOsc = this.ctx.createOscillator();
+            this.earOsc.type = 'sine';
+            this.earOsc.frequency.value = 2100;
+            this.earGain = this.ctx.createGain();
+            this.earGain.gain.value = 0;
+            this.earOsc.connect(this.earGain);
+            this.earGain.connect(this.masterGain);
+            this.earOsc.start();
+
             this.active = true;
           } catch (err) {
             console.warn('Web Audio unavailable:', err);
@@ -3334,6 +3402,18 @@
         setMuted(muted) {
           if (!this.masterGain || !this.ctx) return;
           this.masterGain.gain.setTargetAtTime(muted ? 0.0 : 0.55, this.ctx.currentTime, 0.08);
+        }
+
+        setEarPressure(active, pain = 0, seconds = 0) {
+          if (!this.ctx || !this.earOsc || !this.earGain) return;
+          // Escalate pitch and level gradually; keep a firm ceiling beneath alarms.
+          const intensity = active ? Math.min(1, 0.15 + Math.max(0, pain) * 0.55 + Math.min(1, seconds / 18) * 0.3) : 0;
+          const level = Math.round(intensity * 50) / 50;
+          if (level === this.earLevel) return;
+          this.earLevel = level;
+          const now = this.ctx.currentTime;
+          this.earOsc.frequency.setTargetAtTime(2100 + level * 900, now, 0.1);
+          this.earGain.gain.setTargetAtTime(active ? 0.012 + level * 0.055 : 0, now, active ? 0.12 : 0.025);
         }
 
         update(dt, exertion, currentKnots, depth, dpvMode, onExhaleCallback, breathingMode) {
@@ -3643,6 +3723,49 @@
       const wildlifeTemplates = new Map();
       const wildlifeSlots = new Map();
       let wildlifeLoading = false;
+      function prepareLobsterMotion(root, visual) {
+        const motion = { curl: { value: 0 }, tuck: { value: 0 } };
+        root.userData.lobsterMotion = motion;
+        visual.traverse(obj => {
+          if (!obj.isMesh || !obj.geometry || !obj.geometry.getAttribute) return;
+          const parts = obj.geometry.getAttribute('_lobster_part') || obj.geometry.getAttribute('_LOBSTER_PART');
+          if (!parts) return;
+          obj.geometry.setAttribute('lobsterPart', parts);
+          const patch = original => {
+            const mat = original.clone();
+            mat.userData.sharedWildlife = false; // owned by this lobster; geometry remains shared
+            mat.customProgramCacheKey = () => 'lobster-tail-flip-v1';
+            mat.onBeforeCompile = shader => {
+              shader.uniforms.uLobsterCurl = motion.curl;
+              shader.uniforms.uLobsterTuck = motion.tuck;
+              shader.vertexShader = 'attribute vec2 lobsterPart;\nuniform float uLobsterCurl;\nuniform float uLobsterTuck;\n' + shader.vertexShader;
+              shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+                #include <begin_vertex>
+                float lobsterAngle = uLobsterCurl * lobsterPart.x;
+                float lobsterC = cos(lobsterAngle), lobsterS = sin(lobsterAngle);
+                vec2 lobsterTail = transformed.yz - vec2(0.49, -0.025);
+                transformed.yz = vec2(lobsterC * lobsterTail.x - lobsterS * lobsterTail.y,
+                  lobsterS * lobsterTail.x + lobsterC * lobsterTail.y) + vec2(0.49, -0.025);
+                float lobsterTuck = clamp(uLobsterTuck * lobsterPart.y, 0.0, 1.0);
+                transformed.x *= 1.0 - lobsterTuck * 0.62;
+                transformed.y += lobsterTuck * 0.12;
+              `);
+              shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `
+                #include <beginnormal_vertex>
+                float lobsterNormalAngle = uLobsterCurl * lobsterPart.x;
+                float lobsterNC = cos(lobsterNormalAngle), lobsterNS = sin(lobsterNormalAngle);
+                objectNormal.yz = vec2(lobsterNC * objectNormal.y - lobsterNS * objectNormal.z,
+                  lobsterNS * objectNormal.y + lobsterNC * objectNormal.z);
+                objectNormal.x /= 1.0 - clamp(uLobsterTuck * lobsterPart.y, 0.0, 1.0) * 0.62;
+                objectNormal = normalize(objectNormal);
+              `);
+            };
+            return mat;
+          };
+          obj.material = Array.isArray(obj.material) ? obj.material.map(patch) : patch(obj.material);
+          obj.frustumCulled = false;
+        });
+      }
       function disposeWildlifePart(root) {
         root.traverse(obj => {
           if (obj.geometry && !obj.geometry.userData.sharedWildlife) obj.geometry.dispose();
@@ -3654,9 +3777,11 @@
         const template = wildlifeTemplates.get(id);
         if (!template) return;
         [...root.children].forEach(child => { root.remove(child); disposeWildlifePart(child); });
-        root.add(template.clone(true));
+        const visual = template.clone(true);
+        root.add(visual);
         // Preserve the collectible root and all its legal-size/collection metadata.
         if (id === 'lobster') {
+          prepareLobsterMotion(root, visual);
           root.userData.antL = root.userData.antR = root.userData.tailPivot = null;
           root.userData.legs = null;
           if (root.userData.berried) {
@@ -3883,7 +4008,7 @@
       // BEGIN EAR PRESSURE MODULE — simulator tuning, not a physiological model.
       const EarPressure = Object.freeze({
         create: () => ({ clearedDepth: 0, previousDepth: 0, descentFpm: 0,
-          strain: 0, pain: 0, due: false, ascending: false, nearBottom: false }),
+          strain: 0, pain: 0, warningSeconds: 0, due: false, ascending: false, nearBottom: false }),
         update(state, depth, dt, bottomDepth = Infinity) {
           state.descentFpm = dt > 0 ? (depth - state.previousDepth) * 60 / dt : 0;
           state.previousDepth = depth;
@@ -3896,6 +4021,7 @@
           if (state.nearBottom) state.clearedDepth = depth;
           const interval = depth - state.clearedDepth;
           state.due = !state.ascending && !state.nearBottom && interval >= 30 - 1e-6;
+          state.warningSeconds = state.due ? Math.min(60, state.warningSeconds + dt) : 0;
           state.strain = state.due ? Math.max(0, interval - 30) : 0;
           const target = state.due ? Math.min(1, 0.2 + state.strain / 15) : 0;
           state.pain = state.due
@@ -3908,6 +4034,7 @@
           state.clearedDepth = depth;
           state.strain = 0;
           state.pain = 0;
+          state.warningSeconds = 0;
           state.due = false;
           return 'cleared';
         }
@@ -4379,6 +4506,68 @@
         }
         return Object.freeze({ kickGlide, bank, orbitCruise });
       })();
+
+      // BEGIN LOBSTER ESCAPE
+      const LobsterEscape = Object.freeze({
+        duration: 1.25,
+        pose(elapsed) {
+          if (elapsed < 0 || elapsed >= this.duration) return { curl: 0, tuck: 0, lift: 0, speed: 0 };
+          const preparation = Math.min(1, elapsed / 0.12);
+          const settling = Math.max(0, Math.min(1, (elapsed - 0.96) / 0.29));
+          const tuck = preparation * (1 - settling);
+          const phase = Math.max(0, elapsed - 0.12) / 0.28;
+          const cycle = phase - Math.floor(phase);
+          const pulse = elapsed >= 0.12 && elapsed < 0.96 ? Math.sin(cycle * Math.PI) : 0;
+          const kick = elapsed < 0.96 && cycle < 0.5 ? Math.sin(cycle * Math.PI * 2) * 5 : 0;
+          return { curl: pulse > 0 ? -1.25 * pulse : 0, tuck, lift: tuck * 0.7,
+            speed: elapsed < 0.12 ? 0 : (0.7 + kick) * (1 - settling) };
+        }
+      });
+      // END LOBSTER ESCAPE
+      const lobsterBackward = new THREE.Vector3();
+      function updateLobster(lob, idx, dt) {
+        const ud = lob.userData;
+        if (ud.lobsterCollected) return;
+        ud.startleCooldown = Math.max(0, (ud.startleCooldown || 0) - dt);
+        const d = lob.position.distanceTo(player.pos);
+        if (d < 4.6 && ud.escapeElapsed == null && ud.startleCooldown <= 0) {
+          ud.escapeElapsed = 0;
+          ud.startleCooldown = 7 + Math.random() * 5;
+          const dx = player.pos.x - lob.position.x, dz = player.pos.z - lob.position.z;
+          const distance = Math.hypot(dx, dz);
+          lobsterBackward.set(0, 0, -1).applyQuaternion(lob.quaternion);
+          ud.escapeFaceX = distance > 0.01 ? dx / distance : -lobsterBackward.x;
+          ud.escapeFaceZ = distance > 0.01 ? dz / distance : -lobsterBackward.z;
+        }
+        let pose = { curl: 0, tuck: 0, lift: 0, speed: 0 };
+        if (ud.escapeElapsed != null) {
+          ud.escapeElapsed += dt;
+          pose = LobsterEscape.pose(ud.escapeElapsed);
+          // Intentional exception to fish-facing-motion: lobsters face the threat
+          // and propel themselves along LOCAL -Z, so their tails lead the escape.
+          smoothFaceTowards(lob, lob.position.x + ud.escapeFaceX, lob.position.y,
+            lob.position.z + ud.escapeFaceZ, dt, 18);
+          lobsterBackward.set(0, 0, -1).applyQuaternion(lob.quaternion);
+          lobsterBackward.y = 0; lobsterBackward.normalize();
+          lob.position.addScaledVector(lobsterBackward, pose.speed * dt);
+          lob.position.y = LobsterPopulation.floorY(lob.position.x, lob.position.z, getRenderedFloorY) + pose.lift + (ud.tailPivot ? pose.tuck * 0.5 : 0);
+          resolveWildlifeCollision(lob, 0.9, false, Math.min(1, dt * 8));
+          if (ud.escapeElapsed >= LobsterEscape.duration) ud.escapeElapsed = null;
+        }
+        if (ud.lobsterMotion) {
+          ud.lobsterMotion.curl.value = pose.curl;
+          ud.lobsterMotion.tuck.value = pose.tuck;
+        }
+        const wave = Math.sin(game.realTimeSec * 3.2 + idx) * 0.16;
+        if (ud.antL) ud.antL.rotation.z = 0.28 + wave * (1 - pose.tuck);
+        if (ud.antR) ud.antR.rotation.z = -0.28 - wave * (1 - pose.tuck);
+        if (ud.legs) ud.legs.forEach((leg, i) => {
+          if (leg.userData.restZ === undefined) leg.userData.restZ = leg.rotation.z;
+          leg.rotation.y = Math.sin(game.realTimeSec * 5.5 + i * 0.9) * 0.05 * (1 - pose.tuck);
+          leg.rotation.z = leg.userData.restZ + Math.sign(leg.position.x) * pose.tuck * 1.15;
+        });
+        if (ud.tailPivot) ud.tailPivot.rotation.x = pose.curl || Math.sin(game.realTimeSec * 2.1 + idx) * 0.05;
+      }
 
       // BEGIN LOBSTER POPULATION
       const LobsterPopulation = Object.freeze({
@@ -8137,7 +8326,7 @@
         function layout(viewportWidth, scale, touch) {
           const sideControls = touch ? (viewportWidth <= 860 ? 112 : 144) : 0;
           const edgeInset = touch ? sideControls + 12 : 14;
-          const rightInset = touch ? 156 : edgeInset; // 132px BCD pod + two 12px clearances.
+          const rightInset = touch ? 248 : edgeInset; // BCD + action cluster, including gaps and edge clearance.
           const available = Math.max(1, viewportWidth - edgeInset - rightInset);
           const width = Math.min(640, available / scale);
           return { width: width, edgeInset: edgeInset, rightInset: rightInset, left: edgeInset + (available - width * scale) / 2 };
@@ -8146,6 +8335,20 @@
       })();
       const bcdHoldState = BcdControls.createHoldState();
       /* BCD_CONTROLS_END */
+
+      // BEGIN TOUCH NAVIGATION
+      const TouchNavigation = Object.freeze({
+        readout(heading, bearing, distance, ladder = false) {
+          const degrees = ((Math.round(heading) % 360) + 360) % 360;
+          const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+          const turn = ((bearing - heading + 540) % 360 + 360) % 360 - 180;
+          const label = ladder ? 'LADDER' : 'LINE';
+          return { heading: String(degrees).padStart(3, '0') + '° ' + cardinal,
+            turn, target: label + ' · ' + Math.round(distance) + ' ft',
+            cue: distance < 3 ? 'AT ' + label : Math.abs(turn) <= 12 ? 'AHEAD' : turn > 0 ? 'TURN RIGHT' : 'TURN LEFT' };
+        }
+      });
+      // END TOUCH NAVIGATION
 
       const HUD_ELEMENT_DEFS = [
         { key: 'statusRow', label: 'Status Badges', domId: 'perdix-status-row', desc: 'HDG • anchor • current • ASC/mix' },
@@ -8904,6 +9107,7 @@
       equalizeButton.addEventListener('click', equalizeEars);
       function renderEarPressure() {
         const active = game.phase === 'playing' && game.ears.due;
+        audio.setEarPressure(active && game.soundOn, game.ears.pain, game.ears.warningSeconds);
         earPanel.hidden = !active;
         earOverlay.style.opacity = active ? (game.ears.pain * 0.85).toFixed(2) : '0';
         if (!active) return;
@@ -9783,6 +9987,10 @@
         bpm: document.getElementById('hud-bpm'),
         sac: document.getElementById('hud-sac'),
         spo2: document.getElementById('hud-spo2'),
+        touchHeading: document.getElementById('touch-compass-heading'),
+        touchArrow: document.getElementById('touch-compass-arrow'),
+        touchTarget: document.getElementById('touch-compass-target'),
+        touchCue: document.getElementById('touch-compass-cue'),
         heading: document.getElementById('hud-heading'),
         anchorDist: document.getElementById('hud-anchor-dist'),
         anchorState: document.getElementById('hud-anchor-state'),
@@ -9813,6 +10021,14 @@
         let bearingDeg = (Math.atan2(dx, -dz) * 180) / Math.PI;
         if (bearingDeg < 0) bearingDeg += 360;
 
+        if (IS_TOUCH_DEVICE) {
+          const nav = TouchNavigation.readout(headingDeg, bearingDeg, distHoriz, isLadderTarget);
+          if (hudEls.touchHeading.textContent !== nav.heading) hudEls.touchHeading.textContent = nav.heading;
+          hudEls.touchArrow.style.transform = `rotate(${nav.turn}deg)`;
+          if (hudEls.touchTarget.textContent !== nav.target) hudEls.touchTarget.textContent = nav.target;
+          if (hudEls.touchCue.textContent !== nav.cue) hudEls.touchCue.textContent = nav.cue;
+          return; // The desktop ribbon is hidden on touch; avoid rebuilding its ticks.
+        }
         let diff = bearingDeg - headingDeg;
         while (diff > 180) diff -= 360;
         while (diff < -180) diff += 360;
@@ -10715,44 +10931,7 @@
           }
         });
 
-        lobsters.forEach((lob, idx) => {
-          if (lob.userData.lobsterCollected) return;
-          lob.userData.startleCooldown = Math.max(0, (lob.userData.startleCooldown || 0) - dt);
-          const wave = Math.sin(game.realTimeSec * 3.2 + idx) * 0.16;
-          if (lob.userData.antL) lob.userData.antL.rotation.z = 0.28 + wave;
-          if (lob.userData.antR) lob.userData.antR.rotation.z = -0.28 - wave;
-
-          if (lob.userData.legs) {
-            lob.userData.legs.forEach((lg, li) => {
-              lg.rotation.y = Math.sin(game.realTimeSec * 5.5 + li * 0.9) * 0.05;
-            });
-          }
-          if (lob.userData.tailPivot && (!lob.userData.startleT || lob.userData.startleT <= 0)) {
-            lob.userData.tailPivot.rotation.x = Math.sin(game.realTimeSec * 2.1 + idx) * 0.05;
-          }
-
-          if (lob.userData.startleT === undefined) lob.userData.startleT = 0;
-          const d = lob.position.distanceTo(player.pos);
-          if (lob.userData.onWreck) {
-            if (lob.userData.tailPivot && d < 4.6) {
-              lob.userData.tailPivot.rotation.x = -0.4 + Math.sin(game.realTimeSec * 15) * 0.2;
-            }
-          } else if (d < 4.6 && lob.userData.startleT <= 0 && lob.userData.startleCooldown <= 0) {
-            lob.userData.startleT = 0.75;
-            lob.userData.startleCooldown = 7 + Math.random() * 5;
-            const away = new THREE.Vector3(lob.position.x - player.pos.x, 0, lob.position.z - player.pos.z);
-            lob.userData.fleeVec = away.lengthSq() > 0.0001 ? away.normalize() : new THREE.Vector3(1, 0, 0);
-          }
-          if (lob.userData.startleT > 0) {
-            lob.userData.startleT -= dt;
-            lob.position.addScaledVector(lob.userData.fleeVec, dt * 4.0);
-            lob.position.y = LobsterPopulation.floorY(lob.position.x, lob.position.z, getRenderedFloorY);
-            if (!lob.userData.onWreck) resolveWildlifeCollision(lob, 0.9, false, Math.min(1, dt * 8));
-            if (lob.userData.tailPivot) {
-              lob.userData.tailPivot.rotation.x = -0.5 + Math.sin(game.realTimeSec * 17) * 0.28;
-            }
-          }
-        });
+        lobsters.forEach((lob, idx) => updateLobster(lob, idx, dt));
 
         seaTurtles.forEach((st) => {
           if (!st.userData.flipL || !st.userData.flipR) return;

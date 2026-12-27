@@ -130,7 +130,7 @@ See [Google's setup guide](https://developers.google.com/tag-platform/gtagjs).
 lobster GLBs. Their rigs contain no animation clips. Runtime copies under
 `assets/models/` use static rest meshes, resized opaque JPEG textures, and the
 existing fish-flex shader. Originals stay untouched for future rig/animation work.
-The four runtime GLBs total about 2.10 MB versus 26.59 MB for the sources.
+The four runtime GLBs total about 2.13 MB versus 26.59 MB for the sources.
 
 Regenerate them on macOS with `python3 tools/prepare-wildlife.py` (uses `sips`).
 The build normalizes forward to +Z and emits matching local-file JS payloads.
@@ -169,3 +169,30 @@ remain frame-time based. Lobster population creation runs at world creation or
 a repetitive-dive start, never inside plume emission.
 
 Run `node --test tools/sand-silt.test.mjs` for sustained-use and resource bounds.
+
+Lobster escapes are tail-first: they face the disturbance, tuck their legs, flex
+the abdomen in three short pulses, coast backwards, and settle with legs
+extending again. The optimized lobster GLB retains two appendage-weight channels
+from its source rig; per-lobster shader uniforms animate those weights without
+a full runtime skeleton. Geometry stays shared and pose materials are owned by
+each lobster, so collecting/rerolling one does not affect another. Collection
+metadata and the startle cooldown remain intact.
+
+## Mobile dive navigation
+
+Touch devices have a compact compass above the movement joystick: numeric
+heading/cardinal direction, a relative return arrow, and distance to the anchor
+line. The target switches to the stern ladder when the dive's existing ladder
+guidance activates. It stays available even when the desktop compass ribbon is
+hidden or its HUD preference is off.
+
+The right-thumb cluster uses a smaller BCD housing with two vertically stacked
+44 px faces, the fill/neutral gauge, and trim. DPV and Blow sit side by side
+beneath the context action, alongside the dock. Bottom readouts reserve the
+entire cluster width. Touch navigation updates skip the hidden desktop ribbon.
+
+When equalization is overdue, a high-pitched sine tone increases in pitch and
+level with pressure and elapsed warning time. It is capped below the main
+alerts, follows the sound toggle, and fades out promptly on equalization, ascent,
+entering the near-bottom exemption, or leaving active play. The oscillator is
+reused; no audio asset downloads or per-frame oscillator creation are required.

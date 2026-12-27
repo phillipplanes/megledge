@@ -52,6 +52,8 @@ for (const id of ['shark', 'bait', 'yellowtail', 'barracuda', 'stingray', 'group
 try { new Script(readFileSync(join(root, 'assets/model-loader.js'), 'utf8')); ok('model loader compiles', true); }
 catch (error) { ok('model loader compiles: ' + error.message, false); }
 
+ok('lobster tail-first propulsion uses local -Z', /lobsterBackward\.set\(0, 0, -1\)\.applyQuaternion\(lob\.quaternion\)/.test(html));
+
 // 7. Build tag stamped with a commit sha (never left 'pending').
 ok('buildTag is stamped (not pending)', /buildTag: 'v\d+ · (?!commit pending)[0-9a-f]{7}'/.test(html));
 
