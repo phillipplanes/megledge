@@ -146,13 +146,22 @@ and can tolerate or inspect calm divers while avoiding close/rapid approaches.
 A post-collision movement watchdog begins recovery after 150 real seconds,
 before the three-minute stationary limit. See the research and implementation
 notes in [docs/wildlife-behavior.md](docs/wildlife-behavior.md).
-A 20 ft great white holds farther out at half the site depth, occasionally
-crossing about 18 ft from the anchor line. Passes are strongly favored during
-ascent, with rarer descent encounters and a 75–120 second wait between passes.
+A 20 ft great white patrols at half the site depth at 3.8 ft/s and approaches
+at 4.9 ft/s. A diver near the line can attract a close flyby (about 10 ft from
+the encounter center) or a brief inspection circle roughly 14–18 ft in radius.
+Circles last 18–28 seconds and end early if the diver leaves the half-depth
+area; the shark then departs tangentially. Encounters favor ascent but can also
+occur during descent or while holding still, with a 75–120 second cooldown.
 The existing sand tigers retain their patrols. Lobsters keep their original size, egg-bearing, bag-limit, and
 collection metadata. Current-world slots are reset on site changes, and shared
 model geometry/materials survive world disposal. Procedural fallbacks remain if
 an asset fails to load.
+
+Seagrass beds and short algae tufts follow the site current with a shared,
+depth-attenuated swell cycle. Weak current allows surge to reverse the bend;
+strong current keeps the plants leaning downstream. Roots stay fixed, and
+instanced grass converts the world flow into each blade's rotated local space.
+Vegetation flow is independent of the diver's temporary shelter reduction.
 
 Lobster populations are explicitly seeded at 3–5 per dive, including repetitive
 dives. Clear ground beside reef/wreck features is preferred; all placements

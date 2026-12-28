@@ -4222,6 +4222,21 @@
       });
       // END EAR PRESSURE MODULE
 
+      // BEGIN SAFETY STOP REARM — simulator thresholds, not a decompression model.
+      const SafetyStop = Object.freeze({
+        rearm(state, depth) {
+          if (depth >= 50) state.safetyStopArmed = true;
+          // Leave room for normal depth variation around the stop band.
+          if (!state.safetyStopArmed || depth <= 30) return false;
+          const completed = state.safetyStopDone;
+          state.safetyStopDone = false;
+          state.safetyStopActive = false;
+          state.safetyStopRemaining = 180;
+          return completed;
+        }
+      });
+      // END SAFETY STOP REARM
+
       const game = {
         phase: 'splash',
         difficulty: (typeof localStorage !== 'undefined' && ['beginner','intermediate','advanced'].includes(localStorage.getItem('megledge-difficulty'))) ? localStorage.getItem('megledge-difficulty') : 'intermediate',
@@ -4569,6 +4584,24 @@
       let teethObjects = [];
       let kelpMeshes = [];
       let seagrassWind = [];
+      // BEGIN VEGETATION FLOW
+      const VegetationFlow = Object.freeze({
+        sample(out, current, knots, swellFt, swellSec, time, depth, phase = 0) {
+          // Coherent reversing surge fades with depth; flutter only varies drag.
+          const surge = Math.sin(time * Math.PI * 2 / Math.max(2, swellSec)) *
+            Math.max(0, swellFt) * 0.22 * Math.exp(-Math.max(0, depth) / 45);
+          const speed = Math.max(0, knots) + surge;
+          const bend = Math.tanh(speed * 0.65) * 1.05 *
+            (1 + Math.sin(time * 1.7 + phase) * 0.06);
+          const length = Math.hypot(current.x, current.z) || 1;
+          out.x = current.x / length * bend;
+          out.z = current.z / length * bend;
+          return out;
+        }
+      });
+      // END VEGETATION FLOW
+      const vegetationFlow = { x: 0, z: 0 };
+      const vegetationAxis = new THREE.Vector3();
       let sharks = [];
       let barracudas = [];
       let lobsters = [];
@@ -4997,29 +5030,56 @@
 
       // BEGIN GREAT WHITE PASS
       const GreatWhitePass = Object.freeze({
-        create: () => ({ wait: 8, active: false, endX: 0, endZ: 0 }),
+        cruiseSpeed: 3.8, passSpeed: 4.9, circleSpeed: 4.1,
+        create: () => ({ wait: 8, active: false, phase: 'patrol', endX: 0, endZ: 0 }),
         shouldStart(state, dt, depth, bottomDepth, ascentFpm, maxDepth, nearLine, random = Math.random) {
           state.wait = Math.max(0, state.wait - dt);
           if (state.active || state.wait > 0 || !nearLine) return false;
           // Start an approach while the diver is still below/above the sighting band.
           const half = bottomDepth * 0.5;
-          if (Math.abs(depth - half) > Math.max(15, bottomDepth * 0.3)) return false;
+          if (Math.abs(depth - half) > Math.max(15, bottomDepth * 0.22)) return false;
           const ascending = ascentFpm > 3 && maxDepth > half + 8;
           const descending = ascentFpm < -3;
-          const rate = ascending ? 0.4 : descending ? 0.025 : 0;
+          const rate = ascending ? 0.45 : descending ? 0.03 : 0.08;
           return random() < 1 - Math.exp(-rate * dt);
         },
-        route(startX, startZ, lineX, lineZ, side = 1) {
+        route(startX, startZ, lineX, lineZ, side = 1, clearance = 10) {
           const dx = lineX - startX, dz = lineZ - startZ;
           const distance = Math.max(1, Math.hypot(dx, dz));
-          const crossX = lineX - dz / distance * 18 * side;
-          const crossZ = lineZ + dx / distance * 18 * side;
+          const crossX = lineX - dz / distance * clearance * side;
+          const crossZ = lineZ + dx / distance * clearance * side;
           const length = Math.max(1, Math.hypot(crossX - startX, crossZ - startZ));
           return { endX: crossX + (crossX - startX) / length * 65,
             endZ: crossZ + (crossZ - startZ) / length * 65 };
         },
+        begin(state, x, z, centerX, centerZ, random = Math.random) {
+          Object.assign(state, this.route(x, z, centerX, centerZ, random() < 0.5 ? -1 : 1));
+          state.active = true; state.phase = 'approach';
+          state.style = random() < 0.6 ? 'circle' : 'flyby';
+          state.curiousX = centerX; state.curiousZ = centerZ;
+          state.circleRadius = 14 + random() * 3;
+          state.remaining = 18 + random() * 10;
+        },
+        joinCircle(state, orbit, position) {
+          const x = position.x - state.curiousX, z = position.z - state.curiousZ;
+          const dx = state.endX - position.x, dz = state.endZ - position.z;
+          const direction = x * dz - z * dx >= 0 ? 1 : -1;
+          state.phase = 'circle';
+          orbit.centerX = state.curiousX; orbit.centerZ = state.curiousZ;
+          orbit.radius = Math.max(0.001, Math.hypot(x, z));
+          orbit.angle = Math.atan2(z, x);
+          orbit.speed = direction * this.circleSpeed / orbit.radius;
+        },
+        depart(state, orbit, position) {
+          const direction = Math.sign(orbit.speed || 1);
+          state.phase = 'depart';
+          // Leave tangentially, continuing the last turn instead of snapping away.
+          state.endX = position.x - Math.sin(orbit.angle) * direction * 75;
+          state.endZ = position.z + Math.cos(orbit.angle) * direction * 75;
+        },
         finish(state, random = Math.random) {
           state.active = false;
+          state.phase = 'patrol';
           state.wait = 75 + random() * 45;
         }
       });
@@ -5029,23 +5089,39 @@
         const ud = shark.userData, encounter = ud.encounter;
         const mixer = wildlifeMixers.get(shark);
         if (mixer) {
-          const tempo = encounter.active ? 1.18 : 1;
+          const tempo = encounter.phase === 'circle' ? 1.15 : encounter.active ? 1.3 : 1.08;
           mixer.timeScale += (tempo - mixer.timeScale) * Math.min(1, dt * 2);
           mixer.update(dt);
         }
         const line = getAnchorLinePointAtY(-game.bottomDepth * 0.5);
-        const nearLine = Math.hypot(player.pos.x - line.x, player.pos.z - line.z) < 45;
+        const nearLine = Math.hypot(player.pos.x - line.x, player.pos.z - line.z) < 26;
+        const curious = nearLine && Math.abs(depth - game.bottomDepth * 0.5) <= Math.max(12, game.bottomDepth * 0.22);
         if (GreatWhitePass.shouldStart(encounter, dt, depth, game.bottomDepth,
             game.ascentRateFpm, game.maxDepth, nearLine)) {
-          Object.assign(encounter, GreatWhitePass.route(shark.position.x, shark.position.z,
-            line.x, line.z, Math.random() < 0.5 ? -1 : 1));
-          encounter.active = true;
+          GreatWhitePass.begin(encounter, shark.position.x, shark.position.z,
+            line.x + (player.pos.x - line.x) * 0.65,
+            line.z + (player.pos.z - line.z) * 0.65);
+        }
+        if (encounter.active && encounter.phase === 'circle') {
+          encounter.remaining -= dt;
+          if (!curious || encounter.remaining <= 0) GreatWhitePass.depart(encounter, ud, shark.position);
+        }
+        if (encounter.active && encounter.phase === 'approach' && encounter.style === 'circle' && curious &&
+            Math.hypot(shark.position.x - encounter.curiousX, shark.position.z - encounter.curiousZ) <= encounter.circleRadius + 1) {
+          GreatWhitePass.joinCircle(encounter, ud, shark.position);
+        }
+        if (encounter.active && encounter.phase === 'circle') {
+          // Inspect near half depth, with only a small vertical adjustment toward the diver.
+          ud.y = Math.max(line.y - 6, Math.min(line.y + 6, player.pos.y));
+          SwimCore.orbitCruise(shark, dt, { sineAmp: 0.25, floorClear: 4,
+            orbitClear: 2.5, bodyR: 2.4, repelR: 8, faceRate: 3.5, maxRoll: 0, beat: 1.3 });
+          return;
         }
         if (encounter.active) {
           const px = shark.position.x, py = shark.position.y, pz = shark.position.z;
           const dx = encounter.endX - px, dz = encounter.endZ - pz;
           const distance = Math.hypot(dx, dz);
-          const step = Math.min(distance, dt * 4.2);
+          const step = Math.min(distance, dt * GreatWhitePass.passSpeed);
           if (distance > 0.001) {
             shark.position.x += dx / distance * step;
             shark.position.z += dz / distance * step;
@@ -5053,7 +5129,7 @@
           const floor = getRenderedFloorY(shark.position.x, shark.position.z);
           shark.position.y = easedY(ud, Math.max(line.y, floor + 4), dt);
           resolveWildlifeCollision(shark, 2.4, undefined, Math.min(1, dt * 6));
-          const repel = diverRepel(shark.position.x, shark.position.z, shark.position.y, 12);
+          const repel = diverRepel(shark.position.x, shark.position.z, shark.position.y, 8);
           if (repel) { shark.position.x += repel.x; shark.position.z += repel.z; }
           faceAlongMotion(shark, px, py, pz, dt, 3.5);
           if (distance < 1) {
@@ -5062,7 +5138,7 @@
             ud.centerX = line.x; ud.centerZ = line.z;
             ud.radius = Math.max(40, Math.hypot(shark.position.x - line.x, shark.position.z - line.z));
             ud.angle = Math.atan2(shark.position.z - line.z, shark.position.x - line.x);
-            ud.speed = 3.2 / ud.radius;
+            ud.speed = GreatWhitePass.cruiseSpeed / ud.radius;
           }
         } else {
           ud.y = line.y;
@@ -7409,21 +7485,28 @@
           const points = bladeGeo.attributes.position;
           for (let i = 0; i < points.count; i++) {
             const height = points.getY(i) + 0.5;
-            points.setXYZ(i, points.getX(i) * (1 - height * 0.9), height, height * height * 0.15);
+            points.setXYZ(i, points.getX(i) * (1 - height * 0.9), height, 0);
           }
           points.needsUpdate = true;
           bladeGeo.computeVertexNormals();
           const grassMat = new THREE.MeshStandardMaterial({ color: 0x658441, roughness: 0.9, side: THREE.DoubleSide });
-          const wind = { value: 0 };
+          const wind = { time: { value: 0 }, flow: { value: new THREE.Vector2() }, depth: Math.max(0, -getRenderedFloorY(centerX, centerZ)) };
           seagrassWind.push(wind);
           grassMat.onBeforeCompile = (shader) => {
-            shader.uniforms.grassTime = wind;
-            shader.vertexShader = 'uniform float grassTime;\n' + shader.vertexShader;
+            shader.uniforms.grassTime = wind.time;
+            shader.uniforms.grassFlow = wind.flow;
+            shader.vertexShader = 'uniform float grassTime;\nuniform vec2 grassFlow;\n' + shader.vertexShader;
             shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
               #include <begin_vertex>
               float grassPhase = instanceMatrix[3].x * 0.19 + instanceMatrix[3].z * 0.23;
-              transformed.x += sin(grassTime * 1.5 + grassPhase) * position.y * position.y * 0.22;
-              transformed.z += cos(grassTime * 1.1 + grassPhase) * position.y * position.y * 0.14;
+              // Convert world flow into each randomly rotated/scaled blade's space.
+              vec3 grassWorldBend = vec3(grassFlow.x, 0.0, grassFlow.y);
+              float grassHeight = position.y * length(instanceMatrix[1].xyz);
+              grassWorldBend *= grassHeight * position.y * 0.72 *
+                (1.0 + sin(grassTime * 1.7 + grassPhase) * 0.06);
+              transformed.x += dot(grassWorldBend, instanceMatrix[0].xyz) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
+              transformed.z += dot(grassWorldBend, instanceMatrix[2].xyz) / dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz);
+              transformed.y -= grassHeight * position.y * min(0.25, length(grassFlow) * 0.2) / length(instanceMatrix[1].xyz);
             `);
           };
           const bed = new THREE.InstancedMesh(bladeGeo, grassMat, 900);
@@ -7472,7 +7555,7 @@
             const bz = kz + (Math.random() - 0.5) * 1.4;
             blade.position.set(bx, ky - 0.15, bz);
             blade.rotation.y = Math.random() * Math.PI;
-            blade.userData = { phase: Math.random() * Math.PI * 2 };
+            blade.userData = { phase: Math.random() * Math.PI * 2, restRotation: blade.quaternion.clone() };
             worldGroup.add(blade);
             kelpMeshes.push(blade);
           }
@@ -7496,7 +7579,7 @@
         const whiteLine = getAnchorLinePointAtY(-game.bottomDepth * 0.5);
         greatWhite.userData = {
           radius: 54, y: whiteLine.y, angle: Math.PI * 0.35,
-          speed: 3.2 / 54, centerX: whiteLine.x, centerZ: whiteLine.z,
+          speed: GreatWhitePass.cruiseSpeed / 54, centerX: whiteLine.x, centerZ: whiteLine.z,
           encounter: GreatWhitePass.create()
         };
         greatWhite.position.set(whiteLine.x + Math.cos(greatWhite.userData.angle) * 54,
@@ -10277,7 +10360,9 @@
         const ata = (depth / 33.0) + 1.0;
         const ccrLoop = game.ccrActive && !game.usingPony;
         if (depth > game.maxDepth) game.maxDepth = depth;
-        if (depth >= 50) game.safetyStopArmed = true;
+        if (SafetyStop.rearm(game, depth)) {
+          showToast('DESCENDED AGAIN — COMPLETE A NEW SAFETY STOP AT 15 FT BEFORE SURFACING', 'amber');
+        }
 
 
         const waterTempF = depth <= 30 ? game.surfaceTempF
@@ -11054,11 +11139,20 @@
           t.userData.bladeMat.emissiveIntensity = glint * (0.12 + 0.88 * lightFactor);
         });
 
-        const bendBase = (effectiveCurrentKnots / 3.0) * 0.62;
+        seagrassWind.forEach(wind => {
+          VegetationFlow.sample(vegetationFlow, game.currentVec, game.currentKnots,
+            game.wx.swellFt, game.wx.swellSec, game.realTimeSec, wind.depth);
+          wind.time.value = game.realTimeSec;
+          wind.flow.value.set(vegetationFlow.x, vegetationFlow.z);
+        });
         kelpMeshes.forEach((k) => {
-          const sway = Math.sin(game.realTimeSec * (1.4 + effectiveCurrentKnots) + k.userData.phase) * 0.15;
-          k.rotation.x = game.currentVec.z * (bendBase + sway);
-          k.rotation.z = -game.currentVec.x * (bendBase + sway);
+          VegetationFlow.sample(vegetationFlow, game.currentVec, game.currentKnots,
+            game.wx.swellFt, game.wx.swellSec, game.realTimeSec, -k.position.y, k.userData.phase);
+          const bend = Math.hypot(vegetationFlow.x, vegetationFlow.z);
+          vegetationAxis.set(vegetationFlow.z, 0, -vegetationFlow.x).normalize();
+          if (bend > 0.00001) k.quaternion.setFromAxisAngle(vegetationAxis, bend);
+          else k.quaternion.identity();
+          k.quaternion.multiply(k.userData.restRotation);
         });
 
         sharks.forEach((sh) => {
@@ -11857,6 +11951,10 @@
           alarmMsg = `ROCK BOTTOM ${Math.round(game.turnPsi)} PSI — TURN THE DIVE & ASCEND`;
         } else if (game.psi <= 650 && !game.usingPony) {
           alarmMsg = ccrLoop ? `LOW DILUENT: ${Math.round(game.psi)} PSI — MONITOR LOOP` : `LOW GAS: ${Math.round(game.psi)} PSI — RETURN TO LINE`;
+        } else if (game.safetyStopArmed && !game.safetyStopDone && depth < 10.5) {
+          alarmMsg = 'SAFETY STOP PENDING — RETURN TO 15 FT';
+        } else if (game.safetyStopArmed && !game.safetyStopDone && depth > 21.5 && depth <= 30 && game.ascentRateFpm > 3) {
+          alarmMsg = 'SAFETY STOP PENDING — HOLD AT 15 FT';
         }
 
         if (alarmMsg) {
@@ -11882,7 +11980,6 @@
 
       function animate(now) {
         requestAnimationFrame(animate);
-        seagrassWind.forEach(wind => { wind.value = now * 0.001; });
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
