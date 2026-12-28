@@ -28,6 +28,11 @@ verify script in the same commit and say why in the PR.
   marked `sharedWildlife` must not be disposed when rerolling a world. Pending
   visual replacements must use current `wildlifeSlots`, preserving root metadata.
 
+## Diver camera
+- Active swimming uses the player's pitch/yaw with roll fixed at zero in YXZ
+  order. Narcosis, turn rate, DPV use, and touch input must not add camera roll
+  or automatic yaw/pitch drift. Keep impairment feedback in overlays and HUD.
+
 ## Creature orientation and motion
 - Swimming fish face motion via `faceAlongMotion` -> quaternion slerp only.
   Lobster tail-flip escapes intentionally face opposite motion: +Z remains the

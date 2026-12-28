@@ -55,6 +55,9 @@ catch (error) { ok('model loader compiles: ' + error.message, false); }
 ok('lobster tail-first propulsion uses local -Z', /lobsterBackward\.set\(0, 0, -1\)\.applyQuaternion\(lob\.quaternion\)/.test(html));
 
 ok('rigged great white is excluded from shader body flex', /id !== 'lobster' && id !== 'great-white'/.test(html));
+const diverView = html.split('// BEGIN DIVER VIEW ORIENTATION')[1]?.split('// END DIVER VIEW ORIENTATION')[0] || '';
+ok('swimming camera follows input with zero roll', /camera\.rotation\.set\(player\.pitch, player\.yaw, 0, 'YXZ'\)/.test(diverView));
+
 // 7. Build tag stamped with a commit sha (never left 'pending').
 ok('buildTag is stamped (not pending)', /buildTag: 'v\d+ · (?!commit pending)[0-9a-f]{7}'/.test(html));
 

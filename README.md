@@ -243,3 +243,7 @@ launch footer scroll with the options; neither reserves a fixed strip of the
 short landscape viewport. Plan/shop panels expand naturally instead of creating
 nested scroll areas. Changing planner/shop tabs returns the page to the top.
 Desktop planner scrolling is unchanged.
+
+The swimming camera follows look input directly, with a level horizon and no
+automatic narcosis tilt or rotational sway. Existing impairment overlays, HUD
+warnings, and wildlife swim animations remain active.
